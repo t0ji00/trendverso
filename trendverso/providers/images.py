@@ -20,7 +20,17 @@ class MockImages(ImageProvider):
     def __init__(self, width: int, height: int):
         self.w, self.h = width, height
 
+    COLORS = ["0x2A0E5E", "0x5B1E8C", "0x1B3A8C", "0x8C1E5B", "0x0E5E5A", "0x3A1BD6"]
+
     def generate(self, prompt: str, out: Path) -> Path:
+        from ..media import has_ffmpeg, run_ffmpeg
+
+        if has_ffmpeg():  # PNG de color liso: permite probar el montaje real del video
+            out = out.with_suffix(".png")
+            color = self.COLORS[sum(map(ord, out.stem)) % len(self.COLORS)]
+            run_ffmpeg(["-f", "lavfi", "-i", f"color=c={color}:s={self.w}x{self.h}",
+                        "-frames:v", "1", str(out)])
+            return out
         out = out.with_suffix(".svg")
         words, lines, line = prompt.split(), [], ""
         for w in words:

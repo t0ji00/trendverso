@@ -12,6 +12,11 @@ def has_ffmpeg() -> bool:
     return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 
 
+def has_filter(name: str) -> bool:
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True)
+    return any(line.split()[1:2] == [name] for line in out.stdout.splitlines())
+
+
 def run_ffmpeg(args: list[str], cwd: Path | None = None) -> None:
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *args]
     result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)

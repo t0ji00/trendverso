@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..media import has_ffmpeg, run_ffmpeg, srt_time
+from ..media import has_ffmpeg, has_filter, run_ffmpeg, srt_time
 from ..models import RunContext
 from ..providers.images import make_image_provider
 from .base import Agent
@@ -74,18 +74,24 @@ class VideoEditor(Agent):
             else:
                 args += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
             args += ["-vf", zoom, "-t", f"{scene.duration:.2f}", "-c:v", "libx264", "-preset", "medium",
-                     "-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", str(clip)]
+                     "-af", "apad", "-c:a", "aac", "-ar", "44100", "-ac", "2", str(clip)]
             run_ffmpeg(args)
             clips.append(clip)
 
         concat_list = ctx.run_dir / "clips.txt"
         concat_list.write_text("".join(f"file 'clips/{c.name}'\n" for c in clips), encoding="utf-8")
         # Se ejecuta dentro de run_dir para que el filtro de subtítulos reciba una ruta simple.
-        style = "FontName=Arial,Fontsize=13,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00330B1A,Outline=3,MarginV=90"
-        run_ffmpeg(["-f", "concat", "-safe", "0", "-i", "clips.txt",
-                    "-vf", f"subtitles=subtitles.srt:force_style='{style}'",
-                    "-c:v", "libx264", "-crf", "20", "-c:a", "aac", "-movflags", "+faststart",
-                    "video.mp4"], cwd=ctx.run_dir)
+        if has_filter("subtitles"):
+            style = ("FontName=Arial,Fontsize=13,Bold=1,PrimaryColour=&H00FFFFFF,"
+                     "OutlineColour=&H00330B1A,Outline=3,MarginV=90")
+            video_args = ["-vf", f"subtitles=subtitles.srt:force_style='{style}'",
+                          "-c:v", "libx264", "-crf", "20"]
+        else:
+            self.log.warning("Este ffmpeg no tiene el filtro 'subtitles' (libass): el video sale sin "
+                             "subtítulos quemados; súbelos aparte con subtitles.srt.")
+            video_args = ["-c:v", "copy"]
+        run_ffmpeg(["-f", "concat", "-safe", "0", "-i", "clips.txt", *video_args,
+                    "-c:a", "aac", "-movflags", "+faststart", "video.mp4"], cwd=ctx.run_dir)
         ctx.video_path = str(ctx.run_dir / "video.mp4")
         self.log.info("Video listo: %s", ctx.video_path)
 
