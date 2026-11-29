@@ -1,0 +1,33 @@
+name: Video diario
+
+# Genera un video cada día y lo deja como artefacto descargable para revisarlo.
+# No publica: subir a redes se hace a mano con `python -m trendverso --live --publish`.
+on:
+  schedule:
+    - cron: "0 13 * * *"   # 9:00 en República Dominicana
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+      - name: Generar video
+        env:
+          TRENDVERSO_MODE: live
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python -m trendverso --live --until video
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trendverso-video
+          path: output/
+          retention-days: 14
