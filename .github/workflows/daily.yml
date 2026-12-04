@@ -22,8 +22,11 @@ jobs:
       - name: Generar video
         env:
           TRENDVERSO_MODE: live
+          # En GitHub no hay sesión de Claude Code: aquí se usa la API (de pago).
+          LLM_BACKEND: api
+          IMAGE_PROVIDER: pollinations
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python -m trendverso --live --until video
       - uses: actions/upload-artifact@v4

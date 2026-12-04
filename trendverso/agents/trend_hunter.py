@@ -82,26 +82,84 @@ class TrendHunter(Agent):
             for v in items
         ]
 
+    def shorts_virales(self, geo: str) -> list[Trend]:
+        """Shorts con más vistas de los últimos 7 días en la región (YouTube Data API, ~100 unidades por región)."""
+        if not self.settings.youtube_api_key:
+            return []
+        from datetime import datetime, timedelta, timezone
+        desde = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        params = urllib.parse.urlencode({
+            "part": "snippet", "type": "video", "videoDuration": "short", "order": "viewCount",
+            "publishedAfter": desde, "regionCode": geo, "relevanceLanguage": "es", "maxResults": 25,
+            "safeSearch": "strict", "key": self.settings.youtube_api_key,
+        })
+        items = json.loads(_get(f"https://www.googleapis.com/youtube/v3/search?{params}")).get("items", [])
+        ids = ",".join(i["id"]["videoId"] for i in items if i.get("id", {}).get("videoId"))
+        if not ids:
+            return []
+        stats = json.loads(_get("https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
+            {"part": "snippet,statistics", "id": ids, "key": self.settings.youtube_api_key}))).get("items", [])
+        top = max((int(v["statistics"].get("viewCount", 0)) for v in stats), default=1) or 1
+        return [Trend(title=v["snippet"]["title"], source="shorts_virales",
+                      url=f"https://www.youtube.com/shorts/{v['id']}", region=geo,
+                      score=int(v["statistics"].get("viewCount", 0)) / top,
+                      summary=f"{int(v['statistics'].get('viewCount', 0)):,} vistas · {v['snippet'].get('channelTitle', '')}")
+                for v in stats]
+
     def reddit_popular(self) -> list[Trend]:
+        """Reddit /r/popular. Con REDDIT_CLIENT_ID y REDDIT_CLIENT_SECRET usa la API oficial (OAuth,
+        solo lectura); sin claves usa el feed RSS público, que Reddit bloquea menos que el JSON."""
         if not self.settings.enable_reddit:
             return []
-        data = json.loads(_get("https://www.reddit.com/r/popular/hot.json?limit=25"))
-        posts = [p["data"] for p in data["data"]["children"] if not p["data"].get("over_18")]
-        top = max((p.get("ups", 0) for p in posts), default=1) or 1
-        return [
-            Trend(
-                title=p["title"], source="reddit",
-                url=f"https://www.reddit.com{p['permalink']}",
-                score=p.get("ups", 0) / top, summary=p.get("subreddit_name_prefixed", ""),
-            )
-            for p in posts
-        ]
+        import base64
+        import os
+        cid, secret = os.getenv("REDDIT_CLIENT_ID", "").strip(), os.getenv("REDDIT_CLIENT_SECRET", "").strip()
+        ua = "macos:trendverso:1.0 (by /u/" + (os.getenv("REDDIT_USERNAME", "").strip() or "trendverso") + ")"
+        if cid and secret:
+            auth = base64.b64encode(f"{cid}:{secret}".encode()).decode()
+            req = urllib.request.Request("https://www.reddit.com/api/v1/access_token",
+                                         data=b"grant_type=client_credentials",
+                                         headers={"Authorization": f"Basic {auth}", "User-Agent": ua})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                token = json.loads(r.read())["access_token"]
+            req = urllib.request.Request("https://oauth.reddit.com/r/popular/hot?limit=40",
+                                         headers={"Authorization": f"Bearer {token}", "User-Agent": ua})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = json.loads(r.read())
+            posts = [p["data"] for p in data["data"]["children"] if not p["data"].get("over_18")]
+            top = max((p.get("ups", 0) for p in posts), default=1) or 1
+            return [Trend(title=p["title"], source="reddit", url=f"https://www.reddit.com{p['permalink']}",
+                          score=p.get("ups", 0) / top, summary=p.get("subreddit_name_prefixed", ""))
+                    for p in posts]
+        # sin claves: feed Atom público
+        req = urllib.request.Request("https://www.reddit.com/r/popular/.rss?limit=40",
+                                     headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " + ua,
+                                              "Accept": "application/atom+xml"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            root = ET.fromstring(r.read())
+        ns = {"a": "http://www.w3.org/2005/Atom"}
+        entries = root.findall("a:entry", ns)
+        out = []
+        for i, e in enumerate(entries):
+            cat = e.find("a:category", ns)
+            link = e.find("a:link", ns)
+            out.append(Trend(title=(e.findtext("a:title", "", ns) or "").strip(), source="reddit",
+                             url=link.get("href", "") if link is not None else "",
+                             score=1 - i / max(len(entries), 1),
+                             summary=("r/" + cat.get("term", "")) if cat is not None else ""))
+        return [t for t in out if t.title]
 
     def collect(self) -> list[Trend]:
         trends: list[Trend] = []
         jobs = [(f"google_trends:{g}", lambda g=g: self.google_trends(g)) for g in self.settings.trend_geos]
         jobs += [(f"youtube:{g}", lambda g=g: self.youtube_popular(g)) for g in self.settings.trend_geos]
+        jobs += [(f"shorts_virales:{g}", lambda g=g: self.shorts_virales(g)) for g in self.settings.trend_geos]
         jobs.append(("reddit", self.reddit_popular))
+        from .. import sources
+        jobs += [(f"x:{g}", lambda g=g: sources.x_trends(g)) for g in self.settings.trend_geos]
+        jobs += [(f"google_news:{g}", lambda g=g: sources.google_news(g)) for g in self.settings.trend_geos]
+        jobs.append(("wikipedia_es", sources.wikipedia_top))
+        jobs.append(("efemerides", sources.efemerides))
         for label, job in jobs:
             try:
                 found = job()
@@ -141,6 +199,19 @@ class TrendHunter(Agent):
         return TrendPick(trend=trends[index], angle=result["angle"],
                          why_it_works=result["why_it_works"], audience=result["audience"])
 
+    def _recent(self) -> list[str]:
+        """Títulos de los últimos videos, para no repetir temas."""
+        import json as _json
+        out = []
+        videos = self.settings.output_dir.parent / "videos"   # los videos terminados se archivan en videos/<serie>/<video>/_trabajo
+        archivos = list(self.settings.output_dir.glob("*/story.json")) + list(videos.rglob("story.json"))
+        for d in sorted(archivos, key=lambda f: f.stat().st_mtime)[-12:]:
+            try:
+                out.append(_json.loads(d.read_text(encoding="utf-8"))["title"])
+            except Exception:
+                pass
+        return out
+
     def run(self, ctx: RunContext) -> None:
         if self.settings.is_mock:
             ctx.trends = MOCK_TRENDS
@@ -152,9 +223,20 @@ class TrendHunter(Agent):
             )
         else:
             ctx.trends = self.collect()
-            if not ctx.trends:
-                raise RuntimeError("Ninguna fuente devolvió tendencias.")
-            ctx.pick = self.pick(ctx.trends)
+            if self.settings.research_debate:
+                from .researchers import debate
+                self.log.info("Debate de investigadores (A: tendencia / B: retención)…")
+                try:
+                    ctx.pick = debate(self.settings, ctx, ctx.trends, self.settings.video_format, self._recent())
+                except Exception as e:
+                    if not ctx.trends:
+                        raise
+                    self.log.warning("El debate falló (%s); elijo de la lista.", str(e)[:200])
+                    ctx.pick = self.pick(ctx.trends)
+            else:
+                if not ctx.trends:
+                    raise RuntimeError("Ninguna fuente devolvió tendencias.")
+                ctx.pick = self.pick(ctx.trends)
         ctx.save("trends.json", ctx.trends)
         ctx.save("pick.json", ctx.pick)
         self.log.info("Elegida: %s", ctx.pick.trend.title)

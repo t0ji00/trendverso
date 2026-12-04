@@ -39,6 +39,7 @@ class Character:
 class DialogueLine:
     speaker: str  # "Narrador" o el nombre de un personaje
     text: str
+    say: str = ""  # cómo se pronuncia (lo que lee la voz); el texto original va a subtítulos
 
 
 @dataclass
@@ -47,9 +48,14 @@ class Scene:
     visual_prompt: str
     lines: list[DialogueLine]
     on_screen_text: str = ""
+    beat: str = ""  # gancho | contexto | desarrollo | giro | recompensa | cierre
+    chapter: str = ""  # capítulo de YouTube (formato largo)
+    step: str = ""  # contador de pasos en formato explicativo, p. ej. "2/5"
+    keyword: str = ""  # palabra que se resalta en los subtítulos
     image_path: str = ""
     audio_path: str = ""
     duration: float = 0.0
+    start: float = 0.0  # segundo en que empieza la escena en la pista final
 
 
 @dataclass
@@ -63,6 +69,11 @@ class Story:
     caption: str
     hashtags: list[str]
     source_trend: str = ""
+    format: str = "historia"  # historia | explicativo
+    hook_type: str = ""
+    promise: str = ""  # la pregunta o promesa que el video responde
+    recap: str = ""  # cierre que responde la promesa
+    topic: str = ""  # nombre corto del tema, en letras grandes al inicio ("STAR WARS")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Story":
@@ -76,17 +87,28 @@ class Story:
                 Scene(
                     index=s["index"],
                     visual_prompt=s["visual_prompt"],
-                    lines=[DialogueLine(**line) for line in s["lines"]],
+                    lines=[DialogueLine(speaker=l["speaker"], text=l["text"], say=l.get("say", ""))
+                           for l in s["lines"]],
                     on_screen_text=s.get("on_screen_text", ""),
+                    beat=s.get("beat", ""),
+                    step=s.get("step", ""),
+                    chapter=s.get("chapter", ""),
+                    keyword=s.get("keyword", ""),
                     image_path=s.get("image_path", ""),
                     audio_path=s.get("audio_path", ""),
                     duration=s.get("duration", 0.0),
+                    start=s.get("start", 0.0),
                 )
                 for s in data["scenes"]
             ],
             caption=data["caption"],
             hashtags=data["hashtags"],
             source_trend=data.get("source_trend", ""),
+            format=data.get("format", "historia"),
+            hook_type=data.get("hook_type", ""),
+            promise=data.get("promise", ""),
+            recap=data.get("recap", ""),
+            topic=data.get("topic", ""),
         )
 
 
@@ -108,11 +130,15 @@ class RunContext:
     story: Story | None = None
     video_path: str = ""
     published: list[PublishResult] = field(default_factory=list)
+    review: Any = None  # Review del agente revisor
 
     def save(self, name: str, obj: Any) -> Path:
         path = self.run_dir / name
-        data = asdict(obj) if hasattr(obj, "__dataclass_fields__") else [
-            asdict(o) if hasattr(o, "__dataclass_fields__") else o for o in obj
-        ]
+        if hasattr(obj, "__dataclass_fields__"):
+            data = asdict(obj)
+        elif isinstance(obj, dict):
+            data = obj
+        else:
+            data = [asdict(o) if hasattr(o, "__dataclass_fields__") else o for o in obj]
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
         return path

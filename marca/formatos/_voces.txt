@@ -1,0 +1,29 @@
+1 - Como funciona/voz/01|Eddy|Tus audífonos te mienten. Para quitarte el ruido... le suman más ruido.
+1 - Como funciona/voz/02|Eddy|Afuera tienen un micrófono escuchando todo: el motor del avión, la guagua, tu vecino.
+1 - Como funciona/voz/03|Eddy|Un chip analiza ese sonido miles de veces por segundo.
+1 - Como funciona/voz/04|Eddy|Y crea la onda contraria: donde el ruido sube, ella baja.
+1 - Como funciona/voz/05|Eddy|Cuando las dos se juntan... se cancelan. Silencio.
+1 - Como funciona/voz/06|Eddy|Por eso funcionan mejor con ruidos constantes, como un motor, que con una voz.
+1 - Como funciona/voz/07|Eddy|Lástima que no cancelan a la suegra.
+1 - Como funciona/voz/08|Eddy|Así que ya sabes: tu silencio es puro ruido al revés.
+2 - Mapas/voz/01|Eddy|En el Caribe hay una isla donde caben dos países. Y uno es el mío.
+2 - Mapas/voz/02|Eddy|Es La Española: la segunda isla más grande del Caribe, solo detrás de Cuba.
+2 - Mapas/voz/03|Eddy|Mide unos setenta y seis mil kilómetros cuadrados.
+2 - Mapas/voz/04|Eddy|República Dominicana ocupa casi dos tercios. Haití, el otro tercio.
+2 - Mapas/voz/05|Eddy|Aquí está el punto más alto de todo el Caribe: el Pico Duarte.
+2 - Mapas/voz/06|Eddy|Y es la isla más poblada de todas las Antillas.
+2 - Mapas/voz/07|Eddy|¿Cuba? A unos ochenta kilómetros. Vecinos de verdad, de los que te piden azúcar.
+2 - Mapas/voz/08|Eddy|Comenta de dónde eres, y te pongo en el mapa.
+3 - Fisica/voz/01|Eddy|La pelota de Vale contra la mía. ¿Cuál se escapa primero? Comenta antes de que termine.
+3 - Fisica/voz/02|Flo|¡Te lo dije!
+4 - Chat de personajes/voz/01|Rocko|Manines, Doomsday sale el dieciocho de diciembre.
+4 - Chat de personajes/voz/02|Flo|Turbo, eso se sabe desde hace más de un año.
+4 - Chat de personajes/voz/03|Rocko|Pues yo me enteré hoy.
+4 - Chat de personajes/voz/04|Grandpa|Dato: iba a estrenar el primero de mayo. La movieron siete meses.
+4 - Chat de personajes/voz/05|Eddy|Profe, usted siempre con los datos.
+4 - Chat de personajes/voz/06|Eddy|¿Y quién compra las taquillas?
+4 - Chat de personajes/voz/07|Rocko|Yo pongo las palomitas.
+4 - Chat de personajes/voz/08|Flo|Tú siempre pones las palomitas... y te las comes antes de que empiece.
+4 - Chat de personajes/voz/09|Grandpa|Yo voy. Pero me siento lejos de Turbo. La última vez gritó en el cine.
+4 - Chat de personajes/voz/10|Rocko|¡Era un cameo, profe!
+4 - Chat de personajes/voz/11|Eddy|Dieciocho de diciembre. Nadie hace spoiler. ¿Y tú, con quién vas?

@@ -1,9 +1,18 @@
-"""Cliente de Claude con salidas JSON validadas por esquema."""
+"""Llamadas a Claude con salidas JSON validadas por esquema.
+
+Dos formas de conectarse (LLM_BACKEND):
+- "claude_code" (por defecto): usa el comando `claude` de Claude Code con tu suscripción de
+  Claude (Pro/Max). No necesita clave de API ni saldo; consume del límite de tu plan.
+- "api": usa la API de Anthropic con ANTHROPIC_API_KEY (se paga por uso).
+"""
 
 from __future__ import annotations
 
 import json
 import logging
+import shutil
+import subprocess
+import tempfile
 from typing import Any
 
 from .config import Settings
@@ -23,14 +32,73 @@ def ask_json(
     schema: dict[str, Any],
     effort: str = "medium",
     max_tokens: int = 16000,
+    tools: str = "",
+    model: str = "",
 ) -> dict[str, Any]:
-    """Pide a Claude una respuesta que cumpla `schema` y la devuelve como dict.
+    """Pide a Claude una respuesta que cumpla `schema` y la devuelve como dict."""
+    if settings.llm_backend == "api":
+        return _ask_api(settings, system=system, prompt=prompt, schema=schema,
+                        effort=effort, max_tokens=max_tokens)
+    if settings.llm_backend == "claude_code":
+        return _ask_claude_code(settings, system=system, prompt=prompt, schema=schema, effort=effort, tools=tools,
+                                model=model)
+    raise LLMError(f"LLM_BACKEND desconocido: {settings.llm_backend} (usa claude_code o api)")
 
-    Usa structured outputs (output_config.format) para garantizar JSON válido y
-    el fallback del servidor para que una negativa del modelo pase a otro modelo
-    en la misma llamada en lugar de cortar el pipeline.
-    """
-    import anthropic  # import diferido: el modo mock no necesita el SDK
+
+# --- Claude Code (suscripción) ---------------------------------------------------
+def _ask_claude_code(settings: Settings, *, system: str, prompt: str,
+                     schema: dict[str, Any], effort: str, tools: str = "", model: str = "") -> dict[str, Any]:
+    exe = shutil.which("claude")
+    if not exe:
+        raise LLMError("No encuentro el comando `claude`. Instala Claude Code o usa LLM_BACKEND=api.")
+    cmd = [
+        exe, "-p",
+        "--output-format", "json",
+        "--json-schema", json.dumps(schema),
+        "--system-prompt", system,
+        "--model", model or settings.claude_code_model,
+        "--effort", effort,
+        "--tools", tools,            # por defecto solo texto; los investigadores usan WebSearch/WebFetch
+        "--no-session-persistence",
+    ]
+    # sin servidores MCP, salvo que se pidan herramientas MCP (p. ej. mcp__openmotion para los investigadores)
+    if not any(t.strip().startswith("mcp__") for t in tools.split(",")):
+        cmd.insert(cmd.index("--no-session-persistence"), "--strict-mcp-config")
+    if tools:
+        cmd += ["--allowedTools", tools]
+    # Se ejecuta en una carpeta vacía para que no cargue CLAUDE.md ni ajustes de ningún proyecto.
+    with tempfile.TemporaryDirectory() as workdir:
+        proc = None
+        for attempt, limit in enumerate((settings.claude_code_timeout, settings.claude_code_timeout * 2)):
+            try:
+                proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=workdir, timeout=limit)
+                break
+            except subprocess.TimeoutExpired as e:
+                if attempt:
+                    raise LLMError(f"Claude Code tardó más de {limit} s (dos intentos).") from e
+                logging.getLogger(__name__).warning("Claude Code tardó más de %d s; reintento con más tiempo.", limit)
+
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError as e:
+        detail = (proc.stderr or proc.stdout).strip()[-500:]
+        raise LLMError(f"Respuesta inesperada de Claude Code: {detail}") from e
+
+    if data.get("is_error") or data.get("structured_output") is None:
+        result = str(data.get("result", ""))
+        if "not logged in" in result.lower() or "/login" in result:
+            raise LLMError("Claude Code no tiene sesión iniciada. Ejecuta `claude` en la terminal, "
+                           "escribe /login y entra con tu cuenta de Claude.")
+        raise LLMError(f"Claude Code devolvió un error: {result[:500]}")
+    return data["structured_output"]
+
+
+# --- API de Anthropic (pago por uso) ---------------------------------------------
+def _ask_api(settings: Settings, *, system: str, prompt: str, schema: dict[str, Any],
+             effort: str, max_tokens: int) -> dict[str, Any]:
+    """Structured outputs (output_config.format) garantiza JSON válido, y el fallback del
+    servidor pasa una negativa del modelo a otro modelo en la misma llamada."""
+    import anthropic  # import diferido: solo hace falta con LLM_BACKEND=api
 
     client = anthropic.Anthropic()
     try:

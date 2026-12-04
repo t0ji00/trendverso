@@ -17,6 +17,19 @@ GRAPH = "https://graph.facebook.com/v21.0"
 GRAPH_VIDEO = "https://graph-video.facebook.com/v21.0"
 
 
+def chapters_text(story: Story) -> str:
+    """Capítulos de YouTube: marcas de tiempo según la duración real de cada escena (la primera en 0:00)."""
+    lines, t, last = [], 0.0, None
+    for sc in story.scenes:
+        if sc.chapter and sc.chapter != last:
+            lines.append(f"{int(t // 60)}:{int(t % 60):02d} {sc.chapter}")
+            last = sc.chapter
+        t += sc.duration
+    if lines and not lines[0].startswith("0:00"):
+        lines[0] = "0:00 " + lines[0].split(" ", 1)[1]
+    return "Capítulos\n" + "\n".join(lines) if len(lines) >= 3 else ""
+
+
 def post_text(story: Story) -> str:
     tags = " ".join(f"#{t.lstrip('#')}" for t in story.hashtags)
     return f"{story.caption}\n\n{tags}".strip()
@@ -33,6 +46,14 @@ class Publisher(Agent):
         dry = self.settings.publish_dry_run or self.settings.is_mock or video is None
         if video is None and not self.settings.publish_dry_run:
             self.log.warning("No hay video renderizado; la publicación queda en modo prueba.")
+
+        review = getattr(ctx, "review", None)
+        if review is not None and not review.approved:
+            self.log.warning("El revisor rechazó el video; no se publica. Mira review.json.")
+            ctx.published = [PublishResult(p, False, True, detail="bloqueado por el revisor")
+                             for p in self.settings.platforms]
+            ctx.save("publish.json", ctx.published)
+            return
 
         handlers = {
             "youtube": self.youtube, "tiktok": self.tiktok,
@@ -80,8 +101,8 @@ class Publisher(Agent):
         youtube = build("youtube", "v3", credentials=creds)
         body = {
             "snippet": {
-                "title": f"{story.title} #Shorts"[:100],
-                "description": post_text(story),
+                "title": (story.title if story.format == "largo" else f"{story.title} #Shorts")[:100],
+                "description": (post_text(story) + "\n\n" + chapters_text(story)) if story.format == "largo" else post_text(story),
                 "tags": story.hashtags,
                 "categoryId": "24",  # Entretenimiento
             },

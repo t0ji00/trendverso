@@ -5,3 +5,4 @@ edge-tts         # Agente 4: voces gratuitas (Microsoft Edge)
 requests         # Agente 5: TikTok, Instagram y Facebook
 google-api-python-client  # Agente 5: YouTube
 google-auth-oauthlib
+# Opcional, para clonar tu voz (VOICE_PROVIDER=chatterbox): pip install chatterbox-tts

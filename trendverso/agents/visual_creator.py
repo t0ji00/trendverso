@@ -6,7 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..media import has_ffmpeg, has_filter, run_ffmpeg, srt_time
+from .. import animator, kit, lemo
+from ..media import has_ffmpeg, has_filter, normalize_loudness, run_ffmpeg, srt_time
 from ..models import RunContext
 from ..providers.images import make_image_provider
 from .base import Agent
@@ -23,6 +24,9 @@ class ImageCreator(Agent):
         story = ctx.story
         if story is None:
             raise RuntimeError("No hay historia.")
+        if self.settings.animator in ("lemo", "kit") and not self.settings.is_mock:
+            self.log.info("Animador Lemo: sin imágenes de IA (todo se dibuja en código).")
+            return
         provider = make_image_provider(self.settings)
         image_dir = ctx.run_dir / "images"
         image_dir.mkdir(exist_ok=True)
@@ -42,14 +46,67 @@ class VideoEditor(Agent):
     name = "video_editor"
 
     def run(self, ctx: RunContext) -> None:
+        self._run(ctx)
+        if ctx.video_path and has_ffmpeg() and not self.settings.is_mock:
+            normalize_loudness(Path(ctx.video_path))
+            self.log.info("Volumen normalizado a -14 LUFS.")
+
+    def _run(self, ctx: RunContext) -> None:
         story = ctx.story
         if story is None:
             raise RuntimeError("No hay historia.")
         self._write_subtitles(ctx)
+        mode = self.settings.animator
+        if self.settings.is_mock:
+            pass  # el modo simulado nunca usa Remotion
+        elif mode == "kit":
+            # método del canal: si el juez eligió otra animación (formatos 1-5 o un estilo lemo:/mg:), la dibuja el
+            # animador libre; si falla o eligió «kit», sigue el kit (formato 6).
+            try:
+                from .. import libre
+                if libre.animacion_elegida(ctx) not in ("", "kit"):
+                    ctx.video_path = str(libre.render(ctx, self.settings))
+                    self.log.info("Video listo (animador libre, %s): %s", libre.animacion_elegida(ctx), ctx.video_path)
+                    return
+            except Exception as e:
+                self.log.warning("Animador libre falló (%s); uso el kit.", str(e)[:300])
+            try:
+                ctx.video_path = str(kit.render(ctx, self.settings))
+                self.log.info("Video listo (kit plano moderno + Remotion): %s", ctx.video_path)
+                return
+            except Exception as e:
+                self.log.warning("El kit falló (%s); uso Lemo.", str(e)[:400])
+                mode = "lemo"
+        if mode == "lemo" and lemo.available() and not self.settings.is_mock:
+            try:
+                ctx.video_path = str(lemo.render(ctx, self.settings))
+                self.log.info("Video listo (Lemo): %s", ctx.video_path)
+                return
+            except Exception as e:
+                self.log.warning("Lemo falló (%s); uso Remotion.", str(e)[:300])
+        if mode == "lemo" and not self.settings.is_mock and not all(s.image_path for s in story.scenes):
+            self.log.info("Respaldo: genero las imágenes que Lemo no usaba.")
+            self.settings.animator = "auto"
+            try:
+                ImageCreator(self.settings).run(ctx)
+            except Exception as e:
+                self.log.error("No se pudieron generar las imágenes de respaldo: %s", str(e)[:200])
+        if not self.settings.is_mock and mode in ("auto", "remotion", "lemo") and animator.available():
+            try:
+                ctx.video_path = str(animator.render(ctx, self.settings))
+                self.log.info("Video listo (Remotion): %s", ctx.video_path)
+                return
+            except Exception as e:  # el montaje simple evita quedarse sin video
+                self.log.warning("Remotion falló (%s); uso el montaje simple con ffmpeg.",
+                                 str(e)[:300])
+        elif mode == "remotion":
+            self.log.warning("ANIMATOR=remotion pero falta `npm install` en animador/; uso ffmpeg.")
+
+        # Montaje simple con ffmpeg (último respaldo): necesita imágenes reales.
         images_ok = all(Path(s.image_path).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}
                         for s in story.scenes)
         if not has_ffmpeg() or not images_ok:
-            reason = "ffmpeg no está instalado" if not has_ffmpeg() else "las imágenes son de prueba (SVG)"
+            reason = "ffmpeg no está instalado" if not has_ffmpeg() else "no hay imágenes para el montaje simple"
             self.log.warning("No se renderiza el video: %s. Se guarda el plan de montaje.", reason)
             plan = [{"scene": s.index, "image": s.image_path, "audio": s.audio_path,
                      "seconds": s.duration, "text": s.on_screen_text} for s in story.scenes]

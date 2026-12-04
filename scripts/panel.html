@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trendverso · Estudio en vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+    "react/": "https://esm.sh/react@18.3.1/",
+    "scheduler": "https://esm.sh/scheduler@0.23.2",
+    "react-dom": "https://esm.sh/react-dom@18.3.1?external=react",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react",
+    "three": "https://esm.sh/three@0.169.0",
+    "@react-three/fiber": "https://esm.sh/@react-three/fiber@8.17.10?external=react,react-dom,three",
+    "htm": "https://esm.sh/htm@3.1.1"
+  }
+}
+</script>
+<style>
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+:root{
+  --bg:#050507; --bg2:#0c0c11; --ink:#f2f2f5; --mut:#9a9aa8; --dim:#5f5f6c;
+  --glass:rgba(18,18,24,.78); --line:rgba(255,255,255,.08);
+  --lav:#a78bfa; --org:#ff8a3d; --yel:#ffc24b; --red:#ff5d6c; --grn:#35d49a;
+  --r:20px; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html,body,#app{height:100%}
+body{font-family:Outfit,system-ui,sans-serif;color:var(--ink);background:
+  radial-gradient(1200px 700px at 70% -10%,#15151f 0%,transparent 60%),
+  radial-gradient(900px 600px at -10% 110%,#120d14 0%,transparent 55%),var(--bg);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto minmax(0,1fr) auto;height:100%;gap:14px;padding:14px}
+/* barra superior */
+.top{grid-column:1/-1;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em;font-size:20px}
+.logo{width:34px;height:34px;border-radius:11px;background:conic-gradient(from 200deg,var(--org),var(--lav),#5eead4,var(--org));
+  box-shadow:0 0 24px #a78bfa66;animation:spin 8s linear infinite}
+.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);
+  backdrop-filter:blur(14px);font-size:13px;color:var(--mut);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--dim));box-shadow:0 0 0 0 var(--c);animation:ping 1.8s infinite}
+.sp{flex:1}
+/* escena */
+.stage{position:relative;border-radius:28px;overflow:hidden;border:1px solid var(--line);isolation:isolate;
+  background:radial-gradient(circle at 50% 60%,#12121a 0%,#08080b 75%);min-height:0}
+.scene3d{position:absolute;left:0;right:0;top:var(--head,170px);bottom:0}
+.labels{top:var(--head,170px)!important}
+.stagehead{position:absolute;left:0;right:0;top:0;height:var(--head,170px);border-bottom:1px solid var(--line);background:linear-gradient(#0e0e14,#0a0a0f);z-index:2}
+.stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;transform-origin:0 50%;transform:translate(-9999px,0);pointer-events:auto;cursor:pointer;
+  padding:6px 11px 6px 8px;border-radius:12px;background:rgba(14,10,40,.72);border:1px solid var(--line);backdrop-filter:blur(8px);
+  font-size:12.5px;white-space:nowrap;display:flex;gap:7px;align-items:center;transition:border-color .3s,background .3s;will-change:transform}
+.lbl i{font-style:normal}
+.lbl small{display:block;color:var(--mut);font-size:10.5px;font-family:var(--mono)}
+.lbl.en_curso{border-color:var(--org);background:rgba(255,138,61,.16);box-shadow:0 0 22px #ff8a3d55}
+.lbl.listo,.lbl.previo{border-color:#a78bfa66}
+.lbl.error{border-color:var(--red)} .lbl.pausa{border-color:var(--yel)}
+.lbl.sel{outline:2px solid #fff6}
+.lbl.pendiente small,.lbl.omitido small{display:none}
+.lbl.pendiente,.lbl.omitido{padding:4px 9px 4px 7px;font-size:11.5px}
+.hero{position:absolute;left:22px;top:20px;max-width:min(560px,70%);pointer-events:none}
+.hero .k{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+.hero h1{font-size:clamp(22px,2.6vw,38px);line-height:1.08;font-weight:800;margin:.25em 0 .3em;
+  background:linear-gradient(90deg,#fff,#d9ccff 60%,#ffb98a);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-wrap:balance}
+.hero p{color:var(--mut);font-size:14px}
+.ring{position:absolute;right:22px;top:18px;width:132px;z-index:3;aspect-ratio:1;border-radius:50%;
+  background:conic-gradient(var(--org) calc(var(--p)*1%),var(--lav) 0 calc(var(--p)*1% + .6%),#ffffff14 0);
+  transition:--p 1.2s cubic-bezier(.2,.8,.2,1);display:grid;place-items:center;filter:drop-shadow(0 0 22px #ff8a3d44)}
+.ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:#0b0b10}
+.ring div{position:relative;text-align:center}
+.ring b{font-size:30px;font-weight:800;display:block;line-height:1}
+.ring span{font-size:11px;color:var(--mut);letter-spacing:.08em}
+.hint{position:absolute;right:22px;bottom:16px;font-size:12px;color:var(--dim)}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);text-align:center;padding:30px}
+/* columna lateral */
+.side{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto;padding-right:2px;scrollbar-width:thin}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;backdrop-filter:blur(18px);
+  animation:rise .5s both}
+.card h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:600;margin-bottom:12px;display:flex;justify-content:space-between}
+.agent{display:flex;gap:14px;align-items:center}
+.agent .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;flex:none;
+  background:linear-gradient(135deg,#ff8a3d33,#a78bfa33);border:1px solid var(--line)}
+.agent h2{font-size:20px;font-weight:600}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:7px;background:#ffffff12;color:#d8d0ff;margin-top:3px}
+.role{color:var(--mut);font-size:13.5px;line-height:1.45;margin:12px 0}
+.detail{font-size:13.5px;margin-bottom:10px}
+.bar{height:8px;border-radius:9px;background:#ffffff12;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--org),#ffb98a,var(--org));background-size:200% 100%;
+  animation:shimmer 2s linear infinite;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{background:#ffffff08;border-radius:12px;padding:8px 10px}
+.stats b{display:block;font-family:var(--mono);font-size:14px}
+.stats span{font-size:11px;color:var(--mut)}
+.recs{display:flex;flex-direction:column;gap:8px}
+.rec{display:flex;gap:10px;font-size:13.5px;line-height:1.4;padding:9px 11px;border-radius:12px;background:#ffffff08;border-left:3px solid var(--c)}
+.feed{font-family:var(--mono);font-size:11.5px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;scrollbar-width:thin}
+.feed div{display:grid;grid-template-columns:74px 1fr;gap:8px;animation:rise .35s both}
+.feed time{color:var(--dim)} .feed em{font-style:normal;color:var(--lav)}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;font-size:13px}
+.vs .w{color:var(--org);font-weight:600}
+.vs b{font-size:11px;color:var(--dim)}
+.music{margin-top:10px;font-size:13px;color:var(--mut)}
+/* línea de tiempo inferior */
+.timeline{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.step{flex:1 0 108px;padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);text-align:left;
+  transition:transform .25s,border-color .25s;position:relative;overflow:hidden}
+.step:hover{transform:translateY(-3px)}
+.step .n{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step .t{font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:3px}
+.step::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--w,0%);background:var(--c,var(--lav));transition:width 1s}
+.step.en_curso{border-color:var(--org);box-shadow:inset 0 0 30px #ff8a3d22}
+.step.sel{outline:2px solid #fff5}
+/* historial */
+.hist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hv{text-align:left;padding:10px;border-radius:12px;background:#ffffff08;border:1px solid transparent;transition:border-color .2s,background .2s}
+.hv:hover{border-color:var(--line);background:#ffffff12}
+.hv b{display:block;font-size:12.5px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hv span{font-size:11px;color:var(--mut)}
+.hvtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hv .sc{font-family:var(--mono);font-weight:600;font-size:15px;color:var(--c);padding:2px 9px;border-radius:9px;
+  background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.hv .sc small{font-size:10px;opacity:.7}
+.hv .pl{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font-size:11px;color:var(--ink);transition:background .2s}
+.hv:hover .pl{background:var(--org)}
+.modal{position:fixed;inset:0;background:#000000e0;backdrop-filter:blur(10px);display:grid;place-items:center;z-index:9999;animation:fade .25s}
+.modal video{max-height:88vh;max-width:92vw;border-radius:22px;box-shadow:0 30px 80px #000a}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 70%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes fade{from{opacity:0}}
+@media (max-width:1000px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;grid-template-rows:auto 62vh auto auto;height:auto}
+  .side{overflow:visible}
+  .ring{width:96px}.ring b{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="no3d">Cargando el estudio…</div></div>
+<script>
+window.addEventListener("error",e=>{const a=document.getElementById("app");
+  if(a&&a.textContent.includes("Cargando"))a.innerHTML='<div class="no3d">No se pudo cargar la interfaz (¿sin internet?).<br>Recarga la página en unos segundos.</div>';});
+</script>
+<script type="module">
+import React,{useState,useEffect,useRef,useMemo,Component} from "react";
+import {createRoot} from "react-dom/client";
+import * as THREE from "three";
+import {Canvas,useFrame,useThree} from "@react-three/fiber";
+import htm from "htm";
+const html = htm.bind(React.createElement);
+
+/* ───────── agentes ───────── */
+const AG = {
+  trends:   {n:"Scout + Investigadores", m:"Haiku · Sonnet",  i:"🔭", r:"Busca videos virales de la semana entre cientos de señales; dos investigadores analizan su estrategia (OpenMotion), debaten y un juez elige tema, animación y música."},
+  story:    {n:"Guionista",              m:"Sonnet",          i:"✍️", r:"Escribe el guion por escenas, con el tema en pantalla, pausas y cómo se pronuncia todo."},
+  verify:   {n:"Verificador",            m:"Haiku + web",     i:"🔎", r:"Comprueba cada dato con fuentes y corrige las frases dudosas."},
+  pronounce:{n:"Pronunciación",          m:"Haiku",           i:"🗣️", r:"Escribe cómo debe sonar cada nombre, cifra y sigla."},
+  art:      {n:"Arte y mascota",         m:"Haiku",           i:"🎨", r:"Define el estilo visual, el color de acento y la pose de la mascota."},
+  refs:     {n:"Imágenes y personajes",  m:"Haiku + Commons",  i:"🖼️", r:"Busca fotos y dibujos con licencia libre: referencias para dibujar personajes reales y, si aporta, una imagen real dentro del video (con crédito)."},
+  voices:   {n:"Voz + oído",             m:"ElevenLabs + Whisper",i:"🎙️", r:"Graba cada frase con una sola voz (ElevenLabs) y el contexto de las frases vecinas; el oído (Whisper) la compara con el guion y regraba la que falle."},
+  timing:   {n:"Tiempos",                m:"Local · 0 tokens",i:"⏱️", r:"Mide cada palabra y recorta los silencios largos."},
+  director: {n:"Director",               m:"Sonnet",          i:"🎬", r:"Arma el storyboard: tomas, textos, efectos y momentos musicales."},
+  sound:    {n:"Sonido",                 m:"Local · 0 tokens",i:"🎚️", r:"Crea la música según la energía, los efectos y la mezcla sin tapar la voz."},
+  video:    {n:"Animador (Remotion)",    m:"Opus",            i:"✨", r:"Anima con Remotion en el formato que eligió el juez (6 formatos propios o la librería de estilos), revisa cuadro por cuadro y hace la miniatura."},
+  captions: {n:"Descripciones",          m:"Haiku",           i:"📝", r:"Escribe las descripciones para Facebook, Instagram, YouTube y TikTok."},
+  review:   {n:"Revisor + QA",           m:"Haiku",           i:"✅", r:"Revisa datos, audio y ritmo, y deja recomendaciones."},
+  publish:  {n:"Tú",                     m:"Manual",          i:"👤", r:"Nada se publica solo: tú decides cuándo subirlo."},
+};
+const KEYS = Object.keys(AG);
+const COLOR = {listo:"#a78bfa",previo:"#7c6fc4",en_curso:"#ff8a3d",pausa:"#ffc24b",error:"#ff5d6c",manual:"#35d49a",pendiente:"#2f2866",omitido:"#3a355c"};
+const LABEL = {listo:"Listo",previo:"Hecho antes",en_curso:"Trabajando",pausa:"En pausa",error:"Error",manual:"Tú decides",pendiente:"En espera",omitido:"Omitido"};
+const LVL = {alta:"#ff5d6c",media:"#ffc24b",baja:"#a78bfa",ok:"#35d49a"};
+const WHO = {trend_hunter:"Scout",researchers:"Investig.",story_writer:"Guionista",crew:"Equipo",voice_generator:"Voz",voices:"Voz",
+             lemo:"Lemo",reviewer:"Revisor",pipeline:"Pipeline",__main__:"Cola"};
+const fmt = s => { s=Math.max(0,Math.round(s||0)); return s>=3600?`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`:s>=60?`${Math.floor(s/60)} min ${String(s%60).padStart(2,"0")} s`:`${s} s`; };
+const hhmm = iso => iso ? new Date(iso).toLocaleTimeString("es-DO",{hour:"numeric",minute:"2-digit"}) : "—";
+
+/* ───────── posiciones en espiral ───────── */
+const N = KEYS.length;
+const POS = KEYS.map((_,i)=>{ const a=-Math.PI*.85+i*(1.7*Math.PI/(N-1)); return new THREE.Vector3(3.7*Math.sin(a),-3+i*6/(N-1),3.7*Math.cos(a)-.5); });
+const CURVE = new THREE.CatmullRomCurve3(POS,false,"centripetal");
+
+/* ───────── escena 3D ───────── */
+function Stars(){
+  const ref=useRef();
+  const geo=useMemo(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(1800*3);
+    for(let i=0;i<p.length;i+=3){const r=18+Math.random()*30,t=Math.random()*Math.PI*2,u=Math.acos(2*Math.random()-1);
+      p[i]=r*Math.sin(u)*Math.cos(t);p[i+1]=r*Math.cos(u);p[i+2]=r*Math.sin(u)*Math.sin(t);}
+    g.setAttribute("position",new THREE.BufferAttribute(p,3));return g;},[]);
+  useFrame((_,dt0)=>{const dt=Math.min(dt0,.05);ref.current.rotation.y+=dt*.01;});
+  return html`<points ref=${ref} geometry=${geo}><pointsMaterial size=${0.07} color="#c9bfff" transparent opacity=${0.7} sizeAttenuation /></points>`;
+}
+
+function Path({upto}){
+  const full=useMemo(()=>new THREE.TubeGeometry(CURVE,240,.025,6,false),[]);
+  const done=useMemo(()=>{ if(upto<=0) return null;
+    const t=Math.min(1,upto/(N-1)); const pts=[]; for(let i=0;i<=80;i++) pts.push(CURVE.getPointAt(i/80*t));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),160,.05,8,false);},[upto]);
+  return html`<group>
+    <mesh geometry=${full}><meshBasicMaterial color="#4a3f8f" transparent opacity=${0.5}/></mesh>
+    ${done && html`<mesh geometry=${done}><meshBasicMaterial color="#a78bfa" toneMapped=${false}/></mesh>`}
+  </group>`;
+}
+
+function Flow({upto,active}){
+  const ref=useRef(); const M=70;
+  const geo=useMemo(()=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(M*3),3));return g;},[]);
+  const off=useMemo(()=>Array.from({length:M},()=>Math.random()),[]);
+  useFrame(({clock})=>{ const frac=Math.max(.02,Math.min(1,upto/(N-1))); const a=geo.attributes.position;
+    for(let i=0;i<M;i++){const t=((off[i]+clock.elapsedTime*(active?.09:.03))%1)*frac;const p=CURVE.getPointAt(t);a.setXYZ(i,p.x,p.y,p.z);}
+    a.needsUpdate=true; });
+  return html`<points ref=${ref} geometry=${geo}><pointsMaterial size=${0.13} color="#ffb98a" transparent opacity=${0.9} toneMapped=${false}/></points>`;
+}
+
+function Node({k,i,st,sel,onPick,reg}){
+  const mesh=useRef(),halo=useRef(),ring=useRef(); const s=st?.state||"pendiente"; const c=COLOR[s]||COLOR.pendiente;
+  const live=s==="en_curso"||s==="pausa"; const dim=s==="pendiente"||s==="omitido";
+  useFrame(({clock},dt0)=>{const dt=Math.min(dt0,.05); const t=clock.elapsedTime;
+    mesh.current.rotation.y+=dt*(live?1.4:.3); mesh.current.rotation.x+=dt*(live?.6:.1);
+    const sc=(live?1.15+Math.sin(t*3)*.08:1)*(sel?1.15:1); mesh.current.scale.setScalar(sc);
+    if(halo.current) halo.current.scale.setScalar(1.6+Math.sin(t*2.2)*.25);
+    if(ring.current){ring.current.rotation.z+=dt*1.5;}
+  });
+  return html`<group position=${POS[i]} ref=${g=>reg(k,g)}>
+    <mesh ref=${mesh} onClick=${e=>{e.stopPropagation();onPick(k);}}
+      onPointerOver=${()=>document.body.style.cursor="pointer"} onPointerOut=${()=>document.body.style.cursor=""}>
+      <icosahedronGeometry args=${[k==="video"?.58:.42,0]}/>
+      <meshStandardMaterial color=${c} emissive=${c} emissiveIntensity=${dim?.05:live?1.1:.45} flatShading roughness=${.35} metalness=${.25}
+        wireframe=${dim} transparent opacity=${dim?.55:1}/>
+    </mesh>
+    ${live && html`<mesh ref=${halo}><sphereGeometry args=${[.45,24,24]}/><meshBasicMaterial color=${c} transparent opacity=${0.12} toneMapped=${false}/></mesh>`}
+    ${(live||sel) && html`<mesh ref=${ring} rotation=${[Math.PI/2.4,0,0]}><torusGeometry args=${[.78,.018,8,64]}/><meshBasicMaterial color=${live?c:"#ffffff"} toneMapped=${false}/></mesh>`}
+  </group>`;
+}
+
+function Rig({drag,groupRef,nodes,labels}){
+  const {camera,size}=useThree(); const v=useMemo(()=>new THREE.Vector3(),[]);
+  useFrame((_,dt0)=>{const dt=Math.min(dt0,.05); const d=drag.current; if(!d.down) d.target+=dt*.06;
+    const g=groupRef.current; g.rotation.y+=(d.target-g.rotation.y)*.08; g.rotation.x+=(d.tilt-g.rotation.x)*.08;
+    for(const k of KEYS){const o=nodes.current[k],el=labels.current[k]; if(!o||!el) continue;
+      o.getWorldPosition(v); const z=v.z; v.project(camera);
+      const x=(v.x+1)/2*size.width,y=(1-v.y)/2*size.height;
+      const f=Math.min(1,Math.max(0,(z+4.5)/8)); const big=el.classList.contains("en_curso")||el.classList.contains("sel");
+      el.style.transform=`translate(${x+22}px,${y-16}px) scale(${big?1:(0.7+0.3*f).toFixed(3)})`; el.style.opacity=big?"1":(0.35+0.65*f).toFixed(2);
+      el.style.zIndex=String(Math.round(z*10)+100);}
+  });
+  return null;
+}
+
+function Scene({steps,cur,sel,onPick,labels}){
+  const groupRef=useRef(),nodes=useRef({}),drag=useRef({down:false,target:0,tilt:.12,x:0,y:0});
+  const by=Object.fromEntries(steps.map(s=>[s.key,s]));
+  const curIdx=cur?KEYS.indexOf(cur):KEYS.reduce((m,k,i)=>["listo","previo"].includes(by[k]?.state)?i:m,0);
+  const onDown=e=>{Object.assign(drag.current,{down:true,x:e.clientX,y:e.clientY});};
+  const onMove=e=>{const d=drag.current;if(!d.down)return;d.target+=(e.clientX-d.x)*.006;d.tilt=Math.max(-.4,Math.min(.6,d.tilt+(e.clientY-d.y)*.004));d.x=e.clientX;d.y=e.clientY;};
+  const onUp=()=>{drag.current.down=false;};
+  return html`<div class="scene3d" onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerLeave=${onUp}>
+    <${Canvas} dpr=${[1,2]} camera=${{position:[0,.6,10],fov:52}} gl=${{antialias:true}}>
+      <fog attach="fog" args=${["#08080b",10,30]}/>
+      <ambientLight intensity=${0.35}/>
+      <pointLight position=${[6,8,8]} intensity=${120} color="#ffd2b0"/>
+      <pointLight position=${[-8,-4,4]} intensity=${80} color="#8b7bff"/>
+      <${Stars}/>
+      <group ref=${groupRef}>
+        <${Path} upto=${curIdx}/>
+        <${Flow} upto=${curIdx} active=${!!cur}/>
+        ${KEYS.map((k,i)=>html`<${Node} key=${k} k=${k} i=${i} st=${by[k]} sel=${sel===k} onPick=${onPick}
+            reg=${(kk,g)=>{if(g)nodes.current[kk]=g;}}/>`)}
+      </group>
+      <${Rig} drag=${drag} groupRef=${groupRef} nodes=${nodes} labels=${labels}/>
+    </${Canvas}>
+  </div>`;
+}
+
+class Safe extends Component{ constructor(p){super(p);this.state={err:null};} static getDerivedStateFromError(e){return{err:e};}
+  render(){return this.state.err?html`<div class="no3d">El 3D no está disponible en este navegador.<br>El resto del panel sigue funcionando.</div>`:this.props.children;} }
+
+/* ───────── interfaz ───────── */
+function progress(d){
+  const real=d.steps.filter(s=>!["publish","images"].includes(s.key)&&s.state!=="previo");
+  const tot=real.reduce((a,s)=>a+(s.avg||1),0)||1;
+  const got=real.reduce((a,s)=>a+(s.state==="listo"?s.avg:s.state==="en_curso"||s.state==="pausa"?Math.min(s.avg*.95,s.avg*(s.pct||0)/100):0),0);
+  return d.finished?100:Math.round(100*got/tot);
+}
+
+function App(){
+  const [d,setD]=useState(null),[err,setErr]=useState(""),[sel,setSel]=useState(null),[vid,setVid]=useState(null),[now,setNow]=useState(Date.now());
+  const labels=useRef({});
+  useEffect(()=>{ let on=true;
+    const tick=async()=>{try{const r=await fetch("/api/estado",{cache:"no-store"});const j=await r.json();if(!on)return;j.ok?(setD(j),setErr("")):setErr(j.msg||"Sin datos");}
+      catch(e){on&&setErr("El panel no responde. ¿Está abierto «Ver panel»?");}};
+    tick(); const a=setInterval(tick,3000),b=setInterval(()=>setNow(Date.now()),1000); return()=>{on=false;clearInterval(a);clearInterval(b);};},[]);
+  if(!d) return html`<div class="no3d">${err||"Conectando con el estudio…"}</div>`;
+
+  const steps=d.steps.filter(s=>s.key!=="images");
+  const by=Object.fromEntries(steps.map(s=>[s.key,s]));
+  const cur=d.current&&d.current!=="images"?d.current:null;
+  const focus=sel||cur||"review"; const fs=by[focus]||{}; const fa=AG[focus];
+  const pct=progress(d);
+  const status=d.error?["Error","var(--red)"]:d.waiting?["En pausa · plan","var(--yel)"]:d.finished?["Terminado","var(--grn)"]:cur&&d.alive?["En curso","var(--org)"]:["Detenido","var(--dim)"];
+  const info=d.info||{}; const deb=info.debate;
+  const elapsed=(now-new Date(d.started))/1000;
+  const fsPct=fs.state==="listo"||fs.state==="previo"?100:fs.state==="en_curso"||fs.state==="pausa"?(fs.pct||Math.min(95,100*(fs.secs||0)/(fs.avg||1))):0;
+
+  return html`<div class="app">
+    <header class="top">
+      <div class="brand"><div class="logo"></div><div>Trendverso<small>Estudio en vivo · ${d.kind}</small></div></div>
+      <span class="sp"></span>
+      <span class="chip"><span class="dot" style=${{"--c":status[1]}}></span><b>${status[0]}</b></span>
+      ${d.alive&&!d.finished&&html`<span class="chip">⏳ Lleva <b>${fmt(elapsed)}</b></span>`}
+      ${!d.finished&&d.alive&&d.eta&&html`<span class="chip">🏁 Termina ≈ <b>${hhmm(d.eta)}</b></span>`}
+      <span class="chip">${d.power==="bateria"?"🔋 Batería":"⚡ Cargador"}</span>
+    </header>
+
+    <section class="stage">
+      <${Safe}><${Scene} steps=${steps} cur=${cur} sel=${sel} onPick=${k=>setSel(sel===k?null:k)} labels=${labels}/></${Safe}>
+      <div class="labels">
+        ${KEYS.map(k=>{const s=by[k]||{};return html`<div key=${k} class=${`lbl ${s.state||"pendiente"} ${sel===k?"sel":""}`} ref=${el=>{if(el)labels.current[k]=el;}}
+          onClick=${()=>setSel(sel===k?null:k)}><i>${AG[k].i}</i><div>${AG[k].n}<small>${s.state==="listo"&&s.secs!=null?fmt(s.secs):LABEL[s.state]||"—"}</small></div></div>`;})}
+      </div>
+      <div class="stagehead"></div>
+      <div class="hero" style=${{zIndex:3}}>
+        <div class="k">${info.format?`${info.format} · `:""}${info.scenes?`${info.scenes} escenas`:"video en preparación"}</div>
+        <h1>${info.title||"Buscando la próxima historia…"}</h1>
+        ${info.hook&&html`<p>${info.hook}</p>`}
+      </div>
+      <div class="ring" style=${{"--p":pct}}><div><b>${pct}%</b><span>${d.finished?"LISTO":fmt(d.remaining)}</span></div></div>
+      <div class="hint">Arrastra para girar · toca un agente</div>
+    </section>
+
+    <aside class="side">
+      <div class="card" key=${focus}>
+        <h3><span>${sel?"Agente":"Trabajando ahora"}</span>${sel&&html`<button onClick=${()=>setSel(null)} style=${{color:"var(--lav)"}}>ver actual ↺</button>`}</h3>
+        <div class="agent"><div class="ic">${fa.i}</div><div><h2>${fa.n}</h2><span class="tag">${fa.m}</span></div></div>
+        <p class="role">${fa.r}</p>
+        ${fs.detail&&html`<div class="detail">${fs.detail}</div>`}
+        <div class="bar"><i style=${{width:`${fsPct}%`,background:fs.state==="listo"?"var(--lav)":undefined}}></i></div>
+        <div class="stats">
+          <div><b>${LABEL[fs.state]||"—"}</b><span>estado</span></div>
+          <div><b>${fs.secs!=null?fmt(fs.secs):"—"}</b><span>${fs.state==="en_curso"?"lleva":"tardó"}</span></div>
+          <div><b>${fmt(fs.avg)}</b><span>promedio${fs.n?` (${fs.n})`:""}</span></div>
+        </div>
+      </div>
+
+      ${d.recs?.length>0&&html`<div class="card"><h3>Recomendaciones</h3><div class="recs">
+        ${d.recs.map((r,i)=>html`<div key=${i} class="rec" style=${{"--c":LVL[r.lvl]||LVL.media}}>${r.txt}</div>`)}</div></div>`}
+
+      ${deb&&html`<div class="card"><h3>Debate</h3>
+        <div class="vs"><div class=${deb.winner==="A"?"w":""}>${deb.A||"—"}</div><b>VS</b><div class=${deb.winner==="B"?"w":""}>${deb.B||"—"}</div></div>
+        ${deb.music&&html`<div class="music">🎵 Música: <b>${typeof deb.music==="string"?deb.music:[deb.music.energy,deb.music.genre,deb.music.bpm&&deb.music.bpm+" bpm"].filter(Boolean).join(" · ")}</b>
+          ${deb.music.why?html`<br/><span>${deb.music.why}</span>`:""}</div>`}</div>`}
+
+      <div class="card"><h3>Actividad <span>${d.log}</span></h3><div class="feed">
+        ${[...(d.activity||[])].reverse().slice(0,30).map((a,i)=>html`<div key=${a.t+i}><time>${a.t}</time><span><em>${WHO[a.who]||a.who||"·"}</em> ${a.msg}</span></div>`)}
+      </div></div>
+
+      ${d.history?.length>0&&html`<div class="card"><h3>Últimos videos <span>puntuación del revisor</span></h3><div class="hist">
+        ${d.history.map(h=>html`<button key=${h.run} class="hv" onClick=${()=>h.video&&setVid(h.video)} disabled=${!h.video}>
+          <div class="hvtop"><span class="sc" style=${{"--c":h.score==null?"var(--dim)":h.score>=8?"var(--grn)":h.score>=6?"var(--yel)":"var(--red)"}}>${h.score!=null?h.score:"–"}<small>/10</small></span><span class="pl">▶</span></div>
+          <b>${h.title}</b><span>${h.date}</span></button>`)}</div></div>`}
+    </aside>
+
+    <nav class="timeline">
+      ${steps.map(s=>{const p=s.state==="listo"||s.state==="previo"?100:s.state==="en_curso"?(s.pct||0):0;
+        return html`<button key=${s.key} class=${`step ${s.state} ${sel===s.key?"sel":""}`} style=${{"--w":p+"%","--c":COLOR[s.state]}} onClick=${()=>setSel(sel===s.key?null:s.key)}>
+          <div class="n">${AG[s.key]?.i} ${AG[s.key]?.n||s.key}</div>
+          <div class="t">${s.secs!=null?fmt(s.secs):"~"+fmt(s.avg)}</div></button>`;})}
+    </nav>
+    ${vid&&html`<div class="modal" onClick=${()=>setVid(null)}><video src=${vid} controls autoplay onClick=${e=>e.stopPropagation()}></video></div>`}
+  </div>`;
+}
+
+createRoot(document.getElementById("app")).render(html`<${App}/>`);
+</script>
+</body>
+</html>

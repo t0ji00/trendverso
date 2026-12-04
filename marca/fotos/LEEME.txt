@@ -1,0 +1,5 @@
+Pon aquí fotos que tengas permiso de usar (kit de prensa oficial, fotos tuyas, compradas).
+Nombra el archivo como la persona o la cosa:  "Robert Downey Jr.jpg", "Kevin Feige.png", "Hall H.jpg"
+Si ese nombre aparece en el guion, el video la muestra en esa escena (máx. 3 por video).
+Créditos (opcional) en creditos.txt, una línea por foto:
+Robert Downey Jr.jpg = Foto: Marvel Studios, kit de prensa

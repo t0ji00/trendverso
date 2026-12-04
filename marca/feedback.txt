@@ -1,0 +1,23 @@
+# Lo que Freddy ha pedido o corregido (el agente de mejora lo lee después de cada video).
+- Dibujos pobres: personajes con más capas, expresión, actuación y escenarios completos (nivel de las referencias en marca/referencias).
+- Pronunciación prioritaria: nombres en inglés y cifras se oyen mal (Taylor Swift, "no veinticuatro" sonó "94", "Él ya" sonó "Ella").
+- Pausas entre escenas para que se entienda; los efectos no deben tapar la voz ni la mascota.
+- El tema en letras grandes al inicio; marca de agua siempre visible.
+- Videos de al menos 60 s. Prefiere historias reales (casos polémicos famosos) a noticias.
+- Historias reales con nombres reales; nunca inventar nombres para personas reales.
+- Música según el tema: menos movida en videojuegos/cine; a veces suspenso o algo inspirador.
+- Cada video debe ser mejor que el anterior en animación, voz y todo.
+- Rosa Parks v2 (7/10): mejoró, pero todo en fondo oscuro con personajes pequeños; contador "35 86?" a medio animar; dato 1945 erróneo (1943); silencios de 1 s dentro de escenas 4 y 6. Usar más color/luz, personajes grandes en primer plano y escenas completas.
+- Avión por cerveza: había letras de color marrón sobre fondo oscuro/papel que no se leían. CONTRASTE: todo texto debe tener contraste alto (blanco o crema sobre oscuro, casi negro sobre claro, con contorno o caja si el fondo es variado); nunca marrón, gris o acento oscuro sobre fondos parecidos; mínimo 36 px para textos secundarios.
+- Serie «Camino a Doomsday» (8 capítulos): mejorar en cada capítulo la animación, la música, las imágenes y personajes bien dibujados; sin personajes ni logos de Marvel (siluetas propias, fichas, líneas de tiempo).
+
+- Cap 5 Doomsday: el guion dijo "Namor es el primer mutante confirmado del MCU" y era falso (Kamala Khan/Ms. Marvel fue confirmada antes, junio-julio 2022). El verificador no lo detectó: los superlativos ("el primero", "el único", "el más") se verifican siempre con fuente. La marca de agua arriba-derecha tapa parte de las tarjetas de título en y≈200.
+
+- 3 dic 2026: ya NO hay presentador ni elenco fijo (ni Freddy, ni Vale, ni el Profe, ni Turbo en pantalla). Cada video inventa sus personajes según la historia, con personalidad propia y espontáneos. La voz del narrador puede variar según el tono.
+- Cap 6: los subtítulos mostraron «rusos» en vez de «Russo» (la escritura fonética para la voz se coló en los subtítulos). Los subtítulos siempre con la ortografía real de los nombres.
+- Cap 6: tres silencios de 1,6-1,7 s dentro de escenas; se recortaron a mano. Pausas internas de 0,7 s como máximo.
+- Cap 7: el gancho «Uno era el futuro Hulk» daba a entender que Ruffalo fue Doom (solo audicionó). Se cortó a mano. Gancho y miniatura tienen que ser verdad literal, sin dobles lecturas.
+- Cap 8: decía «2.942 millones» para Endgame (el dato real tras Endgame Encore, oct 2026: ~2.925 millones). Las cifras exactas se copian de la fuente, no se redondean de memoria.
+- Cap 8: el video arrancaba con 2,5 s de silencio y una presentación. Para publicidad: la primera palabra en el segundo 0 y el gancho sin «Capítulo X de la serie».
+- (Satoshi, dic 2026) No digas «desapareció hace N años» si su última aparición fue después del inicio de la historia: cuenta desde la última aparición real (Satoshi: último correo 2011). Cifras estimadas (p. ej. 1 millón de BTC) se dicen como «se calcula». A personas reales desmentidas por un tribunal: «desmentido», no «impostor».
+- (Satoshi, dic 2026) Voz: Freddy notó malas pronunciaciones y finales de palabra cortados. Ahora cada frase se genera con el contexto de la anterior/siguiente, voz más estable, el oído regraba la que no coincida y los recortes dejan 0.45 s tras la última palabra. Subtítulos: más pequeños, nunca tocan el borde.
