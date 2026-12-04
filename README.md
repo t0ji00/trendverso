@@ -65,7 +65,7 @@ Claude Code la guía de ese estilo y el plan con los tiempos de cada palabra; el
 `animador-remotion/src/libre/`, renderiza cuadros de prueba, los mira, corrige y renderiza el video. Si algo falla, el
 video se hace con el kit (formato 6).
 
-## Instalación (Mac)
+## Instalación en Mac
 
 Necesitas: una Mac, [Homebrew](https://brew.sh), una suscripción de Claude (para Claude Code) y, para la voz, una cuenta
 de [ElevenLabs](https://elevenlabs.io).
@@ -73,7 +73,7 @@ de [ElevenLabs](https://elevenlabs.io).
 ```bash
 git clone https://github.com/t0ji00/trendverso.git
 cd trendverso
-bash scripts/instalar_mac.sh
+bash scripts/instalar.sh
 ```
 
 El instalador pone ffmpeg, Node y Claude Code, crea el entorno de Python, instala Remotion, descarga la biblioteca de
@@ -84,6 +84,67 @@ Después:
 2. Pon tus claves en `.env` (al menos `ELEVENLABS_API_KEY`; `YOUTUBE_API_KEY` es opcional pero mejora la búsqueda de virales).
    **Nunca subas `.env` a GitHub** (ya está en `.gitignore`).
 3. Opcional: conecta OpenMotion con doble clic en `scripts/Instalar OpenMotion.command` (abre el navegador para iniciar sesión).
+
+## Instalación en Windows (con WSL2)
+
+Trendverso está hecho y probado en Mac. En Windows funciona dentro de **WSL2**, un Linux (Ubuntu) que viene con
+Windows 10 y 11, porque todos sus scripts son de Linux/Mac. El video, el panel y los agentes funcionan igual; lo
+único que cambia es que los lanzadores de doble clic (`.command`) se reemplazan por un comando en la terminal.
+
+**1. Instala WSL2 con Ubuntu.** Abre **PowerShell como administrador** y escribe:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Reinicia la PC. Al abrir «Ubuntu» desde el menú Inicio por primera vez, te pide crear un usuario y una contraseña de Linux.
+
+**2. Instala Node.js 22 (con nvm)**, dentro de la terminal de Ubuntu:
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+source ~/.bashrc
+nvm install 22
+```
+
+**3. Descarga Trendverso e instálalo.** Clónalo dentro de la carpeta de Linux (`~`), no en `C:\`: dentro de Linux
+Remotion y ffmpeg van varias veces más rápido.
+
+```bash
+cd ~
+git clone https://github.com/t0ji00/trendverso.git
+cd trendverso
+bash scripts/instalar.sh
+```
+
+El instalador pone con `apt` ffmpeg, Python y las librerías que necesita el Chrome de Remotion (te pedirá tu contraseña
+de Ubuntu), y después hace lo mismo que en la Mac: Claude Code, entornos de Python, Remotion, la biblioteca de estilos y
+tu `.env`.
+
+**4. Inicia sesión en Claude Code y pon tus claves:**
+
+```bash
+claude            # dentro, escribe /login; se abre el navegador de Windows
+nano .env         # pon ELEVENLABS_API_KEY y, si quieres, YOUTUBE_API_KEY (Ctrl+O para guardar, Ctrl+X para salir)
+```
+
+**5. Úsalo:**
+
+| En Mac (doble clic) | En Windows (terminal de Ubuntu, dentro de `~/trendverso`) |
+|---|---|
+| `Hacer video corto.command` | `.venv/bin/python -m trendverso --live --until review` |
+| `Ver panel.command` | `.venv/bin/python scripts/panel.py` y abre http://localhost:8765 en tu navegador de Windows |
+| `Retomar video.command` / `Rehacer video.command` | `bash "scripts/Retomar video.command"` / `bash "scripts/Rehacer video.command"` |
+| `Instalar OpenMotion.command` | `bash "scripts/Instalar OpenMotion.command"` |
+
+Los videos quedan en `~/trendverso/output/`. Para verlos desde Windows, escribe `explorer.exe output` en la terminal o
+abre `\\wsl$\Ubuntu\home\<tu usuario>\trendverso\output` en el Explorador de archivos.
+
+Consejos para Windows:
+- Deja la PC enchufada y sin suspenderse mientras se hace el video (unos 50-60 min): Configuración → Sistema → Energía.
+- Si Remotion dice que le faltan librerías del navegador, vuelve a correr `bash scripts/instalar.sh`.
+- WSL usa por defecto la mitad de la RAM. Si los renders se cortan, crea `C:\Users\<tu usuario>\.wslconfig` con
+  `[wsl2]` y `memory=8GB` en la línea de abajo, y reinicia WSL con `wsl --shutdown`.
 
 ## Uso
 

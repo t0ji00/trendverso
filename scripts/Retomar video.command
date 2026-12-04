@@ -13,6 +13,6 @@ PY
 )
 export TEMA_FIJO="$(echo "${LINEA%%||*}" | sed 's/(reintento)//')"
 case "$LINEA" in *"||"*) export CIERRE_FIJO="${LINEA#*||}";; esac
-nohup caffeinate -dimsu .venv/bin/python -m trendverso --live --resume "$RUN" --from story --until review > "logs/corto-$(date +%Y-%m-%d-%H%M).log" 2>&1 &
+nohup $(command -v caffeinate >/dev/null && echo caffeinate -dimsu) .venv/bin/python -m trendverso --live --resume "$RUN" --from story --until review > "logs/corto-$(date +%Y-%m-%d-%H%M).log" 2>&1 &
 echo "Trendverso: retomando $RUN desde el guion. Ya puedes cerrar esta ventana."
 sleep 6

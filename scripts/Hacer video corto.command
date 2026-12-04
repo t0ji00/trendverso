@@ -1,5 +1,5 @@
 #!/bin/bash
 # Doble clic en Finder para hacer el video corto del día (sin publicar). Todo es automático.
-cd "$(dirname "$0")/.." && nohup caffeinate -dimsu .venv/bin/python -m trendverso --live --until review > "logs/corto-$(date +%Y-%m-%d-%H%M).log" 2>&1 &
+cd "$(dirname "$0")/.." && nohup $(command -v caffeinate >/dev/null && echo caffeinate -dimsu) .venv/bin/python -m trendverso --live --until review > "logs/corto-$(date +%Y-%m-%d-%H%M).log" 2>&1 &
 echo "Trendverso: el video corto se está haciendo en segundo plano. Ya puedes cerrar esta ventana."
 sleep 6

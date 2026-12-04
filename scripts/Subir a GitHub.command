@@ -14,7 +14,8 @@ mkdir -p logs
   fi
   echo "== Archivos que se suben: $(git diff --cached --name-only | wc -l | tr -d ' ')"
   git diff --cached --stat | tail -3
-  MSG="${1:-Actualización de Trendverso: método viral, 6 formatos, animador libre, voz con oído y panel}"
+  MSG="${1:-Actualización de Trendverso ($(date '+%d/%m/%Y %H:%M'))}"
+  [ -f logs/mensaje_commit.txt ] && MSG="$(cat logs/mensaje_commit.txt)" && mv logs/mensaje_commit.txt logs/mensaje_commit_usado.txt
   git commit -q -m "$MSG" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WVorj7Ge2QmkyDXNUzvmqa" || echo "(No había cambios nuevos que guardar)"
   echo "== Subiendo a GitHub"
