@@ -1,9 +1,9 @@
 # Trendverso · fábrica de videos cortos con agentes de IA
 
-Trendverso hace videos verticales animados (9:16, 65-70 s) para TikTok, Reels, Shorts y Facebook **de forma automática**:
+Trendverso hace videos verticales animados (9:16) para YouTube Shorts, Facebook Reels, Instagram y TikTok **de forma automática**:
 busca qué se está haciendo viral esta semana, escribe un guion propio con datos verificados, lo narra con una voz
 natural, lo anima en código con [Remotion](https://www.remotion.dev) y deja listas la miniatura y las descripciones.
-**Nunca publica solo**: el video queda para que tú lo revises y lo subas.
+**Nunca publica sin revisión**: cada video se muestra antes de programarlo, y se programa solo de mañana (YouTube e Instagram 8:00, Facebook 9:00 y 11:00).
 
 ![Panel en vivo: los agentes trabajando](docs/panel.png)
 
@@ -20,7 +20,7 @@ los pasos marcados como *local* no gastan tokens.
 | # | Estación | Quién | Qué hace |
 |---|----------|-------|----------|
 | 1 | **Scout + Investigadores** | Scout (Haiku) · Investigador A y B · Juez (Sonnet) | El scout revisa cientos de señales (Google Trends, YouTube, Shorts virales de la semana, Wikipedia, efemérides). Los dos investigadores buscan en la web el video viral, desglosan su estrategia (tomas, tiempos, ganchos) y proponen una historia; se critican entre sí y el **juez** elige tema, formato de animación y música. |
-| 2 | **Guionista** | Sonnet | Escribe NUESTRO guion por escenas (65-70 s, nunca más): gancho en los 2 primeros segundos, texto en pantalla y cierre en bucle. |
+| 2 | **Guionista** | Sonnet | Escribe NUESTRO guion por escenas (duración según la red: 60-90 s en Facebook, 110-170 s en los resúmenes de YouTube): gancho en los 2 primeros segundos, texto en pantalla y cierre en bucle. |
 | 3 | **Verificador** | Haiku + web | Comprueba cada dato con fuentes y corrige lo dudoso o falso. |
 | 4 | **Pronunciación** | Haiku | Escribe cómo se dice cada nombre, cifra y sigla (los subtítulos conservan la ortografía real). |
 | 5 | **Arte** | Haiku | Elige estilo, color de acento y posición de la marca de agua. |
@@ -44,7 +44,7 @@ siguiente video.
 2. Desglosarlo para replicar su **estrategia**, no su contenido.
 3. Escribir nuestro guion con datos verificados.
 4. Elegir la animación que mejor le caiga entre todas las opciones.
-5. Reglas fijas: 65-70 s · una sola voz · personajes solo si hacen falta, variados, con escenarios variados · una miniatura por video.
+5. Reglas fijas: duración según la red · una sola voz · personajes solo si hacen falta, variados, con escenarios variados · una miniatura por video.
 
 ## Formatos de animación
 
@@ -64,6 +64,41 @@ Cuando el juez elige un estilo distinto al kit, el **animador libre** (`trendver
 Claude Code la guía de ese estilo y el plan con los tiempos de cada palabra; el agente escribe la escena en
 `animador-remotion/src/libre/`, renderiza cuadros de prueba, los mira, corrige y renderiza el video. Si algo falla, el
 video se hace con el kit (formato 6).
+
+---
+
+## Novedades (diciembre de 2026)
+
+**Nichos y calendario (desde el lunes 21 de diciembre)**
+
+| Red | Qué publica | Hora |
+|---|---|---|
+| YouTube | 1 resumen de película o serie en español, con final y sin avisos de spoilers (110-170 s) | 8:00 |
+| TikTok | el mismo resumen, en inglés (voz y textos) | — |
+| Facebook | 2 videos de finanzas personales con tono profesional (sin jerga regional) + un post tipo meme por video | 9:00 y 11:00 (memes 10:00 y 12:00) |
+| Instagram | los 3 videos en español del día (2 de finanzas + el resumen), con su historia si existe | 8:00, 9:00 y 11:00 |
+
+**Producción**
+- **Poca voz**: frases cortas con huecos de 2,5-3 s donde cuentan la animación, la música y los efectos.
+- **Intro tráiler** (`scripts/intro_trailer.py`): gancho → ~5 s de cortes rápidos con el título y música épica → sigue el video.
+- **Tomas 3D en Blender** (`trendverso/toma3d.py`) para las escenas clave, y animación con las skills de HyperFrames.
+- **Referencia viral** (`trendverso/viral_ref.py`): baja el video viral que se replica y mide cortes y ritmo; solo acepta enlaces directos a un video.
+- **Órdenes por red**: cada agente recibe el nicho y las reglas de su red (`marca/pipeline.md`).
+- **Música** con licencia CC BY de Openverse; el crédito va en la descripción (`creditos_musica.txt`).
+
+**Voz**
+- **Pronunciación** en `marca/pronunciacion.txt` (por ejemplo «san → sán»); se corrigió el error que decía «número una» en vez de «número uno».
+- **Re-grabar una frase** sin rehacer el video: `scripts/_regrabar_linea.py` + `scripts/parche_voz.py`.
+- **Oído sobre el video final** (`scripts/_oido_video.py`): transcribe con Whisper y marca las palabras dudosas.
+
+**Posts e imágenes**
+- **Post de Facebook tipo meme** (`scripts/post_meme.py`): una imagen con un personaje del video, frase corta en primera persona («Yo cuando…»), situación universal y una invitación a etiquetar a alguien. La tarjeta de datos (`scripts/post_facebook.py`) se usa para las historias.
+
+**Cola y panel**
+- **Cola de temas** en `logs/temas/` (por orden de nombre), lanzada con `scripts/_Video con tema.command`. Si existe `logs/PAUSA`, no arranca nada; si un video falla, devuelve el tema a la cola y se detiene; si se acaba el límite del plan, espera 30 min y reintenta.
+- **Parar el video en curso**: `scripts/_Parar video.command`.
+- **Calendario** de lo programado en el panel: http://localhost:8765/calendario (`logs/calendario.json`).
+- **Subir a GitHub** sin secretos: `scripts/_Subir a GitHub.command`.
 
 ## Instalación en Mac
 
