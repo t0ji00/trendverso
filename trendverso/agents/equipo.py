@@ -514,7 +514,7 @@ class RevisorGuion(Agent):
         try:
             data = ask_json(
                 self.settings, model=os.getenv("MODEL_REVISOR", "opus"), effort=os.getenv("EFFORT_REVISOR", "high"),  # Freddy 10 dic: Opus high
-                system=("Eres el Corrector de guion de Trendverso. Revisas el guion ANTES de grabar la voz, como un espectador "
+                system=(__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Revisor") + "\n" + "Eres el Corrector de guion de Trendverso. Revisas el guion ANTES de grabar la voz, como un espectador "
                         "exigente de Reels/Shorts. Busca y CORRIGE: 1) título o gancho que promete algo que el video luego "
                         "contradice (p. ej. dice «gratis» y luego se paga); 2) datos confusos o contradictorios; 3) siglas: "
                         "siempre la palabra completa («inteligencia artificial», «computadora», «tarjeta gráfica»), salvo nombres "

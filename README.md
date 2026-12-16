@@ -12,32 +12,26 @@ derecha, quién trabaja ahora, cuánto lleva, recomendaciones y la actividad en 
 
 ---
 
-## Cómo funciona: 15 estaciones, 14 agentes de IA
+## Cómo funciona: 6 equipos de agentes (diciembre de 2026)
 
-Cada video pasa por esta cadena. Los agentes de IA corren con **Claude Code** (tu suscripción de Claude, sin pagar API);
-los pasos marcados como *local* no gastan tokens.
+Cada video pasa por 6 equipos con IA. Los agentes corren con **Claude Code** (tu suscripción de Claude, sin pagar API).
+Por dentro, cada tarea de un equipo es una llamada a la IA aparte, con su modelo y sus órdenes: en total son **14
+llamadas por video**. Todos reciben las órdenes de `marca/pipeline.md` y el nicho de su red. Los modelos se cambian en
+`.env` (`MODEL_*`).
 
-| # | Estación | Quién | Qué hace |
-|---|----------|-------|----------|
-| 1 | **Scout + Investigadores** | Scout (Haiku) · Investigador A y B · Juez (Sonnet) | El scout revisa cientos de señales (Google Trends, YouTube, Shorts virales de la semana, Wikipedia, efemérides). Los dos investigadores buscan en la web el video viral, desglosan su estrategia (tomas, tiempos, ganchos) y proponen una historia; se critican entre sí y el **juez** elige tema, formato de animación y música. |
-| 2 | **Guionista** | Sonnet | Escribe NUESTRO guion por escenas (duración según la red: 60-90 s en Facebook, 110-170 s en los resúmenes de YouTube): gancho en los 2 primeros segundos, texto en pantalla y cierre en bucle. |
-| 3 | **Verificador** | Haiku + web | Comprueba cada dato con fuentes y corrige lo dudoso o falso. |
-| 4 | **Pronunciación** | Haiku | Escribe cómo se dice cada nombre, cifra y sigla (los subtítulos conservan la ortografía real). |
-| 5 | **Arte** | Haiku | Elige estilo, color de acento y posición de la marca de agua. |
-| 6 | **Imágenes y personajes** | Haiku + Wikimedia Commons | Busca referencias con licencia libre (con crédito). Nunca fotos de personas famosas dentro del video. |
-| 7 | **Imágenes** | — | Solo para animadores que no dibujan en código. |
-| 8 | **Voz + oído** | ElevenLabs + Whisper (*local*) | Una sola voz para todo el canal. Cada frase se graba con el contexto de las frases vecinas; Whisper la escucha, la compara con el guion y regraba la que falle. |
-| 9 | **Tiempos** | Whisper (*local*) | Mide cada palabra al milisegundo y recorta silencios sin cortar finales de palabra. |
-| 10 | **Director** | Sonnet | Storyboard con los tiempos reales: tomas, textos, efectos y momentos musicales. |
-| 11 | **Sonido** | *local* | Música según la energía, efectos en cada corte y mezcla que no tapa la voz (-14 LUFS). |
-| 12 | **Animador** | Opus + Remotion | Dibuja el video en código en el formato que eligió el juez, revisa cuadros de prueba, renderiza 1080×1920 y hace la **miniatura**. |
-| 13 | **Descripciones** | Haiku | Textos para Facebook, Instagram, YouTube Shorts y TikTok, con hashtags. |
-| 14 | **Revisor + QA** | Haiku + *local* | Revisa datos, audio, duración y ritmo; deja recomendaciones. |
-| 15 | **Tú** | — | Nada se publica solo: tú decides cuándo subirlo. |
+| # | Equipo | Tareas (modelo) | Qué hace |
+|---|--------|-----------------|----------|
+| 1 | **Investigador** | Investigador (Sonnet + web) | Revisa las tendencias de la semana (Google Trends, YouTube, Shorts virales, X, noticias, Wikipedia, efemérides), busca el video viral de su nicho, lo desglosa (`viral_ref.py` mide cortes y ritmo) y elige tema y datos. Antes eran un scout, dos investigadores y un juez. |
+| 2 | **Productor** | Productor (Sonnet) | Plan de producción: estructura, tono, estilo de animación, escenas, música y miniatura. |
+| 3 | **Guionista** | Guionista (Sonnet) · Verificador (Haiku + web) · Pronunciación (Haiku) · Descripciones (Haiku) | Escribe NUESTRO guion con la duración de su red (60-90 s en Facebook, 110-170 s en los resúmenes de YouTube), comprueba cada dato con fuentes, escribe cómo se dice cada nombre y cifra (`marca/pronunciacion.txt`) y redacta los textos de cada red y el **meme** del post de Facebook. |
+| 4 | **Corrector de guion** | Corrector (Opus) | Corrige el guion ANTES de grabar la voz, con la «Lista del revisor». |
+| 5 | **Editor** | Director de arte (Opus) · Imágenes de referencia (Opus) · Director de escenas (Opus) · Tomas 3D (Opus + Blender) · Animador (Opus + Remotion/HyperFrames) · Corrector de animación (Opus) · Jefe de calidad (Sonnet) | Estilo y personajes, referencias con licencia libre (nunca personajes de franquicias ni fotos de famosos), storyboard con los tiempos reales, 1-2 tomas 3D, la animación en código, la revisión de cuadros de prueba antes del render y, al final, las lecciones para el siguiente video (`marca/lecciones.md`). También coordina la voz, los tiempos, el sonido y el montaje (sin IA). |
+| 6 | **Miniatura** | Miniatura (Sonnet + Blender) | Una miniatura 3D por red. |
 
-Después de cada video, el agente de **Mejora** junta lo que falló (revisor, oído, verificador y tus comentarios en
-`marca/feedback.txt`) y actualiza `marca/lecciones.md` y `marca/pronunciacion.txt`, que leen los demás agentes en el
-siguiente video.
+**Pasos sin IA** (*local*): tendencias, **voz** (ElevenLabs, una sola voz; cada frase con el contexto de sus vecinas, y Whisper
+la escucha y regraba la que falle), **tiempos** (cada palabra al milisegundo), **sonido** (música según la energía, efectos
+en los cortes, mezcla a -14 LUFS), **montaje**, **intro tráiler**, chequeo técnico y **evaluador** (junta las notas; sin
+tokens desde el 10 dic 2026). Al final **tú** revisas el video y se programa solo con tu visto bueno.
 
 ### El método del canal
 1. Buscar un video viral de la semana.

@@ -28,7 +28,7 @@ Mapa corto y actualizado del sistema: marca/ESTADO_ACTUAL.md.
 
 ## Reglas de todos
 
-- Video vertical de 65-70 s, una sola voz (la del canal), una miniatura por red (YouTube, TikTok, Facebook, Instagram).
+- Video vertical 9:16 con la duración de su red (Facebook 60-90 s; YouTube resúmenes 110-170 s, nunca más de 3 min; temas sin etiqueta 65-70 s), una sola voz (la del canal), una miniatura por red (YouTube, TikTok, Facebook, Instagram).
 - Variedad: no repetir el nicho ni el formato de los últimos 6 videos. No tiene que ser historia ni noticia.
 - Datos reales con fuente. Nada inventado. Separar lo probado de lo alegado. Nunca poner a una persona real a decir
   algo que no dijo. Las estimaciones se dicen como estimaciones.
@@ -59,7 +59,8 @@ Uno solo (sin scout, debate ni juez). Revisa su trabajo antes de entregar: nicho
 
 - UN NICHO FIJO POR PLATAFORMA (regla de Freddy, 8 dic 2026), para construir un público fijo en cada red. El tema empieza con la etiqueta de la plataforma y TODO se hace para esa red (nicho, video viral de referencia buscado EN esa red, público, guion, duración, miniatura, descripción) y se publica SOLO ahí:
   - VIDEOS LARGOS ORIGINALES (regla de Freddy, 9 dic 2026): los videos largos (horizontales, para YouTube) son de EDUCACIÓN y CIENCIA, y su voz se genera con CHATTERBOX (VOICE_PROVIDER=chatterbox), no con ElevenLabs. Esto no cambia las recopilaciones de las series de 10 (esas usan los Shorts ya hechos, con su voz original) ni los Shorts, que siguen con ElevenLabs.
-  - INSTAGRAM, RELLENO (regla de Freddy, 9 dic 2026): Instagram publica los temas pautados (serie de Marvel y GTA 6) y DE VEZ EN CUANDO (más o menos 1 cada 3 días, o cuando un hueco de Instagram se quede sin video de la serie) un video ya hecho que no se haya subido a Instagram, SOLO de los que Freddy elija (él dice cuáles; no escoger por cuenta propia). Lista en logs/relleno_instagram.md; antes de subir uno, revisar en el perfil de Instagram que no esté ya publicado y anotarlo en publicados.json. Los temas sueltos pedidos por Freddy (Higgsfield, Google Ads, monetización) van intercalados en la cola, sin esperar a que terminen las series.
+  - DESDE EL LUNES 21 DIC 2026 (Freddy, 16 dic): DOS nichos y 4 videos al día. Facebook: 2 de finanzas (reel 9:00 + meme 10:00; reel 11:00 + meme 12:00). YouTube: 1 resumen de película o serie (8:00). TikTok: ese mismo resumen EN INGLÉS (voz y textos en pantalla). Instagram: SIN producción propia; publica los 3 videos en español del día (resumen 8:00, finanzas 9:00 y 11:00) con su historia si existe. Ya no se hacen temas [INSTAGRAM] (Marvel/GTA) desde el 21; lo programado hasta el domingo 20 sigue.
+  - (Hasta el 20 dic) INSTAGRAM, RELLENO (regla de Freddy, 9 dic 2026): Instagram publica los temas pautados (serie de Marvel y GTA 6) y DE VEZ EN CUANDO (más o menos 1 cada 3 días, o cuando un hueco de Instagram se quede sin video de la serie) un video ya hecho que no se haya subido a Instagram, SOLO de los que Freddy elija (él dice cuáles; no escoger por cuenta propia). Lista en logs/relleno_instagram.md; antes de subir uno, revisar en el perfil de Instagram que no esté ya publicado y anotarlo en publicados.json. Los temas sueltos pedidos por Freddy (Higgsfield, Google Ads, monetización) van intercalados en la cola, sin esperar a que terminen las series.
   - SERIES DE 10 (regla de Freddy, 9 dic 2026): cada plataforma produce tandas de 10 Shorts de su nicho que después se juntan en un video largo con scripts/recopilacion.py. Cada Short se entiende solo, no dice «parte X», y la invitación a seguir va solo en la última frase.
   - [YOUTUBE] RESÚMENES DE PELÍCULAS EN ESPAÑOL (desde el 15 dic 2026, regla de Freddy; antes: reseñas y, hasta el 14 dic, herramientas de IA): la historia completa de UNA película contada de principio a fin, CON FINAL. SIN AVISOS DE SPOILERS: ni en el título, ni en la voz, ni en pantalla (Freddy, 15 dic 2026). Películas que la gente está buscando ahora (estrenos recientes en cine o streaming) o clásicos que vuelven a sonar por un estreno. DURACIÓN 110-170 s: PUEDE PASAR DE 2 MINUTOS (Freddy 15 dic); solo no pasar de 3 min, límite de YouTube Shorts. MANDA sobre la regla general de 65-70 s y es estilo POCA VOZ DINÁMICO (Freddy 15 dic): la voz NO habla todo el video; frases cortas con golpe que cuentan lo esencial de la trama y entre escenas huecos de ~2,5 s donde la animación, la música y los efectos cuentan el resto (ver «Poca voz (prueba)», excepción YouTube). Estructura (referencia @mrhistoriass): gancho que abre la pregunta («Si vas a ver X y no sabes cómo termina, aquí te lo cuento»), intro tráiler con el TÍTULO de la película en grande, dónde y quiénes (con etiqueta de nombre y papel de cada personaje), el conflicto, los giros, el final y qué significa; cierre que vuelve al inicio + pregunta para comentar. DATOS: la trama se verifica con fuentes (Wikipedia de la película, sinopsis oficial, reseñas con spoilers de medios conocidos); nada inventado; si algo no está claro en las fuentes, no se cuenta. IMAGEN: igual que en el resto del canal (regla «Referencias a franquicias»): cada personaje sale como figura NUESTRA con un arquetipo que cumple su papel, con su nombre en la voz y en texto grande o etiqueta; el título de la película en grande; escenarios, mapas y objetos de la trama con nuestro estilo. Público 18-45.
   - [INSTAGRAM] MARVEL y GTA 6 (desde el 9 dic 2026): «¿Qué pasaría si…?», teorías, curiosidades, rankings, lo que viene y perfiles de personajes poderosos de Marvel (historia, poder, punto débil); alternar Marvel y GTA 6; nombres en voz y texto, nunca sus diseños ni logos; rumores dichos como rumores. Público 18-34. 45-55 s.
@@ -116,8 +117,8 @@ Hace, en orden: guion → verificación → revisión con la «Lista del revisor
 - Sigue el formato y la estructura del video viral escena a escena (un top cuenta hacia el nº1, un humor va
   situación reconocible → escalada → remate, un versus alterna lados). No lo convierte en historia si no lo es.
 - Gancho en los 2 primeros segundos imitando el del video viral. Cierre que invite a compartir.
-- Duración y tono según la etiqueta del tema: [YOUTUBE] 50-60 s explicativo útil; [INSTAGRAM] 45-55 s hipotético rápido; [FACEBOOK] 60-90 s dilema con giro y pregunta final. La regla de 65-70 s de abajo es solo para temas sin etiqueta.
-- 65-70 s; si no cabe la frase de conclusión, se alarga lo necesario (hasta unos 85 s): nunca termina en blanco.
+- Duración y tono según la etiqueta del tema: [YOUTUBE] resumen de película o serie, 110-170 s, poca voz dinámico (160-220 palabras, 10-14 escenas), con final y sin avisos de spoilers; [FACEBOOK] 60-90 s, finanzas con tono profesional, lección aplicable y pregunta final; [INSTAGRAM] (solo hasta el 20 dic) 45-55 s hipotético rápido. La regla de 65-70 s de abajo es solo para temas sin etiqueta.
+- Temas sin etiqueta: 65-70 s; si no cabe la frase de conclusión, se alarga lo necesario (hasta unos 85 s): nunca termina en blanco.
   Cada escena termina en frase completa. Campo «say» escrito para que la voz lo lea perfecto.
 - Narrador carismático y pícaro con sabor dominicano, chiste o reacción cada 10-15 s (mínimo 4); los datos exactos,
   pero contados con gracia, nunca recitados. Sin bromas sobre
@@ -191,7 +192,7 @@ Esta lista la usan el guionista (al escribir) y la revisión del guion (antes de
 6. Promesa clara al inicio, escenas conectadas, un giro, y el cierre responde la promesa.
 7. Cierre: primero la respuesta o remate narrativo; después se permite UNA frase corta para compartir o comentar
    («Mándaselo a…», «¿Y desde tu ciudad?»). No es motivo de rechazo.
-8. Duración 65-70 s (unas 150-160 palabras). EXCEPCIÓN: el video nunca termina en blanco. Si al cerrar los 70 s
+8. Duración según la etiqueta del tema ([YOUTUBE] resumen 110-170 s y 160-220 palabras; [FACEBOOK] 60-90 s; sin etiqueta 65-70 s, unas 150-160 palabras). Un resumen de YouTube de más de 2 min NO es motivo de rechazo (nunca más de 3 min). EXCEPCIÓN: el video nunca termina en blanco. Si al cerrar los 70 s
    falta la frase de conclusión (la respuesta o remate final), se alarga lo necesario (hasta unos 85 s) para decirla
    completa. Pasarse de 70 s por la conclusión no es motivo de rechazo; terminar sin conclusión sí.
 9. Humor: al menos 4 remates (chiste, reacción o comparación dominicana exagerada), uno pegado al gancho y otro en el
@@ -365,6 +366,10 @@ Voz
 
 ## Programación y publicación
 
+- HORARIO DESDE EL LUNES 21 DIC 2026 (Freddy, 16 dic; manda sobre las reglas de horario de abajo): YouTube 8:00 (resumen en español); TikTok: el mismo resumen EN INGLÉS (hora por definir con Freddy); Facebook reel 9:00 + meme 10:00 y reel 11:00 + meme 12:00 (2 videos de finanzas); Instagram 8:00 (el resumen), 9:00 y 11:00 (los de finanzas), con historia si existe. Instagram ya no tiene videos propios: reutiliza los 3 en español del día.
+- REVISIÓN DE FREDDY (15 dic 2026): cada video terminado se le muestra a Freddy (video + texto) ANTES de programarlo; se programa solo con su OK. Los memes de Facebook también se le muestran.
+- POST DE FACEBOOK = MEME (15 dic 2026): post_facebook.jpg sale de scripts/post_meme.py; la tarjeta (post_tarjeta.jpg) queda para las historias.
+
 - INSTAGRAM SIN POSTS (Freddy, 10 dic 2026): en Instagram solo se programan el reel y su historia. No se programan fichas ni posts de foto (en Facebook sí: reel + post + historia).
 
 - Producción y publicación: 3 videos al día. Un despachador (launchd, cada hora de 7:00 a 22:00) arranca los videos
@@ -375,14 +380,14 @@ Voz
 - SOLO VIDEOS NUEVOS (Freddy, 13 dic 2026, 23:14): se programan solo los videos más recientes (estilo actual: poca voz, intro épica, sonido sincronizado). Nada de videos viejos para rellenar el calendario: se crean nuevos.
 - META DEL CALENDARIO (13 dic 2026): primero un video por día y por red hasta el domingo en la mañana (YT 8:00, IG 8:00, FB 9:00); luego un segundo video por día en la tarde (hora por definir con Freddy).
 - HORARIO DESDE EL 10 DIC 2026 (Freddy, 13:14): SOLO TEMPRANO, un video al día por plataforma: YouTube 8:00 a. m., Instagram 8:00 a. m., Facebook 9:00 a. m. (lo de la mañana es lo más visto). Nada a las 7:00 p. m. Los posts de Facebook a las 10:00.
-- DESDE EL 8 DIC 2026 (regla de Freddy): un nicho por plataforma. Cada video lleva plataforma.txt (youtube, instagram o facebook) y se publica SOLO en esa red: YouTube desde Studio, Instagram como reel desde Business Suite (solo Instagram marcado), Facebook desde la cola. Freddy avisa cuándo producir y entonces se ponen 3 en cola, uno por plataforma. Lo programado antes del 8 dic se respeta.
+- (Hasta el 20 dic) DESDE EL 8 DIC 2026 (regla de Freddy): un nicho por plataforma. Cada video lleva plataforma.txt (youtube, instagram o facebook) y se publica SOLO en esa red: YouTube desde Studio, Instagram como reel desde Business Suite (solo Instagram marcado), Facebook desde la cola. Freddy avisa cuándo producir y entonces se ponen 3 en cola, uno por plataforma. Lo programado antes del 8 dic se respeta.
 - Instagram: al subir, buscar la opción «Reel de prueba» (solo para no seguidores) y usarla si aparece; anotar en publicados.json si se subió como prueba.
 - Videos con personas reales o acusaciones: se retienen hasta que se verifica cada afirmación con la prensa.
 - Si el revisor rechaza un video o se descarta: se avisa a Freddy con una notificación en el Mac y queda en
   videos/Para revisar/ (enlace a la carpeta y motivo en «LEEME - videos para revisar.md») para que él decida.
 - Si Freddy pide publicar uno rechazado, se programa tal cual con «forzar» en la cola.
 - Nunca se publica el video largo de Welopoai.
-- Instagram y YouTube comparten video; Facebook lleva los suyos. Sin marcas de agua de otras apps. Nada se programa solo (logs/no_programar.flag).
+- Desde el 21 dic Instagram publica los videos en español de YouTube y Facebook (ver arriba). Sin marcas de agua de otras apps. Nada se programa solo (logs/no_programar.flag).
 
 
 ## Nombre de la cuenta

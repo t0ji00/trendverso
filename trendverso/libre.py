@@ -363,7 +363,7 @@ def _revision_previa(ctx: RunContext, settings: Settings, slug: str, plan: dict,
         try:
             from .llm import ask_json
             res = ask_json(settings, model=os.getenv("MODEL_REVISOR_ANIM", "opus"), effort=os.getenv("EFFORT_REVISOR_ANIM", "high"), tools="Read",
-                           system=("Eres el Corrector de animación de Trendverso. Revisas cuadros sueltos del video ANTES de "
+                           system=(__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Animador") + "\n" + "Eres el Corrector de animación de Trendverso. Revisas cuadros sueltos del video ANTES de "
                                    "renderizarlo entero. Ábrelos con Read. Busca solo problemas reales y concretos: personajes "
                                    "que cambian de aspecto entre cuadros o no coinciden con el guion, personajes que no salen en "
                                    "momentos clave, planos vacíos, subtítulos que tapan caras o se salen, texto con poco "
