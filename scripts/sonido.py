@@ -54,6 +54,29 @@ DUR = max(len(voz) / SR, float(timing.get("duration", 0)))
 N = int(DUR * SR)
 voz = np.pad(voz, (0, max(0, N - len(voz))))[:N]
 
+# 10 dic 2026 (Freddy, GTA «Ronda»): ElevenLabs deja un chasquido/respiro corto (<0,2 s) al final de algunas frases,
+# medio segundo antes de la frase siguiente; se oye como un corte. Se silencian los ruidos aislados de menos de 0,2 s
+# que tienen al menos 0,3 s de silencio a cada lado (las palabras reales nunca están tan aisladas y cortas).
+def _sin_chasquidos(v):
+    e = uniform_filter1d(np.abs(v), int(0.01 * SR)) > 0.02
+    on = np.flatnonzero(np.diff(np.r_[0, e.astype(np.int8), 0]))
+    segs = []
+    for a, b in zip(on[::2], on[1::2]):          # une trozos separados por menos de 80 ms
+        if segs and a - segs[-1][1] < 0.08 * SR:
+            segs[-1] = (segs[-1][0], b)
+        else:
+            segs.append((a, b))
+    n = 0
+    for i, (a, b) in enumerate(segs):
+        prev_gap = a - (segs[i - 1][1] if i else 0)
+        next_gap = (segs[i + 1][0] if i + 1 < len(segs) else len(v)) - b
+        if b - a < 0.25 * SR and prev_gap > 0.3 * SR and next_gap > 0.3 * SR:
+            v[max(0, a - int(0.01 * SR)):b + int(0.02 * SR)] = 0
+            n += 1
+    return v, n
+voz, _n_chasq = _sin_chasquidos(voz.copy())
+print("chasquidos silenciados:", _n_chasq)
+
 # máscara de habla (palabras del oído + envolvente real)
 env = uniform_filter1d(maximum_filter1d(np.abs(voz), int(0.05 * SR)), int(0.08 * SR))
 speech = env > 0.04
@@ -183,8 +206,8 @@ for b in range(int(DUR / BAR) + 2):
             if st in (0, 6, 10) or (b % 2 and st in (12, 14)): add(music, tom(62 if st == 0 else 80), t, 0.6, -0.2 if st % 4 else 0.2)
             if st % 2 == 0: add(music, strings(hz(chord[(st // 2) % 3]), STEP * 1.8), t, 0.18, -0.35 + 0.35 * ((st // 2) % 3))
             if st == 0: add(music, bassnote(hz(root - 12), BAR * 0.9), t, 0.45)
-            if st == 0 and b % 2 == 0: add(music, brass([hz(m) for m in chord], BEAT * 1.5), t, 0.5)
-            if st == 8 and b % 4 == 3: add(music, brass([hz(m + 12) for m in chord], BEAT), t, 0.35)
+            if False and st == 0 and b % 2 == 0: add(music, brass([hz(m) for m in chord], BEAT * 1.5), t, 0.5)
+            if False and st == 8 and b % 4 == 3: add(music, brass([hz(m + 12) for m in chord], BEAT), t, 0.35)
         elif energy == "alta":                       # dembow / house latino
             if st in (0, 4, 8, 12): add(music, K, t, 0.95)
             if st in (3, 6, 11, 14): add(music, S, t, 0.5, 0.05)
@@ -233,8 +256,21 @@ if _pistas:
     except Exception: _rec = []
     _cands = [x for x in _pistas if x.name not in _rec[-6:]] or _pistas
     _hint = [x for x in _cands if any(w in genre for w in x.stem.split("-") if len(w) > 3)]
-    _pool = [x for x in (_hint or _cands) if x.stem.startswith("eleven-")] or (_hint or _cands)   # preferir ElevenLabs
+    _NUEVAS = {"us-house-bailable", "us-pop-nostalgico-2010s", "us-dance-pop-minimal", "reggaeton-romantico-luminoso", "us-country-pop",
+               "us-pop-navidad", "reggaeton-romantico-melancolico", "reggaeton-romantico-nocturno", "rnb-latino-dembow-lento", "reggaeton-despecho-trap"}
+    _base = _hint or _cands
+    _pool = ([x for x in _base if x.stem in _NUEVAS] or [x for x in _cands if x.stem in _NUEVAS]
+             or [x for x in _base if x.stem.startswith("eleven-")] or _base)   # primero las 10 nuevas (dic 2026), luego ElevenLabs
+    # 10 dic 2026 (Freddy): la música debe encajar con los sonidos nuevos (subida tonal en tono menor + golpes de cine):
+    # por defecto se usa una pista cine-* de cualquier carpeta; solo pareja/amor/humor/fiesta usan sus pistas propias.
+    if not any(w in genre for w in ("reggaeton", "romant", "dembow", "pareja", "amor", "humor", "meme", "fiesta", "bailable", "house", "navide")):
+        _cine = [x for x in sorted(_LIB.glob("*/cine-*.mp3")) if x.name not in _rec[-2:]] or sorted(_LIB.glob("*/cine-*.mp3"))
+        if _cine:
+            _pref = [x for x in _cine if any(w in genre for w in x.stem.split("-")[1:] if len(w) > 3)]
+            _pool = _pref or _cine
     _sel = _pool[RNG.randrange(len(_pool))]
+    if os.environ.get("TV_PISTA"):   # remezcla: misma pista que el video original
+        _sel = next((x for x in sorted(_LIB.glob("*/*.mp3")) if x.stem == os.environ["TV_PISTA"]), _sel)
     _ff = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
     try:
         _raw = subprocess.run([_ff, "-v", "error", "-i", str(_sel), "-f", "f32le", "-ac", "2", "-ar", str(SR), "pipe:1"],
@@ -253,6 +289,103 @@ if _pistas:
         music = _out / (np.abs(_out).max() + 1e-9)
         track_name = f"{_estado}/{_sel.stem}"
         _rec_f.write_text(json.dumps((_rec + [_sel.name])[-20:]))
+        # ── VARIAS PISTAS POR VIDEO (Freddy, 10 dic 2026) ──
+        # La música cambia de pista en los «drop» del director que vienen después de un «stop» (el silencio de anticipación),
+        # así el salto se siente intencional. Máximo 3 pistas, cambios separados al menos 15 s y nunca en los últimos 8 s.
+        # TV_PISTAS="pista1,pista2,pista3" fuerza las pistas; TV_UNA_PISTA=1 lo apaga.
+        if not os.environ.get("TV_UNA_PISTA"):
+            _mm = sorted(board.get("music", []), key=lambda m: float(m["t"]))
+            _cambios = []
+            for _i, _m in enumerate(_mm):
+                if _m.get("type") == "drop" and _i and _mm[_i - 1].get("type") == "stop":
+                    _tc = float(_m["t"])
+                    if 6 < _tc < DUR - 8 and (not _cambios or _tc - _cambios[-1] >= 15):
+                        _cambios.append(_tc)
+            _cambios = _cambios[:2]
+            _forz = [x for x in os.environ.get("TV_PISTAS", "").split(",") if x]
+            _todas = sorted(_LIB.glob("*/*.mp3"))
+            _cine_all = [x for x in _todas if x.stem.startswith("cine-") and x.stem != _sel.stem]
+            _usadas, _nombres = {_sel.stem}, [_sel.stem]
+            for _k, _tc in enumerate(_cambios):
+                _p2 = None
+                if len(_forz) > _k + 1:
+                    _p2 = next((x for x in _todas if x.stem == _forz[_k + 1]), None)
+                if _p2 is None:
+                    _c2 = [x for x in _cine_all if x.stem not in _usadas]
+                    if not _c2:
+                        break
+                    _p2 = _c2[RNG.randrange(len(_c2))]
+                _usadas.add(_p2.stem); _nombres.append(_p2.stem)
+                _r2 = subprocess.run([_ff, "-v", "error", "-ss", "6", "-i", str(_p2), "-f", "f32le", "-ac", "2", "-ar", str(SR), "pipe:1"],
+                                     capture_output=True, check=True).stdout   # desde el s. 6: se salta la intro suave
+                _y = np.frombuffer(_r2, np.float32).reshape(-1, 2).astype(np.float64)
+                _a = int(_tc * SR)
+                _need = N - _a
+                while len(_y) < _need:
+                    _y = np.concatenate([_y, _y])
+                _y = _y[:_need] / (np.abs(_y[:_need]).max() + 1e-9)
+                # igualar energía con la pista anterior para que no salte el volumen
+                _r_prev = np.sqrt(np.mean(np.square(music[max(0, _a - 8 * SR):_a]))) + 1e-9
+                _r_new = np.sqrt(np.mean(np.square(_y[:8 * SR]))) + 1e-9
+                _y = _y * min(3.0, _r_prev / _r_new)
+                _xf2 = int(0.04 * SR)
+                _y[:_xf2] *= np.linspace(0, 1, _xf2)[:, None]
+                music[_a:] = _y
+            if len(_nombres) > 1:
+                track_name = track_name + " + " + " + ".join(_nombres[1:])
+                print("varias pistas:", _nombres, "cambios en", _cambios)
+        # ── INTRO ÉPICA (Freddy, 13 dic 2026): la presentación (gancho/título) va con música épica; al terminar la
+        # primera frase, corte de 0,35 s y entra la pista del video con un «drop». TV_SIN_INTRO_EPICA=1 lo apaga.
+        if not os.environ.get("TV_SIN_INTRO_EPICA"):
+            _ep = [x for x in sorted((_LIB / "epica").glob("*.mp3")) if "piano-pop" not in x.stem]
+            _ep += [x for x in sorted(_LIB.glob("*/cine-trap-epico-ascenso.mp3"))]
+            _ep = [x for x in _ep if x.stem != _sel.stem and x.stem not in globals().get("_nombres", [])]
+            _ws = timing.get("words", [])
+            _ti = None
+            _swell_at = None
+            for _k, _w in enumerate(_ws):
+                if float(_w.get("t1", 0)) >= 2.5 and str(_w.get("w", "")).rstrip().endswith((".", "?", "!")):
+                    _ti = float(_w["t1"]) + 0.12
+                    # 13 dic 2026 (Freddy): tras la frase de inicio, un espacio SOLO de música épica (sube) y el cambio
+                    # de pista cae justo antes de que vuelva la voz.
+                    if _k + 1 < len(_ws):
+                        _nx = float(_ws[_k + 1].get("t0", 0))
+                        if _nx - float(_w["t1"]) >= 1.0:
+                            _swell_at = float(_w["t1"]) + 0.05
+                            _ti = _nx - 0.15
+                    break
+            if _ti is None and timing.get("lines"):
+                _ti = float(timing["lines"][0].get("end", 5))
+            if _ep and _ti:
+                _ti = max(3.0, min(10.0, _ti))
+                _pe = _ep[RNG.randrange(len(_ep))]
+                _re = subprocess.run([_ff, "-v", "error", "-ss", "3", "-i", str(_pe), "-f", "f32le", "-ac", "2", "-ar", str(SR), "pipe:1"],
+                                     capture_output=True, check=True).stdout
+                _e = np.frombuffer(_re, np.float32).reshape(-1, 2).astype(np.float64)
+                _ai = int(_ti * SR)
+                if len(_e) >= _ai > 0:
+                    _e = _e[:_ai] / (np.abs(_e[:_ai]).max() + 1e-9)
+                    _rm = np.sqrt(np.mean(np.square(music[:min(N, 8 * SR)]))) + 1e-9
+                    _rn = np.sqrt(np.mean(np.square(_e))) + 1e-9
+                    _e = _e * min(3.5, 1.6 * _rm / _rn)            # más fuerte que la pista del video (énfasis épico, Freddy 13 dic)
+                    _e[:int(0.05 * SR)] *= np.linspace(0, 1, int(0.05 * SR))[:, None]
+                    _cut = int(0.35 * SR)                          # silencio de anticipación antes del drop
+                    _e[-_cut:] *= np.linspace(1, 0.03, _cut)[:, None]
+                    music[:_ai] = _e
+                    # la intro épica suena entera: fuera los soft/stop/drop/dip del director dentro de la intro
+                    board["music"] = [m for m in board.get("music", []) if not (m.get("type") in ("soft", "stop", "drop", "dip") and float(m["t"]) < _ti - 0.5)]
+                    _f2 = int(0.04 * SR)
+                    music[_ai:_ai + _f2] *= np.linspace(0, 1, _f2)[:, None]
+                    if not any(m.get("type") == "drop" and abs(float(m["t"]) - _ti) < 1.0 for m in board.get("music", [])):
+                        board.setdefault("music", []).append({"t": round(_ti, 2), "type": "drop"})
+                    if _swell_at is not None and _ti - _swell_at > 0.8:
+                        board.setdefault("music", []).append({"t": round(_swell_at, 2), "type": "swell"})
+                        # 14 dic 2026 (Freddy): INTRO TRÁILER — en el hueco tras el gancho la épica suena ALTA
+                        # durante todo el montaje (no solo 3 s)
+                        globals()["_TRAILER"] = (_swell_at, _ti)
+                    globals()["_INTRO_FIN"] = _ti
+                    track_name = f"intro épica {_pe.stem} → " + track_name
+                    print("intro épica:", _pe.stem, "hasta", round(_ti, 2), "s")
     except Exception as e:
         print("música real no disponible:", e)
 
@@ -287,6 +420,19 @@ for m in board.get("music", []):
     elif m["type"] == "soft":
         a, b = int(t * SR), int(min(DUR, t + 4) * SR)
         mgain[a:b] = np.minimum(mgain[a:b], 0.5)
+    # 13 dic 2026 (Freddy): la música sube o baja según el momento, sincronizada con la animación
+    elif m["type"] == "swell":      # sube ~4 dB unos 3 s (clímax, montaje, momento firma, pausa sin voz)
+        _tr = globals().get("_TRAILER")
+        if _tr and abs(t - _tr[0]) < 0.05:          # intro tráiler: toda la ventana, ~+6 dB
+            a, b = int(t * SR), int(min(DUR, _tr[1]) * SR)
+            # Freddy 14 dic: la épica más alta en las transiciones (hasta ~+9 dB) y SUBIENDO poco a poco (crescendo)
+            mgain[a:b] = np.maximum(mgain[a:b], np.power(2.8, np.minimum(1.0, np.linspace(0.0, 1.0, max(1, b - a)) / 0.15)))   # sube muy rápido: al máximo en ~0,7 s (Freddy 09:01)
+        else:
+            a, b = int(t * SR), int(min(DUR, t + 3) * SR)
+            mgain[a:b] = np.maximum(mgain[a:b], 1.6)
+    elif m["type"] == "dip":        # baja ~8 dB unos 2 s (dato clave, tensión, antes de revelar)
+        a, b = int(t * SR), int(min(DUR, t + 2) * SR)
+        mgain[a:b] = np.minimum(mgain[a:b], 0.4)
 mgain = uniform_filter1d(mgain, int(0.06 * SR))
 
 # ───────── efectos ─────────
@@ -322,6 +468,8 @@ def shimmer():
 
 SFX = {"whoosh": lambda: whoosh(0.35), "swipe": lambda: whoosh(0.22, False), "pop": pop, "click": click,
        "tick": tick, "riser": lambda: riser(0.9), "impact": impact, "shimmer": shimmer}
+for _n, _f in {'boom': 'impact', 'boing': 'pop', 'scratch': 'swipe', 'cash': 'shimmer', 'fail': 'impact', 'crickets': 'tick', 'ding': 'shimmer', 'glitch': 'click', 'shutter': 'click', 'slide': 'whoosh', 'buzzer': 'click', 'gasp': 'whoosh', 'heartbeat': 'impact'}.items():
+    SFX[_n] = SFX[_f]   # respaldo sintetizado; se reemplaza por el de ElevenLabs si existe
 # efectos reales de ElevenLabs (marca/eleven/sfx/<tipo>_N.mp3) si existen; si no, los sintetizados
 _SFXDIR = Path(__file__).resolve().parent.parent / "marca" / "eleven" / "sfx"
 
@@ -345,14 +493,47 @@ for _k in list(SFX):
     if _arr:
         SFX[_k] = (lambda arr: (lambda: arr[RNG.randrange(len(arr))]))(_arr)
         sfx_real += 1
-GAIN = {"whoosh": 0.35, "swipe": 0.3, "pop": 0.3, "click": 0.3, "tick": 0.25, "riser": 0.4, "impact": 0.5, "shimmer": 0.3}
+GAIN = {"whoosh": 0.297, "swipe": 0.255, "pop": 0.255, "click": 0.255, "tick": 0.212, "riser": 0.34, "impact": 0.425, "shimmer": 0.255,
+        "boom": 0.468, "boing": 0.297, "scratch": 0.34, "cash": 0.297, "fail": 0.297, "crickets": 0.255,
+        "ding": 0.255, "glitch": 0.255, "shutter": 0.255, "slide": 0.255, "buzzer": 0.255, "gasp": 0.255, "heartbeat": 0.34}
 cues = sorted(board.get("sfx", []), key=lambda c: c["t"])
+_tonal = None   # riser TONAL (musical, no ruido «corporativo») de ElevenLabs si existe: marca/eleven/sfx/riser_tonal_N.mp3
+_tf = sorted(_SFXDIR.glob("riser_tonal_*.mp3")) if _SFXDIR.exists() else []
+if _tf:
+    _tsel = _tf[int(rng.integers(len(_tf)))]
+    _tonal = lambda f=_tsel: _load_mp3(f)
 moved, placed, last = 0, 0, -9.0
+_eventos = []   # 13 dic 2026: lo que suena y cuándo, para que la animación vaya al mismo cuadro
+_golpes = []   # 10 dic 2026 (reel de itsruiz.jr): riser tonal → silencio → golpe
+_cnt = {}
+# 10 dic 2026 (Freddy): biblioteca depurada; los tipos retirados se reasignan
+_REMAP = {"slide": "swipe", "shutter": "click", "buzzer": "glitch", "crickets": "tick", "fail": "boom",
+          "gasp": "whoosh", "heartbeat": "impact", "riser_tonal": "riser", "boing": "pop"}
 for c in cues:
-    t, kind = float(c["t"]), c["type"]
-    if kind not in SFX or not 0 <= t < DUR or t - last < 0.6:
+    t, kind = float(c["t"]), _REMAP.get(c["type"], c["type"])
+    # pocos efectos (regla de Freddy, 8 dic 2026): máx. 8 por video, 3 s entre uno y otro, dramáticos 1 en total
+    _en_intro = t < globals().get("_INTRO_FIN", -1)
+    if kind not in SFX or kind not in GAIN or not 0 <= t < DUR or t - last < (0.5 if _en_intro else 3.0) or (placed >= 8 and not _en_intro):
+        continue
+    _cnt[kind] = _cnt.get(kind, 0) + 1
+    if kind in ("pop", "whoosh", "swipe", "click") and _cnt[kind] > (8 if _en_intro else 3):
+        continue
+    _drama = ("boom", "heartbeat", "riser", "gasp", "scratch", "crickets", "fail", "buzzer", "impact")
+    if kind in _drama and sum(_cnt.get(k, 0) for k in _drama) > 1:
         continue
     g = GAIN[kind]
+    _tg = t if not is_speech(t) else nearest_gap(t, 0.8)
+    if kind in ("boom", "impact", "scratch", "fail") and _tg is not None:
+        t = _tg
+        # técnica viral: subida TONAL que lleva al momento, medio segundo de silencio total y el golpe
+        rt = _tonal if _tonal is not None else SFX["riser"]
+        add(fx, rt(), max(0, t - 2.4), GAIN["riser"] * 0.9)
+        _golpes.append(t)
+        add(fx, SFX[kind](), t, g, rng.uniform(-0.3, 0.3))
+        _eventos.append({"t": round(max(0, t - 2.4), 2), "tipo": "subida_tonal"})
+        _eventos.append({"t": round(t, 2), "tipo": "golpe_" + kind})
+        placed, last = placed + 1, t
+        continue
     if kind in ("riser",):
         t0 = max(0, t - 0.9)
         add(fx, SFX[kind](), t0, g * (0.5 if is_speech(t0 + 0.45, 0.45) else 1.0))
@@ -364,26 +545,65 @@ for c in cues:
             else:
                 g *= 0.32  # -10 dB si no hay hueco
         add(fx, SFX[kind](), t, g, rng.uniform(-0.3, 0.3))
+    _eventos.append({"t": round(t, 2), "tipo": kind})
     placed, last = placed + 1, t
 # apertura: golpe + shimmer bajo el título
 add(fx, shimmer(), 0.05, 0.25)
-if _first_voice > 1.2:                       # intro: whoosh de entrada, subida y golpe justo antes de la voz
-    add(fx, SFX["whoosh"](), 0.05, 0.4)
-    add(fx, SFX["riser"](), max(0.2, _first_voice - 1.9), 0.45)
-    add(fx, SFX["impact"](), max(0.3, _first_voice - 0.25), 0.6)
+if _first_voice > 1.2:                       # intro: solo un whoosh suave de entrada (sin subida ni golpe dramático)
+    add(fx, SFX["whoosh"](), 0.05, 0.3)
 
 # ───────── mezcla ─────────
 _tt = np.arange(N) / SR
 _first = float(np.argmax(speech) / SR) if speech.any() else 0.0     # primera palabra (después de la intro)
 intro = np.clip((_first - 0.1 - _tt) / 0.6, 0, 1)   # la música suena fuerte en la intro y ya está abajo cuando entra la voz (antes tapaba los primeros segundos)
-duck = 1 - 0.55 * uniform_filter1d(speech.astype(float), int(0.12 * SR))   # ≈ -7 dB al hablar
+# La música NUNCA opaca la narración (regla de Freddy, 8 dic 2026): se nivela por energía (RMS), no por pico,
+# porque las pistas nuevas (reggaeton, pop) vienen muy comprimidas. Con voz: 23 dB por debajo de la voz; en pausas: 12 dB.
+_rms = lambda x: float(np.sqrt(np.mean(np.square(x)))) + 1e-9
+_v_rms = _rms(voz[speech]) if speech.any() else _rms(voz)
+_m = music.mean(1) if music.ndim == 2 else music
+_m_rms = _rms(_m[_m != 0]) if np.any(_m != 0) else 1.0
+music = music * (_v_rms / _m_rms)
+# 10 dic 2026 (Freddy, GTA «Ronda»): en pausas cortas la música subía 11 dB y volvía a bajar de golpe con la primera palabra
+# (bombeo que suena a «corte»). Ahora las pausas de menos de 0,9 s cuentan como habla y la subida/bajada dura 0,5 s.
+_cerrado = maximum_filter1d(speech.astype(np.uint8), int(0.9 * SR)).astype(float)
+_hablando = uniform_filter1d(_cerrado, int(0.5 * SR))
+# 10 dic 2026 (Freddy, GTA «no tiene ni música»): las pistas cine-* son suaves (pads, piano) y a -23 dB no se oían.
+# Con ellas: -17 dB bajo la voz al hablar y -9 dB en pausas; el resto de pistas sigue en -23 / -12.
+_cine = "cine-" in track_name
+_hi, _lo = (-9, -17) if _cine else (-12, -23)
+duck = 10 ** (_hi / 20) - (10 ** (_hi / 20) - 10 ** (_lo / 20)) * np.clip(_hablando * 1.6, 0, 1)
 fx_duck = 1 - 0.4 * uniform_filter1d(speech.astype(float), int(0.05 * SR))
-base = {"alta": 0.30, "media": 0.26, "tranquila": 0.24, "suspenso": 0.25, "inspirador": 0.26}.get(energy, 0.26)
+base = 1.0
 fade = np.minimum(1, np.arange(N) / (0.4 * SR)) * np.minimum(1, (N - np.arange(N)) / (1.2 * SR))
-mix = np.stack([voz, voz], 1) + music * (base * (1 + 0.6 * intro) * mgain * duck * fade)[:, None] + fx * fx_duck[:, None]
+# Silencio antes del golpe (10 dic 2026): la música y los efectos se cortan ~0,45 s antes de cada golpe dramático
+# (después de la subida tonal) y vuelven de golpe con el impacto. La voz nunca se toca.
+hueco = np.ones(N)
+for _t in _golpes:
+    a, b = int(max(0, _t - 0.45) * SR), int(_t * SR)
+    if b > a:
+        env = np.full(b - a, 0.03)
+        k = min(int(0.04 * SR), (b - a) // 2)
+        env[:k] = np.linspace(1, 0.03, k)
+        hueco[a:b] = np.minimum(hueco[a:b], env)
+fx_hueco = hueco.copy()
+for _t in _golpes:   # el golpe sí suena
+    a = int(_t * SR); fx_hueco[a:a + int(1.5 * SR)] = 1
+mix = np.stack([voz, voz], 1) + music * (base * (1 + 0.6 * intro) * mgain * duck * fade * hueco)[:, None] + fx * (fx_duck * fx_hueco)[:, None]
 mix = np.tanh(mix * 1.05) * 0.95
 sf.write(RUN / "audio" / "mix.wav", mix.astype(np.float32), SR)
+# 13 dic 2026: créditos de la música real (Openverse, CC BY) para la descripción
+try:
+    _cr = json.loads((_LIB / "openverse" / "creditos.json").read_text(encoding="utf-8"))
+    _usadas_ov = [n for n in _cr if n.rsplit(".", 1)[0] in track_name]
+    if _usadas_ov:
+        (RUN / "creditos_musica.txt").write_text("Música: " + "; ".join(
+            f"«{_cr[n]['titulo']}» de {_cr[n]['autor']} ({_cr[n]['licencia']}, vía Openverse)" for n in _usadas_ov) + "\n", encoding="utf-8")
+except Exception:
+    pass
 (RUN / "audio" / "sound_report.json").write_text(json.dumps({
     "genre": MUSIC.get("genre", ""), "track": track_name, "energy": energy, "bpm": bpm, "duration": round(DUR, 2),
-    "sfx": placed, "sfx_reales": sfx_real, "moved": moved, "music_moments": len(board.get("music", []))}, ensure_ascii=False))
+    "eventos": sorted(_eventos + [{"t": round(float(m["t"]), 2), "tipo": "musica_" + m["type"]} for m in board.get("music", [])
+                              if 0 <= float(m["t"]) < DUR] + [{"t": round(x, 2), "tipo": "cambio_de_pista"} for x in globals().get("_cambios", [])],
+                     key=lambda e: e["t"]),
+    "sfx": placed, "sfx_reales": sfx_real, "golpes_con_silencio": len(_golpes), "riser_tonal": _tonal is not None, "moved": moved, "music_moments": len(board.get("music", []))}, ensure_ascii=False))
 print("ok", DUR)

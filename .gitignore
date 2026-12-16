@@ -42,3 +42,14 @@ marca/prueba_voz.wav
 *.aiff
 animador-remotion/src/libre/*
 !animador-remotion/src/libre/Actual.tsx
+
+# ── Locales (16 dic 2026) ──
+_to_delete/
+El Bolsillo/
+Hoy Tambien/
+videos-anim/
+animador-remotion/.claude/
+.claude/
+marca/muestras/
+*.mp3
+*.m4a

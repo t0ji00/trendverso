@@ -83,7 +83,11 @@ PRONUNCIACIÓN (campo "say" de cada línea): es la MISMA frase escrita para que 
 (dominicano) la lea perfecta: números, fechas, horas, porcentajes y dinero en palabras ("328 millones" →
 "trescientos veintiocho millones", "28 de mayo de 2027" → "veintiocho de mayo de dos mil veintisiete");
 nombres y palabras en inglés escritos como suenan ("Hollywood" → "Jólibud", "Ryan Gosling" → "Ráian Gósling",
-"tráiler" → "tréiler"); siglas deletreadas o leídas como se dicen ("NBA" → "ene be a", "NASA" → "Nasa");
+"tráiler" → "tréiler"); SIGLAS (regla de Freddy, 9 dic 2026): en "text" y en "say" escribe SIEMPRE la palabra completa, nunca la sigla ni
+la sigla deletreada: "IA" → "inteligencia artificial", "PC" → "computadora", "EE. UU." → "Estados Unidos",
+"ONU" → "Naciones Unidas", "CPU" → "procesador", "GPU" → "tarjeta gráfica". Solo si la sigla ES el nombre propio y no
+tiene forma larga usada (NASA, NBA, FIFA, VRAM) la dejas, escrita como se lee ("NASA" → "Nasa", "VRAM" → "vi ram").
+Prohibido "i a", "pe ce" o cualquier sigla deletreada letra por letra.
 sin emojis, símbolos, hashtags, paréntesis ni comillas. Usa comas para las pausas naturales.
 Todo es ORIGINAL: no repites la noticia ni copias videos, memes, personajes, canciones ni marcas
 de terceros.
@@ -122,6 +126,19 @@ Formato: video vertical 9:16 de {seconds} segundos (entre {smin} y {smax}; NUNCA
 - characters: solo personajes de la historia; el "Narrador" NO va en esa lista.
 - Cada escena: 1-3 líneas habladas cortas (máximo ~22 palabras cada una). El orador es
   "Narrador" o el nombre exacto de un personaje.
+- VOZ NATURAL (obligatorio): escribe como alguien que le CUENTA algo a un amigo, no como titulares.
+  Frases completas de 10 a 22 palabras con conectores ("y resulta que", "pero ojo", "o sea", "fíjate que"),
+  que fluyan de una a otra. PROHIBIDO encadenar fragmentos telegráficos ("Tres revisiones." "Pista, no prueba."):
+  como mucho UNA frase corta (menos de 6 palabras) por escena, y solo si es el remate de humor.
+  Las cifras se dicen como se hablan ("casi nueve mil doscientos pesos", no "9 mil 199").
+  Léelo en voz alta mentalmente: si suena a robot leyendo una lista, reescríbelo.
+- IMITA CÓMO HABLAN los creadores de los videos virales de referencia del nicho (te los pasa el investigador):
+  su ritmo, sus muletillas y cómo enganchan una idea con la siguiente. Habla como una persona real de Latinoamérica.
+- COHERENCIA: cada frase debe seguir lógicamente a la anterior; si cambias de idea, dilo ("ahora, lo segundo es…").
+  Nada de saltos sin sentido ni frases sueltas que el espectador no entienda sin ver la imagen.
+  Ejemplo MAL: "Imagina que te enamoras de una lavadora. Tres revisiones. Revisa uno: qué precio hay debajo del precio tachado."
+  Ejemplo BIEN: "Imagínate que ves una lavadora en oferta y ya te ves lavando feliz. Pero antes de pagar, haz tres
+  revisiones rápidas. La primera: mira el precio tachado, porque muchas veces ese precio 'de antes' nunca existió."
 - keyword: UNA palabra de las líneas de la escena que se resaltará en los subtítulos.
 - on_screen_text: 2-5 palabras grandes para la escena.
 - visual_prompt: en inglés, una sola toma vertical; repite SIEMPRE la descripción física exacta
@@ -159,10 +176,27 @@ giro (=bombilla y último giro), recompensa, cierre.
 - Una metáfora visual única que acompañe todo el video (como un recorrido o una máquina con piezas)."""
 
 STORY_RULES = """
-Hoy el formato es HISTORIA de ficción inspirada en la tendencia.
+Hoy el formato es HISTORIA (real y verificada, o un ejemplo claramente ficticio) inspirada en la tendencia.
 - Estructura: gancho → situación → conflicto que escala → giro → resolución.
 - Máximo 2 personajes además del Narrador, siempre los mismos.
 - step: "" en todas las escenas."""
+
+
+VIRAL_RULES = """
+Hoy el formato COPIA el del video viral del nicho: {formato}.
+Estructura a replicar escena a escena: {estructura}
+- Respeta esa estructura (si es un top, cuenta hacia el nº1; si es humor, situación reconocible → escalada → remate;
+  si es versus, alterna los dos lados; si es curiosidades, un dato por escena; si es «qué pasaría si», escala
+  la consecuencia paso a paso; si es humor, sketch corto con remate). No lo conviertas en historia si no lo es.
+- step: "1/N", "2/N"… cuando haya elementos numerados; "" en el resto.
+- Todo dato real lleva fuente en el contexto; si no estás seguro, no lo uses. Personajes inventados permitidos
+  para sketches y ejemplos, nunca personas reales diciendo cosas que no dijeron."""
+
+
+def _formato_viral(summary: str) -> tuple[str, str]:
+    import re as _re
+    m = _re.search(r"Formato del video viral a replicar: (.*?) — estructura: (.*)", summary or "")
+    return (m.group(1).strip(), m.group(2).strip()) if m else ("", "")
 
 
 def pick_format(setting: str, today: date | None = None) -> str:
@@ -190,6 +224,11 @@ def _resumir(txt: str, maximo: int) -> str:
 def _rango_tema() -> tuple[int, int]:
     """Duración pedida en el tema con la marca «[60-75 s]». Por defecto 65-70 s (regla del canal, 3 dic 2026)."""
     import re as _re
+    _r = _re.match(r"\s*(\d{2,3})\s*-\s*(\d{2,3})", os.getenv("TV_RANGO", ""))   # 15 dic 2026: duración por plataforma (YouTube resúmenes 110-170 s)
+    if _r:
+        return (int(_r.group(1)), int(_r.group(2)))
+    if os.getenv("TV_POCA_VOZ"):   # 13 dic 2026 (Freddy): prueba con poca voz; manda la animación, la música y los efectos
+        return (22, 28)
     m = _re.search(r"\[(\d{2,3})\s*-\s*(\d{2,3})\s*s\]", os.getenv("TEMA_FIJO", ""))
     return (int(m.group(1)), int(m.group(2))) if m else (65, 70)   # regla fija: 65-70 s
 
@@ -202,15 +241,15 @@ def _lecciones_guion() -> str:
         txt = ""
     personalidad = ("\nPERSONALIDAD: no hay presentador ni elenco fijo. Los personajes nacen de la historia de este video "
                     "y cada uno tiene su propia personalidad (que se note en cómo habla). Que sean espontáneos: reaccionan, "
-                    "se ríen, opinan. El narrador es carismático y pícaro, con sabor latino/dominicano. Mete 1 o 2 chistes cortos "
-                    "o comentarios jocosos/pícaros (cada 20-30 s), naturales y sin vulgaridades; si un remate se pasa de la raya, "
+                    "se ríen, opinan. El narrador es carismático y pícaro, con sabor latino/dominicano. HUMOR OBLIGATORIO (los videos sin humor no tienen vistas): al menos 4 remates (uno en el gancho o justo después, y uno en el cierre); cada dato llega con una reacción, comparación dominicana exagerada o comentario pícaro, nunca recitado en seco. Mete 4 o más chistes cortos "
+                    "o comentarios jocosos/pícaros (cada 10-15 s), naturales y sin vulgaridades; si un remate se pasa de la raya, "
                     "córtalo a la mitad con «…» como si se censurara. Nunca bromas sobre tragedias reales ni sobre personas reales. "
                     "En las partes serias (datos, fechas, hechos) se pone serio: el humor nunca cambia un dato.")
     import os as _os
     if "camino a doomsday" in _os.getenv("TEMA_FIJO", "").lower():   # la serie se termina con su elenco
         personalidad = ("\nPERSONALIDAD (serie «Camino a Doomsday»): narra la voz de Trendverso (sin presentador en pantalla; los "
-                        "personajes son random y no se llaman Freddy, Vale, Profe ni Turbo): carismático, pícaro, coqueto y con sabor dominicano. Mete 1 o 2 chistes cortos o comentarios "
-                        "jocosos/pícaros (cada 20-30 s), sin vulgaridades; si un remate se pasa de la raya, córtalo con «…». Nunca bromas "
+                        "personajes son random y no se llaman Freddy, Vale, Profe ni Turbo): carismático, pícaro, coqueto y con sabor dominicano. HUMOR OBLIGATORIO (los videos sin humor no tienen vistas): al menos 4 remates (uno en el gancho o justo después, y uno en el cierre); cada dato llega con una reacción, comparación dominicana exagerada o comentario pícaro, nunca recitado en seco. Mete 4 o más chistes cortos o comentarios "
+                        "jocosos/pícaros (cada 10-15 s), sin vulgaridades; si un remate se pasa de la raya, córtalo con «…». Nunca bromas "
                         "sobre tragedias reales ni sobre personas reales. En las partes serias se pone serio: el humor nunca cambia un dato.")
     txt = _resumir(txt, 3000)
     return personalidad + (("\nLECCIONES DE VIDEOS ANTERIORES (cúmplelas; este video debe ser mejor que el último):\n" + txt) if txt else "")
@@ -231,11 +270,16 @@ class StoryWriter(Agent):
                 lo, hi = self.settings.long_minutes
                 extra = EXPLAINER_RULES + LONG_RULES.format(min_m=lo, max_m=hi, words=int((lo + hi) / 2 * 60 * 2.3))
             else:
-                extra = EXPLAINER_RULES if fmt == "explicativo" else STORY_RULES
+                fv, est = _formato_viral(pick.trend.summary)
+                if fv and not fv.lower().startswith(("historia", "explicativo")):
+                    extra = VIRAL_RULES.format(formato=fv[:120], estructura=est[:600])
+                    __import__("logging").getLogger(__name__).info("Guion: formato viral «%s».", fv[:60])
+                else:
+                    extra = EXPLAINER_RULES if (fv.lower().startswith("explicativo") or (not fv and fmt == "explicativo")) else STORY_RULES
             data = ask_json(
                 dataclasses.replace(self.settings, claude_code_timeout=max(self.settings.claude_code_timeout, 1500)),
                 system=COMMON_RULES.format(smin=_rango_tema()[0], smax=_rango_tema()[1], wmax=int(_rango_tema()[1] * 2.3), seconds=_rango_tema()[1],
-                                           language=self.settings.language) + extra + _lecciones_guion(),
+                                           language=self.settings.language) + extra + _lecciones_guion() + "\n" + __import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Guionista"),
                 prompt=(
                     f"Tendencia: {pick.trend.title.split(' + ')[0][:200]}\n"
                     f"Contexto: {_resumir(pick.trend.summary, 2800)}\n"

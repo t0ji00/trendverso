@@ -474,8 +474,13 @@ def render(ctx: RunContext, settings: Settings) -> Path:
 
 MINI_SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["texto", "resaltar", "icono", "color", "poses"],
+    "required": ["texto", "resaltar", "icono", "color", "poses", "posTexto", "estiloTexto", "colorResalte", "flecha", "circulo", "dividida"],
     "properties": {
+        "posTexto": {"type": "string", "enum": ["arriba", "centro", "abajo"], "description": "dónde ponen el texto las portadas del nicho"},
+        "estiloTexto": {"type": "string", "enum": ["borde", "caja"], "description": "borde = letras blancas con contorno negro; caja = letras negras sobre cajas de color"},
+        "colorResalte": {"type": "string", "description": "color hex de la palabra resaltada (amarillo, rojo, verde… como en el nicho)"},
+        "flecha": {"type": "boolean"}, "circulo": {"type": "boolean"},
+        "dividida": {"type": "boolean", "description": "portada partida en dos (antes/después, versus)"},
         "texto": {"type": "string", "description": "2-6 palabras en MAYÚSCULAS, en 2-3 líneas separadas por |"},
         "resaltar": {"type": "array", "items": {"type": "string"}, "description": "1-2 palabras del texto en amarillo"},
         "icono": {"type": "string", "description": "1 emoji que resuma el tema"},
@@ -494,14 +499,20 @@ def miniaturas(ctx: RunContext, settings: Settings, plan: dict, npx: str) -> Non
     import re as _re
     story = ctx.story
     titulo = (plan.get("titulo") or getattr(story, "title", "") or "")
+    resumen = getattr(getattr(ctx, "pick", None), "trend", None)
+    resumen = getattr(resumen, "summary", "") or ""
+    forma = "; ".join(l for l in resumen.splitlines() if l.startswith(("Miniatura del nicho", "Nicho viral")))[:700]
     try:
         m = ask_json(settings, model=settings.model_scout, effort="low",
-                     system=("Diseñas miniaturas de YouTube/Shorts para Trendverso. Texto corto que da curiosidad sin "
+                     system=(__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Miniatura") + "Diseñas miniaturas de YouTube/Shorts para Trendverso. Texto corto que da curiosidad sin "
                              "mentir ni repetir el título entero: una cifra o palabra fuerte, 2-6 palabras en MAYÚSCULAS. "
                              "Tiene que ser VERDAD literal según el guion (nada que se pueda malinterpretar: si alguien solo audicionó, "
                              "no digas que lo fue). Nada de nombres de marcas como logo; sin comillas."),
                      prompt=f"Título: {titulo}\nGancho: {getattr(story, 'hook', '')}\nDevuelve texto, palabras a resaltar, "
-                            "un emoji, un color de fondo intenso y la pose/ánimo de 2 personajes.",
+                            "un emoji, un color de fondo intenso y la pose/ánimo de 2 personajes."
+                            + (f"\nREPLICA LA FORMA de las portadas del nicho viral (posición del texto, estilo de letra, colores, "
+                               f"flecha/círculo/división, número de palabras): {forma}" if forma else
+                               "\nSin datos del nicho: texto arriba, estilo borde, resalte amarillo, sin flecha/círculo/división."),
                      schema=MINI_SCHEMA, max_tokens=1500)
     except Exception as e:
         log.warning("Miniatura: texto automático falló (%s); uso el título.", str(e)[:100])
@@ -530,6 +541,16 @@ def miniaturas(ctx: RunContext, settings: Settings, plan: dict, npx: str) -> Non
     for ancho, alto, nombre in ((1080, 1920, "miniatura.png"),):   # regla: UNA miniatura por video (vertical)
         props = {"ancho": ancho, "alto": alto, "texto": m["texto"], "resaltar": m.get("resaltar", []), "insignia": insignia,
                  "color": color, "icono": m.get("icono", ""), "personajes": personajes}
+        for k in ("estiloTexto", "flecha", "circulo", "dividida"):
+            if k in m:
+                props[k] = m[k]
+        if _re.fullmatch(r"#[0-9a-fA-F]{6}", str(m.get("colorResalte", ""))):
+            props["colorResalte"] = m["colorResalte"]
+        props["posTexto"] = m.get("posTexto", "arriba")
+        if plan.get("fondo"):
+            props["fondo"] = plan["fondo"]
+        elif props["posTexto"] != "arriba":   # con personajes del kit abajo, el texto va arriba para no taparlos
+            props["posTexto"] = "arriba"
         pf = ctx.run_dir / f"{nombre}.props.json"
         pf.write_text(json.dumps(props, ensure_ascii=False))
         r = subprocess.run([npx, "remotion", "still", "src/index.ts", "Miniatura", str((ctx.run_dir / nombre).resolve()),
@@ -538,4 +559,5 @@ def miniaturas(ctx: RunContext, settings: Settings, plan: dict, npx: str) -> Non
         if r.returncode:
             log.warning("Miniatura %s: %s", nombre, (r.stderr or r.stdout)[-300:])
     hechas = [n for n in ("miniatura.png",) if (ctx.run_dir / n).exists()]
-    log.info("Miniatura (%d/1): %s", len(hechas), m["texto"].replace("|", " "))
+    log.info("Miniatura (%d/1): %s · forma: texto %s, %s%s%s%s", len(hechas), m["texto"].replace("|", " "), m.get("posTexto", "arriba"),
+             m.get("estiloTexto", "borde"), " +flecha" if m.get("flecha") else "", " +círculo" if m.get("circulo") else "", " +dividida" if m.get("dividida") else "")

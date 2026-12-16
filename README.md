@@ -19,7 +19,7 @@ los pasos marcados como *local* no gastan tokens.
 
 | # | Estación | Quién | Qué hace |
 |---|----------|-------|----------|
-| 1 | **Scout + Investigadores** | Scout (Haiku) · Investigador A y B · Juez (Sonnet) | El scout revisa cientos de señales (Google Trends, YouTube, Shorts virales de la semana, Wikipedia, efemérides). Los dos investigadores buscan en la web el video viral, desglosan su estrategia (con **OpenMotion** si está conectado: tomas, tiempos, ganchos) y proponen una historia; se critican entre sí y el **juez** elige tema, formato de animación y música. |
+| 1 | **Scout + Investigadores** | Scout (Haiku) · Investigador A y B · Juez (Sonnet) | El scout revisa cientos de señales (Google Trends, YouTube, Shorts virales de la semana, Wikipedia, efemérides). Los dos investigadores buscan en la web el video viral, desglosan su estrategia (tomas, tiempos, ganchos) y proponen una historia; se critican entre sí y el **juez** elige tema, formato de animación y música. |
 | 2 | **Guionista** | Sonnet | Escribe NUESTRO guion por escenas (65-70 s, nunca más): gancho en los 2 primeros segundos, texto en pantalla y cierre en bucle. |
 | 3 | **Verificador** | Haiku + web | Comprueba cada dato con fuentes y corrige lo dudoso o falso. |
 | 4 | **Pronunciación** | Haiku | Escribe cómo se dice cada nombre, cifra y sigla (los subtítulos conservan la ortografía real). |
@@ -41,7 +41,7 @@ siguiente video.
 
 ### El método del canal
 1. Buscar un video viral de la semana.
-2. Revisarlo (OpenMotion) para replicar su **estrategia**, no su contenido.
+2. Desglosarlo para replicar su **estrategia**, no su contenido.
 3. Escribir nuestro guion con datos verificados.
 4. Elegir la animación que mejor le caiga entre todas las opciones.
 5. Reglas fijas: 65-70 s · una sola voz · personajes solo si hacen falta, variados, con escenarios variados · una miniatura por video.
@@ -83,7 +83,6 @@ Después:
 1. Abre una Terminal, escribe `claude` e inicia sesión (`/login`) una vez.
 2. Pon tus claves en `.env` (al menos `ELEVENLABS_API_KEY`; `YOUTUBE_API_KEY` es opcional pero mejora la búsqueda de virales).
    **Nunca subas `.env` a GitHub** (ya está en `.gitignore`).
-3. Opcional: conecta OpenMotion con doble clic en `scripts/Instalar OpenMotion.command` (abre el navegador para iniciar sesión).
 
 ## Instalación en Windows (con WSL2)
 
@@ -135,7 +134,6 @@ nano .env         # pon ELEVENLABS_API_KEY y, si quieres, YOUTUBE_API_KEY (Ctrl+
 | `Hacer video corto.command` | `.venv/bin/python -m trendverso --live --until review` |
 | `Ver panel.command` | `.venv/bin/python scripts/panel.py` y abre http://localhost:8765 en tu navegador de Windows |
 | `Retomar video.command` / `Rehacer video.command` | `bash "scripts/Retomar video.command"` / `bash "scripts/Rehacer video.command"` |
-| `Instalar OpenMotion.command` | `bash "scripts/Instalar OpenMotion.command"` |
 
 Los videos quedan en `~/trendverso/output/`. Para verlos desde Windows, escribe `explorer.exe output` en la terminal o
 abre `\\wsl$\Ubuntu\home\<tu usuario>\trendverso\output` en el Explorador de archivos.
@@ -155,7 +153,6 @@ Consejos para Windows:
 | `Retomar video.command` | Retoma el último video desde el guion si algo se cortó. |
 | `Rehacer video.command` | Vuelve a animar el último video sin rehacer guion ni voz. |
 | `Hacer video largo.command` | Video largo de YouTube (horizontal). |
-| `Instalar OpenMotion.command` | Conecta OpenMotion a Claude Code. |
 
 O desde la Terminal: `.venv/bin/python -m trendverso --live --until review`
 

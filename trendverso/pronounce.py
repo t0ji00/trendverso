@@ -58,16 +58,52 @@ def _small(n: int) -> str:
     return _H[h] + (f" {_small(r)}" if r else "")
 
 
+def _un(w: str) -> str:
+    return "veintiún" if w == "veintiuno" else (w.removesuffix("uno") + "un" if w.endswith("uno") else w)
+
+
 def number_words(n: int) -> str:
     if n < 1000:
         return _small(n)
     if n < 1_000_000:
         k, r = divmod(n, 1000)
-        head = "mil" if k == 1 else f"{_small(k).removesuffix('uno') + 'un' if _small(k).endswith('uno') else _small(k)} mil"
+        head = "mil" if k == 1 else f"{_un(_small(k))} mil"
         return head + (f" {_small(r)}" if r else "")
     m, r = divmod(n, 1_000_000)
-    head = "un millón" if m == 1 else f"{number_words(m).removesuffix('uno') + 'un' if number_words(m).endswith('uno') else number_words(m)} millones"
+    head = "un millón" if m == 1 else f"{_un(number_words(m))} millones"
     return head + (f" {number_words(r)}" if r else "")
+
+
+_NO_SUST = {"de", "del", "y", "o", "u", "e", "por", "en", "a", "al", "que", "con", "para", "sin", "entre", "millón", "coma", "punto", "más", "menos", "es", "son", "fue", "era", "solo", "sólo"}
+_MASC_A = {"día", "días", "mapa", "mapas", "problema", "problemas", "programa", "programas", "sistema", "sistemas", "planeta",
+           "planetas", "idioma", "idiomas", "tema", "temas", "clima", "dilema", "drama", "esquema", "poema", "pijama", "sofá", "dálmata", "dálmatas", "atleta", "atletas", "mil", "millones"}
+
+
+_FEM = {"vez", "veces", "noche", "noches", "mujer", "mujeres", "imagen", "imágenes", "parte", "partes", "gente", "muerte",
+        "suerte", "llave", "llaves", "nube", "nubes", "red", "redes", "ley", "leyes", "piel", "flor", "flores", "luz", "luces",
+        "voz", "voces", "foto", "fotos", "mano", "manos", "moto", "motos", "fuente", "fuentes", "clase", "clases", "calle",
+        "calles", "carne", "leche", "sal", "miel", "nieve", "torre", "torres", "base", "bases", "frase", "frases", "serie", "series"}
+
+
+def _apocope(t: str) -> str:
+    """Delante de un sustantivo: uno -> un (veintiún, treinta y un, ciento un…); ante femenino -> una (veintiuna)."""
+    def rep(m):
+        num, nxt = m.group(1), m.group(2)
+        w = nxt.lower()
+        if re.search(r"(?:n[úu]mero|turno|puesto|nivel|lugar|el|la)\s+$", t[:m.start()], re.I):   # 15 dic: «el número uno cobra» no es «una cobra»
+            return m.group(0)
+        if w in _NO_SUST:
+            return m.group(0)
+        fem = w in _FEM or (w.endswith("a") or w.endswith("as") or w.endswith("ción") or w.endswith("ciones") or w.endswith("dad")
+               or w.endswith("dades")) and w not in _MASC_A
+        if fem:
+            base = num[:-1] + "a"                       # uno -> una, veintiuno -> veintiuna
+        else:
+            base = "veintiún" if num.lower() == "veintiuno" else num[:-1]   # uno -> un
+        if num[0].isupper():
+            base = base[0].upper() + base[1:]
+        return f"{base} {nxt}"
+    return re.sub(r"\b((?:[Vv]eintiuno|[Uu]no))\s+([a-záéíóúñA-ZÁÉÍÓÚÑ]+)\b", rep, t)
 
 
 def _load_custom() -> dict[str, str]:
@@ -103,8 +139,7 @@ def _spoken(text: str) -> str:
     # decimales restantes: 2.7 -> dos coma siete
     t = re.sub(r"\b(\d+)[.,](\d+)\b", lambda m: f"{number_words(int(m.group(1)))} coma {number_words(int(m.group(2)))}", t)
     t = re.sub(r"\b\d+\b", lambda m: number_words(int(m.group())) if len(m.group()) <= 12 else m.group(), t)
-    t = re.sub(r"veintiuno (?=[a-záéíóúñ]+s\b)", "veintiún ", t)   # "veintiuno días" -> "veintiún días"
-    t = re.sub(r"\buno (?=[a-záéíóúñ]+s\b)", "un ", t)
+    t = _apocope(t)   # "veintiuno días" -> "veintiún días", "treinta y uno años" -> "treinta y un años", "veintiuno toneladas" -> "veintiuna"
     words = {**DEFAULT, **_load_custom()}
     _hold = []
 
@@ -137,7 +172,10 @@ def _spoken(text: str) -> str:
 def spoken(text: str) -> str:
     """Como _spoken, pero respeta los tramos [[en:...]] (se dicen en inglés tal cual)."""
     keep = []
+    custom = _load_custom()
     def hold(m):
+        if m.group(0) in custom:                    # p. ej. «[[en:VRAM]] = vi ram» en pronunciacion.txt: se dice en español
+            return " " + custom[m.group(0)] + " "
         keep.append(m.group(0))
         return f" QQEN{len(keep) - 1}QQ "
     t = _spoken(re.sub(r"\[\[en:.*?\]\]", hold, text))

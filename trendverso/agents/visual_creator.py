@@ -15,6 +15,11 @@ from .base import Agent
 FPS = 30
 
 
+
+def _es_limite(e: Exception) -> bool:
+    t = str(e).lower()
+    return "hit your" in t and "limit" in t or "límite de uso" in t or "usage limit" in t
+
 class ImageCreator(Agent):
     """Fase 1 del agente 3: imágenes de cada escena."""
 
@@ -64,12 +69,37 @@ class VideoEditor(Agent):
             # animador libre; si falla o eligió «kit», sigue el kit (formato 6).
             try:
                 from .. import libre
-                if libre.animacion_elegida(ctx) not in ("", "kit"):
+                import os as _os
+                tres_d = _os.getenv("TOMAS_3D", "").strip().lower() in ("1", "si", "sí", "siempre")
+                if libre.animacion_elegida(ctx) not in ("", "kit") or tres_d:
                     ctx.video_path = str(libre.render(ctx, self.settings))
                     self.log.info("Video listo (animador libre, %s): %s", libre.animacion_elegida(ctx), ctx.video_path)
                     return
             except Exception as e:
-                self.log.warning("Animador libre falló (%s); uso el kit.", str(e)[:300])
+                # 13 dic 2026: con el plan de Claude agotado NO se hace kit ni Lemo (salió un GTA sin la animación pedida):
+                # se corta el video; la cola devuelve el tema y espera a que se renueve.
+                if _es_limite(e):
+                    raise RuntimeError(f"Límite del plan de Claude: el video espera (hit your limit). {str(e)[:200]}")
+                # No caer en silencio al kit: reintentar UNA vez con la animación del nicho (un estilo inválido
+                # pasa a un estilo lemo parecido); si vuelve a fallar, se marca para revisar y se avisa a Freddy.
+                self.log.warning("Animador libre falló (%s); reintento.", str(e)[:300])
+                try:
+                    import os as _os
+                    from .. import libre
+                    elegido = libre.animacion_elegida(ctx)
+                    if "No existe el estilo" in str(e):
+                        _os.environ["ANIMACION"] = "lemo:comic-history" + ("+3d" if "+3d" in elegido else "")
+                        self.log.warning("Estilo «%s» no existe; uso %s.", elegido, _os.environ["ANIMACION"])
+                    ctx.video_path = str(libre.render(ctx, self.settings))
+                    self.log.info("Video listo (animador libre, reintento): %s", ctx.video_path)
+                    return
+                except Exception as e2:
+                    if _es_limite(e2):
+                        raise RuntimeError(f"Límite del plan de Claude: el video espera (hit your limit). {str(e2)[:200]}")
+                    self.log.warning("Animador libre falló otra vez (%s); uso el kit y lo marco para revisar.", str(e2)[:300])
+                    (ctx.run_dir / "retener.txt").write_text(
+                        f"La animación del nicho falló dos veces ({str(e2)[:200]}); salió con el kit. Revisar antes de publicar.",
+                        encoding="utf-8")
             try:
                 ctx.video_path = str(kit.render(ctx, self.settings))
                 self.log.info("Video listo (kit plano moderno + Remotion): %s", ctx.video_path)
@@ -154,7 +184,17 @@ class VideoEditor(Agent):
 
     @staticmethod
     def _write_subtitles(ctx: RunContext) -> None:
-        """Un subtítulo por línea de diálogo, repartido según la longitud del texto."""
+        """Un subtítulo por línea de diálogo. Usa los tiempos reales medidos (audio/timing.json) si existen."""
+        import json as _json
+        tj = ctx.run_dir / "audio" / "timing.json"
+        try:
+            lines = _json.loads(tj.read_text(encoding="utf-8")).get("lines") or []
+        except Exception:
+            lines = []
+        if lines:
+            entries = [f"{i}\n{srt_time(l['start'])} --> {srt_time(l['end'])}\n{l['text']}\n" for i, l in enumerate(lines, 1)]
+            (ctx.run_dir / "subtitles.srt").write_text("\n".join(entries), encoding="utf-8")
+            return
         entries, t, n = [], 0.0, 1
         for scene in ctx.story.scenes:
             words = [len(line.text.split()) for line in scene.lines] or [1]

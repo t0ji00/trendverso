@@ -11,7 +11,7 @@ from typing import Any
 @dataclass
 class Trend:
     title: str
-    source: str  # google_trends | youtube | reddit
+    source: str  # google_trends | youtube
     url: str = ""
     region: str = ""
     score: float = 0.0  # popularidad normalizada 0-1 dentro de su fuente

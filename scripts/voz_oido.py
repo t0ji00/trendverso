@@ -11,7 +11,7 @@ model = WhisperModel(job.get("model", "small"), device="cpu", compute_type="int8
 if job["mode"] == "texts":
     out = {}
     for f in job["files"]:
-        segs, _ = model.transcribe(f, language="es", beam_size=3, vad_filter=False)
+        segs, _ = model.transcribe(f, language="es", beam_size=5, vad_filter=False)
         out[f] = " ".join(s.text.strip() for s in segs)
 elif job["mode"] == "words_multi":
     out = {}

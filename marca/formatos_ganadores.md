@@ -1,0 +1,8 @@
+# Formatos que funcionaron en NUESTRO canal (YouTube; actualizado por scripts/viralidad_real.py)
+Patrón: pregunta curiosa de ciencia/dato en el título, comparación sorprendente (A o B), GTA 6 explicado, series de Marvel.
+- VIRAL (12.0x, 931 vistas): «¿Qué cae primero en la Luna: un martillo o una pluma? #shorts» formato: explicativo — gancho: ¿Qué cae primero en la Luna: un martillo o una pluma? — idea: Tres pruebas hacia una sola respuesta: con aire gana el martillo (explicación nuestra), en una cámara de vacío de la NASA una bola de boliche y plumas llegan juntas, y en la Luna, con Apollo 15, el ma
+- VIRAL (7.9x, 2600 vistas): «GTA 6: los finales explicados (SPOILERS) #Shorts» 
+- VIRAL (4.5x, 792 vistas): «¿Quién llegó antes a mil millones: Endgame o un videojuego? #shorts» formato: explicativo — gancho: ¿Quién llegó antes a mil millones de dólares: Endgame o un videojuego? — idea: Ranking de 5 a 1 de lo más rápido en llegar a mil millones de dólares: Infinity War (11 días), Spider-Man: Brand New Day (6), Endgame (5), GTA V (3) y GTA VI (1 día, según la compañía). Giro: el más r
+- VIRAL (4.2x, 1151 vistas): «¿Por qué algunos remaches de avión se guardan en el congelador? #shorts» formato: explicativo — gancho: ¿Por qué algunos remaches de avión se guardan en la nevera? — idea: Explicación en cinco pasos de por qué algunos remaches de aluminio de avión, los llamados ice box, se guardan bajo cero: se endurecen solos, hay que remacharlos en poco tiempo y después alcanzan su du
+- arriba (2.4x, 877 vistas): «Camino a Doomsday Cap. 6 | 4 alarmas en 4 películas #shorts» 
+- arriba (2.2x, 951 vistas): «GTA 6: la historia de Lucía y Jason SIN SPOILERS #shorts» 

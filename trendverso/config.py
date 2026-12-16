@@ -45,7 +45,6 @@ class Settings:
     # Agente 1: cazador de tendencias
     trend_geos: list[str] = field(default_factory=lambda: ["DO", "US", "MX"])
     youtube_api_key: str = ""
-    enable_reddit: bool = False
 
     # Agente 2: guionista (Claude)
     llm_backend: str = "claude_code"  # claude_code (suscripción) | api (ANTHROPIC_API_KEY)
@@ -125,7 +124,6 @@ def load_settings(env_file: Path | None = None) -> Settings:
         language=_env("CONTENT_LANGUAGE", "es"),
         trend_geos=_env_list("TREND_GEOS", "DO,US,MX"),
         youtube_api_key=_env("YOUTUBE_API_KEY"),
-        enable_reddit=_env_bool("ENABLE_REDDIT", False),
         llm_backend=_env("LLM_BACKEND", "claude_code").lower(),
         claude_code_model=_env("CLAUDE_CODE_MODEL", "opus"),
         claude_code_timeout=int(_env("CLAUDE_CODE_TIMEOUT", "600")),

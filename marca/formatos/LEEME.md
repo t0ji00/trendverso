@@ -13,7 +13,7 @@ Seis formatos de animación, cada uno con su carpeta: `REGLAS.md` (cómo se hace
 
 ## MÉTODO DEL CANAL (desde el 3 dic 2026)
 1. Buscar un video viral de la semana (TikTok, Shorts, Reels, X).
-2. Revisarlo con OpenMotion (desglose de tomas, tiempos y transiciones) para replicar su estrategia.
+2. Desglosarlo a mano ( de tomas, tiempos y transiciones) para replicar su estrategia.
 3. Escribir NUESTRO guion con datos verificados.
 4. Elegir la animación que mejor le caiga entre todas las opciones: formatos 1-6 o un estilo de `herramientas/animacion`.
 5. Reglas fijas: 65-70 s (nunca más) · una sola voz para todos los videos (Brian) · voz desde el segundo 0 ·

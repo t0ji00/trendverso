@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trendverso · Calendario</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050507;--ink:#f2f2f5;--mut:#9a9aa8;--dim:#5f5f6c;--glass:rgba(18,18,24,.78);--line:rgba(255,255,255,.08);
+ --lav:#a78bfa;--org:#ff8a3d;--yel:#ffc24b;--red:#ff5d6c;--grn:#35d49a;--mono:"JetBrains Mono",ui-monospace,monospace;
+ --yt:#ff4e45;--ig:#e1306c;--fb:#4f8cff}
+*{box-sizing:border-box;margin:0}
+body{font-family:Outfit,system-ui,sans-serif;color:var(--ink);min-height:100vh;padding:18px;background:
+ radial-gradient(1200px 700px at 70% -10%,#15151f 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,#120d14 0%,transparent 55%),var(--bg)}
+a{color:inherit}
+header{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:20px;letter-spacing:.02em}
+.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);
+ font-size:13px;color:var(--mut);white-space:nowrap;text-decoration:none;cursor:pointer}
+.chip b{color:var(--ink)}
+button.chip{font:inherit}
+.grid{display:grid;grid-template-columns:150px repeat(7,minmax(0,1fr));gap:8px}
+.h{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;padding:6px 8px}
+.h b{display:block;color:var(--ink);font-size:18px;letter-spacing:0;text-transform:none}
+.h.today{color:var(--yel)} .h.today b{color:var(--yel)}
+.red{display:flex;align-items:center;gap:9px;padding:10px;border-radius:16px;background:var(--glass);border:1px solid var(--line);font-weight:600;font-size:14px}
+.red i{width:10px;height:10px;border-radius:50%;background:var(--c)} .red small{display:block;color:var(--mut);font-weight:400;font-size:11.5px}
+.cell{min-height:120px;padding:7px;border-radius:16px;background:rgba(14,14,20,.6);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.cell.today{border-color:#ffc24b55}
+.it{border-radius:11px;padding:7px 9px;background:#16161f;border-left:3px solid var(--c);font-size:12.5px;line-height:1.25}
+.it .t{font-family:var(--mono);font-size:11px;color:var(--mut);display:flex;gap:6px;align-items:center;margin-bottom:3px}
+.it .tag{font-size:10px;padding:1px 6px;border-radius:999px;background:#ffffff12;color:var(--mut)}
+.it .tag.tr{background:#ff8a3d26;color:var(--org)}
+.it .nota{color:var(--yel);font-size:11px;margin-top:3px}
+.it.pub{opacity:.55} .it.pub .st{color:var(--grn)}
+.it.ret{border-left-color:var(--red);background:#2a1016} .it.ret .st{color:var(--red)}
+.it.libre{background:none;border:1px dashed #ffffff22;border-left:1px dashed #ffffff22;color:var(--dim)}
+.it .st{margin-left:auto;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.leg{margin-top:16px;display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12.5px}
+.tarde{margin-top:10px;color:var(--dim);font-size:12.5px}
+@media(max-width:1100px){.grid{grid-template-columns:110px repeat(7,minmax(130px,1fr));overflow-x:auto}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">Calendario de publicaciones<small>Trendverso · semana</small></div>
+ <span class="sp"></span>
+ <button class="chip" id="prev">◀</button><span class="chip"><b id="rango">—</b></span><button class="chip" id="next">▶</button>
+ <button class="chip" id="hoy">Hoy</button>
+ <span class="chip" id="cuenta"></span>
+ <a class="chip" href="/">← Estudio en vivo</a>
+</header>
+<div class="grid" id="g"></div>
+<div class="leg">
+ <span>🎬 reel</span><span>◔ historia</span><span>▤ post</span><span style="color:var(--org)">⚡ intro tráiler</span>
+ <span style="color:var(--grn)">✓ publicado</span><span style="color:var(--red)">● retenido (no se programa)</span><span>┄ hueco libre</span>
+</div>
+<div class="tarde">Horario de la tarde: por definir (luego de llenar las mañanas hasta el domingo).</div>
+<script>
+const COL={youtube:"var(--yt)",instagram:"var(--ig)",facebook:"var(--fb)"};
+const ICO={reel:"🎬",historia:"◔",post:"▤"};
+const DIAS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+const MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+let data=null, lunes=null;
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function lunesDe(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function render(){
+ const g=document.getElementById("g"), now=new Date(), hoy=ymd(now);
+ const dias=[...Array(7)].map((_,i)=>{const d=new Date(lunes);d.setDate(d.getDate()+i);return d;});
+ document.getElementById("rango").textContent=`${dias[0].getDate()} ${MESES[dias[0].getMonth()]} – ${dias[6].getDate()} ${MESES[dias[6].getMonth()]}`;
+ let h=`<div></div>`+dias.map(d=>`<div class="h ${ymd(d)===hoy?"today":""}">${DIAS[d.getDay()]}<b>${d.getDate()} ${MESES[d.getMonth()]}</b></div>`).join("");
+ let prog=0, libres=0;
+ for(const [red,nombre] of Object.entries(data.redes)){
+  const [n1,n2]=nombre.split(" · ");
+  h+=`<div class="red" style="--c:${COL[red]}"><i></i><div>${esc(n1)}<small>${esc(n2||"")}</small></div></div>`;
+  for(const d of dias){
+   const f=ymd(d);
+   const its=data.items.filter(x=>x.red===red&&x.fecha===f);
+   const horas=new Set(its.filter(x=>x.estado!=="retenido").map(x=>x.hora));
+   const huecos=(data.huecos[red]||[]).filter(x=>!horas.has(x)).map(x=>({hora:x,libre:true}));
+   const todo=[...its,...(f>=hoy?huecos:[])].sort((a,b)=>a.hora.localeCompare(b.hora));
+   h+=`<div class="cell ${f===hoy?"today":""}">`+todo.map(x=>{
+     if(x.libre){libres++;return `<div class="it libre" style="--c:${COL[red]}"><div class="t">${x.hora}<span class="st">libre</span></div>${red==="instagram"&&x.hora==="08:05"?"historia":red==="facebook"&&x.hora==="10:00"?"post":"reel"}</div>`;}
+     const pub=x.estado!=="retenido"&&new Date(`${x.fecha}T${x.hora}:00`)<now;
+     const ret=x.estado==="retenido"; if(!pub&&!ret)prog++;
+     const link=x.id&&red==="youtube"?` <a href="https://youtube.com/shorts/${esc(x.id)}" target="_blank" title="Abrir">↗</a>`:"";
+     return `<div class="it ${pub?"pub":""} ${ret?"ret":""}" style="--c:${COL[red]}">
+       <div class="t">${x.hora} <span class="tag">${ICO[x.tipo]||""} ${esc(x.tipo)}</span>${x.trailer?`<span class="tag tr">⚡</span>`:""}<span class="st">${ret?"retenido":pub?"✓":""}</span></div>
+       ${esc(x.titulo)}${link}${x.nota?`<div class="nota">${esc(x.nota)}</div>`:""}</div>`;}).join("")+`</div>`;
+  }
+ }
+ g.innerHTML=h;
+ document.getElementById("cuenta").innerHTML=`<b>${prog}</b> programados · <b>${libres}</b> huecos libres`;
+}
+async function load(){ data=await (await fetch("/api/calendario",{cache:"no-store"})).json(); render(); }
+lunes=lunesDe(new Date());
+document.getElementById("prev").onclick=()=>{lunes.setDate(lunes.getDate()-7);render();};
+document.getElementById("next").onclick=()=>{lunes.setDate(lunes.getDate()+7);render();};
+document.getElementById("hoy").onclick=()=>{lunes=lunesDe(new Date());render();};
+load(); setInterval(load,60000);
+</script>
+</body>
+</html>

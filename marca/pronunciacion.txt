@@ -61,3 +61,45 @@ Anthony y Joe Russo = [[en:Anthony]] y [[en:Joe Russo]]
 Avengers: The Kang Dynasty = [[en:Avengers The Kang Dynasty]]
 Hall H de la Comic-Con = [[en:Hall H]] de la [[en:Comic-Con]]
 Víctor Von Doom = [[en:Victor Von Doom]]
+
+# IA: ElevenLabs a veces la lee «AIAA» (7 dic 2026)
+IA = inteligencia artificial
+
+# Siglas que ElevenLabs lee en inglés (7 dic 2026)
+API = a, pe, i
+MP4 = eme pe cuatro
+MP3 = eme pe tres
+render = rénder
+renderizar = renderizar
+
+# «i a» (así lo deja el paso de pronunciación) también se dice completo (regla de Freddy, 9 dic 2026)
+i a = inteligencia artificial
+I a = Inteligencia artificial
+
+# PC se dice «computadora» (regla de Freddy, 9 dic 2026)
+PC = computadora
+PCs = computadoras
+pe ce = computadora
+Pe ce = Computadora
+
+# VRAM se dice «vi ram» (regla de Freddy, 9 dic 2026)
+[[en:VRAM]] = vi ram
+VRAM = vi ram
+# 9 dic 2026 (Freddy, 2ª vez): el guionista escribe la sigla ya "fonética" en say y se saltaba la regla
+pe ce = computadora
+pe cé = computadora
+pecé = computadora
+i a = inteligencia artificial
+[[en:PC]] = computadora
+[[en:AI]] = inteligencia artificial
+[[en:IA]] = inteligencia artificial
+GPU = tarjeta gráfica
+[[en:GPU]] = tarjeta gráfica
+CPU = procesador
+[[en:CPU]] = procesador
+EE. UU. = Estados Unidos
+EE.UU. = Estados Unidos
+
+# 15 dic 2026 (Freddy): el «san» (ahorro entre vecinos) se dice con tilde
+san = sán
+sanes = sanes

@@ -13,7 +13,7 @@ import sys
 
 from .config import load_settings
 from .llm import LLMError
-from .pipeline import STEPS, run_pipeline
+from .pipeline import ALIAS, STEPS, run_pipeline
 
 
 def _pending_run():
@@ -66,11 +66,13 @@ def _others_running() -> list[str]:
 
 def _wait_turn() -> None:
     """Si ya hay un video haciéndose, espera en cola a que termine (no se pisan entre sí)."""
-    import time
-    if not _others_running():
+    import os, time
+    # Freddy (9 dic 2026): UN video a la vez (TV_MAX_PARALELO=1 por defecto; no subirlo sin que él lo pida).
+    maximo = max(1, int(os.getenv("TV_MAX_PARALELO", "1")))
+    if len(_others_running()) < maximo:
         return
-    logging.info("En cola: hay otro video en producción; empiezo en cuanto termine…")
-    while _others_running():
+    logging.info("En cola: ya hay %d videos en producción; empiezo en cuanto termine uno…", maximo)
+    while len(_others_running()) >= maximo:
         time.sleep(30)
     logging.info("Turno: el video anterior terminó, empiezo este.")
 
@@ -79,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="trendverso", description="Pipeline multiagente de Trendverso")
     parser.add_argument("--live", action="store_true", help="usar servicios reales en vez del modo simulado")
     parser.add_argument("--publish", action="store_true", help="publicar de verdad (sin esto es solo prueba)")
-    parser.add_argument("--until", choices=list(STEPS), default="publish", help="último paso a ejecutar")
+    parser.add_argument("--until", choices=list(STEPS) + list(ALIAS), default="publish", help="último paso a ejecutar")
     parser.add_argument("--resume", metavar="CARPETA", help="retomar una ejecución de output/ (con --from)")
     parser.add_argument("--from", dest="start", default="video", help="paso desde el que retomar")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -136,6 +138,12 @@ def main(argv: list[str] | None = None) -> int:
         Improver(settings).run(ctx)
     except Exception as e:
         logging.warning("Mejora: no pude actualizar las lecciones (%s)", e)
+    if settings.mode == "live" and args.until == "review":
+        try:
+            from .programar import programar
+            programar(ctx.run_dir)
+        except Exception as e:
+            logging.warning("Programar: %s", e)
     _limpiar(ctx.run_dir)
     print(f"\nResultado en: {ctx.run_dir}")
     if ctx.video_path:
@@ -199,6 +207,15 @@ def _siguiente_tema(args) -> None:
         return
     if not pend:
         return
+    if (root / "logs" / "esperar_revision.txt").exists():
+        logging.info("Siguiente tema: en pausa hasta que Freddy revise el último video.")
+        return
+    hoy = datetime.now()
+    tope = int(os.getenv("VIDEOS_POR_DIA", "3"))
+    hechos = len(list((root / "logs").glob(f"corto-{hoy:%Y-%m-%d}-*.log"))) + len(list((root / "logs").glob(f"rehacer*-{hoy:%Y-%m-%d}-*.log")))
+    if hechos >= tope or not 7 <= hoy.hour < 20:
+        logging.info("Siguiente tema: hoy ya van %d de %d videos o es fuera de horario (7:00-20:00); lo arranca el despachador.", hechos, tope)
+        return
     try:
         out = subprocess.run(["pgrep", "-f", "python.* -m trendverso"], capture_output=True, text=True).stdout.split()
     except Exception:
@@ -213,6 +230,18 @@ def _siguiente_tema(args) -> None:
         if pid <= 1:
             break
     others = [p for p in out if p not in me]
+    # solo cuentan los procesos de Python vivos (no el lanzador caffeinate ni procesos colgados sin log reciente)
+    try:
+        vivos = []
+        for p in others:
+            cmd = subprocess.run(["ps", "-o", "comm=", "-p", p], capture_output=True, text=True).stdout.strip().lower()
+            if "python" in cmd:
+                vivos.append(p)
+        recientes = [l for l in (root / "logs").glob("corto-*.log")
+                     if (datetime.now().timestamp() - l.stat().st_mtime) < 45 * 60]
+        others = vivos if len(recientes) > 1 else []
+    except Exception:
+        pass
     if others:
         logging.info("Siguiente tema: ya hay otro video en cola (%s); no lanzo otro.", ",".join(others))
         return

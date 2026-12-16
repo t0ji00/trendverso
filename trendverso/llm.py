@@ -36,6 +36,9 @@ def ask_json(
     model: str = "",
 ) -> dict[str, Any]:
     """Pide a Claude una respuesta que cumpla `schema` y la devuelve como dict."""
+    import os as _os
+    if "haiku" in (model or "").lower() and _os.getenv("HAIKU_EFFORT"):
+        effort = _os.getenv("HAIKU_EFFORT")   # Haiku siempre con este esfuerzo (p. ej. high)
     if settings.llm_backend == "api":
         return _ask_api(settings, system=system, prompt=prompt, schema=schema,
                         effort=effort, max_tokens=max_tokens)

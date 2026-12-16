@@ -27,3 +27,17 @@ Revisados por seguridad antes de añadirlos (ver abajo). No se ha instalado nada
 - Para un video: elegir un estilo (p. ej. `lemo-opuscar/styles/watercolor/STYLE.md` o `mg-styles-15/prompts/03-isometric.md`),
   y pedir al director que lo siga con nuestro guion verificado, en vertical 1080x1920.
 - Ideas de formato y ganchos: `awesome-opus5-5-videos/prompts/` y `opus-video-prompts/`.
+
+## 8. claude-animation-skills (añadido 7 dic 2026)
+Repo MIT de Artem Novitckii: 11 estilos (low-poly PS1, kurzgesagt, minecraft, stick-figure, zach-d-films 3D caricatura, minimalistic-graphics, map-route, breakdown, graph, dan-koe) + extra/animation-3d (look juguete 3D, sirve para isométrico). En el pipeline se piden como «cas:<estilo>»; el animador libre recibe SKILL.md y el código de referencia (three.js/GSAP) y recrea el look.
+
+## 9. remotion-skills — Skills oficiales de Remotion (añadido 7 dic 2026)
+De remotion-dev (v4.0.549). Instaladas en `animador-remotion/.claude/skills/` (14 skills: best-practices, captions, elements, maps, multimedia, render…).
+El animador las lee SIEMPRE antes de escribir código: evitan patrones web que se rompen al renderizar y mejoran timing, transiciones, textos y audio.
+Licencia: Remotion es gratis para individuos y empresas de hasta 3 personas; empresas más grandes necesitan licencia de empresa.
+
+## 10. hyperframes — Skills de HyperFrames (HeyGen) (añadido 7 dic 2026)
+Apache 2.0. Solo las skills (sin el monorepo). Se piden como «hf:<tema>» (hf:motion, hf:story, hf:look, hf:film, hf:overlays):
+el animador recibe sus guías de historia, movimiento, look, sonido, subtítulos y revisión, y anima en Remotion.
+No usamos: el CLI de HyperFrames (envía «usage notes» a HeyGen), «reverse-any-video» (es de pago y sirve para copiar videos ajenos) ni HeyGen avatars.
+Revisión de seguridad: sin scripts de instalación automáticos ni comandos peligrosos; las menciones a .ssh/.env son listas de rutas que el propio código PROTEGE.

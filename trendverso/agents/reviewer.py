@@ -45,7 +45,13 @@ pregunta que se cierra al final; hay un giro; el cierre conecta con el gancho. S
 débil o genérico, severity "media" y propón un gancho mejor en "fix".
 Severity "media": problemas que conviene corregir pero no bloquean (gancho débil, texto confuso,
 hashtags irrelevantes). Severity "baja": sugerencias.
-Califica la calidad de 1 a 10 (gancho, claridad, ritmo, originalidad). Responde en {language}."""
+Usa la «Lista del revisor» de las órdenes: lo que no esté en ella ni en las reglas de seguridad no bloquea. Un cierre con una frase para compartir o comentar después del remate está permitido. Nunca rechaces por falta de tablas, mediciones, constancias o informes.
+Califica la calidad de 1 a 10 (gancho, claridad, ritmo, originalidad). Responde en {language}.
+Si el formato es humor/meme: no exijas datos ni fuentes; califica si da risa, el ritmo, que se entienda y el remate.
+Lo que se presente como dato real sí debe ser cierto.
+
+LENGUAJE HUMANO (bloqueante): rechaza si las líneas son fragmentos telegráficos, si una frase no se entiende sola o no sigue lógicamente a la anterior (saltos sin sentido), o si suena a lista leída por un robot. Cita la línea y propón cómo diría eso una persona real.
+"""
 
 REVIEW_SCHEMA = {
     "type": "object",
@@ -220,7 +226,7 @@ class Reviewer(Agent):
         if not self.settings.is_mock:
             data = ask_json(
                 self.settings,
-                system=REVIEW_SYSTEM.format(language=self.settings.language),
+                system=__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Revisor") + REVIEW_SYSTEM.format(language=self.settings.language),
                 prompt=(f"Fecha de hoy: {__import__('datetime').date.today():%d/%m/%Y}. Los datos del guion ya los comprobó el "
                         "verificador con búsquedas web (abajo). NO marques algo como falso o ficticio solo porque no lo "
                         "conoces: tu memoria puede estar desactualizada. Señala datos solo si el verificador los dejó dudosos.\n"

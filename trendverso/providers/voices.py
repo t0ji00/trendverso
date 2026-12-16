@@ -89,10 +89,23 @@ class ElevenLabsVoices(VoiceProvider):
     def speak(self, text: str, voice: str, out: Path) -> Path:
         import re as _re
         import time as _t
+        text = spoken(text)   # 9 dic 2026: aplica marca/pronunciacion.txt también a ElevenLabs (IA → inteligencia artificial, PC → computadora, VRAM → vi ram…)
         text = _re.sub(r"\[\[en:(.*?)\]\]", r"\1", text)          # multilingual v2 dice bien los nombres en inglés
+        text = text.strip()
+        if text and text[-1] not in ".!?…":
+            text += "."          # sin punto final, ElevenLabs a veces corta la última sílaba
         out = out.with_suffix(".mp3")
+        # La caché va por TEXTO, no solo por número de escena (9 dic 2026): si el guion cambió después de grabar,
+        # se vuelve a grabar esa frase; antes se reutilizaba la vieja y la voz no cuadraba con el guion.
+        lado = out.with_suffix(".texto")
         if out.exists() and out.stat().st_size > 2000:
-            return out
+            if not lado.exists() or lado.read_text(encoding="utf-8") == text:
+                if not lado.exists():
+                    lado.write_text(text, encoding="utf-8")
+                return out
+            for viejo in (out, out.with_name(out.stem + "_rec.wav")):
+                if viejo.exists():
+                    viejo.rename(viejo.with_name(viejo.stem + ".viejo" + viejo.suffix))
         vs = dict(self.settings, stability=0.75, style=0.0) if self.estable else self.settings
         body = {"text": text, "model_id": self.model, "voice_settings": vs, "language_code": "es"}
         prev, nxt = [_re.sub(r"\[\[en:(.*?)\]\]", r"\1", x) for x in self.contexto]
@@ -102,12 +115,13 @@ class ElevenLabsVoices(VoiceProvider):
             body["next_text"] = nxt
         for intento in range(3):
             req = urllib.request.Request(
-                f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128",
+                f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_192",
                 data=json.dumps(body).encode(),
                 headers={"xi-api-key": self.api_key, "Content-Type": "application/json", "Accept": "audio/mpeg"})
             try:
                 with urllib.request.urlopen(req, timeout=120) as resp:
                     out.write_bytes(resp.read())
+                lado.write_text(text, encoding="utf-8")
                 return out
             except urllib.error.HTTPError as e:
                 msg = e.read()[:300]

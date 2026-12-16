@@ -22,13 +22,11 @@ LOGS = ROOT / "logs"
 OUT = ROOT / "output"
 PORT = 8765
 
-ORDER = ["trends", "story", "verify", "pronounce", "art", "refs", "images", "voices", "timing", "director", "sound", "video", "captions",
-         "review", "publish"]
+ORDER = ["investigador", "productor", "guionista", "revisor_guion", "editor", "miniatura", "evaluador", "publish"]   # Equipo v3 (7 dic 2026)
+ALIAS = {"trends": "investigador", "story": "guionista", "video": "editor", "review": "evaluador", "plan": "productor"}
 DEFAULT_AVG = {  # segundos, por si todavía no hay historial
-    "corto": {"trends": 500, "story": 60, "verify": 120, "pronounce": 30, "art": 20, "refs": 30, "images": 1, "voices": 900, "timing": 60,
-              "director": 90, "sound": 40, "video": 900, "captions": 20, "review": 40, "publish": 5},
-    "largo": {"trends": 900, "story": 200, "verify": 300, "pronounce": 60, "art": 30, "refs": 40, "images": 1, "voices": 2400, "timing": 120,
-              "director": 240, "sound": 120, "video": 5400, "captions": 30, "review": 60, "publish": 5},
+    "corto": {"investigador": 600, "productor": 90, "guionista": 400, "revisor_guion": 120, "editor": 3600, "miniatura": 600, "evaluador": 60, "publish": 5},
+    "largo": {"investigador": 900, "productor": 150, "guionista": 900, "revisor_guion": 180, "editor": 9000, "miniatura": 600, "evaluador": 60, "publish": 5},
 }
 LINE = re.compile(r"^(\d\d):(\d\d):(\d\d) (\S+)\s+(.*)$")
 
@@ -74,7 +72,7 @@ def averages() -> dict:
                 data[k].setdefault(m[1], []).append(float(m[2]))
     out = {}
     for k in ("corto", "largo"):
-        out[k] = {s: round(statistics.median(data[k][s])) if data[k].get(s) else DEFAULT_AVG[k][s] for s in ORDER}
+        out[k] = {s: round(statistics.median(data[k][s][-5:])) if data[k].get(s) else DEFAULT_AVG[k][s] for s in ORDER}
         out[k]["_n"] = {s: len(data[k].get(s, [])) for s in ORDER}
     return out
 
@@ -170,7 +168,7 @@ def estado() -> dict:
     if starts:
         t0 = starts[-1]["t"]
         later = [e for e in ev if e["t"] >= t0 and e["who"]]
-        if not any("✓ review" in e["msg"] for e in later):
+        if not any(("✓ evaluador" in e["msg"] or "✓ review" in e["msg"]) for e in later):
             ev = later
     kind = kind_of(log)
     A = avg[kind]
@@ -179,17 +177,22 @@ def estado() -> dict:
     run = run_dir_for(ev)
     started = ev[0]["t"] if ev else _log_start(log)
 
-    start_key = "trends"
+    start_key = "investigador"
     m = re.search(r"desde '([\w:,]+)'", text)
     mode = "normal"
     if m:
-        start_key = m[1]
+        start_key = ALIAS.get(m[1], m[1])
         if start_key.startswith("frases:"):
             mode = "frases"
-    if "--resume" in text or re.search(r"retomando|^Lemo", ev[0]["msg"] if ev else ""):
-        start_key = "video"
-    if ev and ev[0]["who"] == "trendverso.lemo":
-        start_key = "video"
+    if ev and ev[0]["who"] in ("trendverso.lemo", "trendverso.editor"):
+        start_key = "editor"
+    if log.name.startswith("rehacer-"):   # 10 dic 2026: rehacer = desde el Editor; la carpeta está en logs/rehacer/hechos
+        start_key = "editor"
+        hechos = sorted((LOGS / "rehacer" / "hechos").glob("*.txt"), key=lambda p: p.stat().st_mtime)
+        if hechos:
+            cand = ROOT / hechos[-1].read_text(encoding="utf-8").strip().splitlines()[0]
+            if cand.is_dir():
+                run = cand
 
     done = {}
     for e in ev:
@@ -231,13 +234,35 @@ def estado() -> dict:
     detail, pct = "", 0
     if current and run:
         cur = next(s for s in steps if s["key"] == current)
-        if current == "video":
-            detail, pct = lemo_progress(run, prev_end)
-        elif current == "voices":
-            detail, pct = voice_progress(run, prev_end)
-        elif current == "trends":
-            d = [e["msg"] for e in ev if e["who"].endswith("trend_hunter") or e["who"].endswith("researchers")]
-            detail = d[-1] if d else "Buscando tendencias"
+        if current == "editor":
+            sub = [e["msg"] for e in ev if "Editor →" in e["msg"]]
+            fase = sub[-1].split("→")[-1].strip() if sub else ""
+            if fase == "VoiceGenerator":
+                detail, pct = voice_progress(run, prev_end)
+            elif fase == "VideoEditor":
+                detail, pct = lemo_progress(run, prev_end)
+                lib = [e["msg"] for e in ev if e["who"].endswith(("libre", "toma3d"))]   # 10 dic 2026: animador libre + corrector
+                if lib:
+                    u = lib[-1]
+                    if "Corrector de animación" in u:
+                        detail = u.split(" — ")[0].replace("Corrector de animación", "Corrector de animación,")
+                    elif u.startswith("Agente:"):
+                        detail = "Animador corrigiendo lo que pidió el corrector"
+                    elif "Animador libre" in u:
+                        detail = "Animador dibujando (20-40 min)"
+                    elif "Tomas 3D" in u or "toma" in u.lower():
+                        detail = "Tomas 3D"
+                    elif "Render" in u or "render" in u:
+                        detail = "Render final"
+                    else:
+                        detail = u[:90]
+            else:
+                pct = min(95, int(100 * cur.get("secs", 0) / max(1, cur["avg"])))
+            detail = {"VoiceGenerator": "Voz · ", "Timing": "Tiempos · ", "ArtDirector": "Arte y mascota · ", "ImageScout": "Personajes e imágenes · ",
+                      "ImageCreator": "Imágenes · ", "Director": "Storyboard · ", "SoundDesigner": "Sonido · ", "VideoEditor": "Animación · "}.get(fase, "") + (detail or "trabajando")
+        elif current in ("investigador", "productor", "guionista", "revisor_guion", "miniatura"):
+            d = [e["msg"] for e in ev if e["who"].split(".")[-1] in (current, "trend_hunter", "researchers", "story_writer", "crew", "toma3d", "equipo")]
+            detail = d[-1] if d else ""
             pct = min(95, int(100 * cur.get("secs", 0) / max(1, cur["avg"])))
         else:
             pct = min(95, int(100 * cur.get("secs", 0) / max(1, cur["avg"])))
@@ -259,17 +284,24 @@ def estado() -> dict:
     # información del video
     info = {}
     if run:
-        pick, story, debate, review = (jload(run / n) for n in ("pick.json", "story.json", "debate.json", "review.json"))
+        pick, story, plan, review = (jload(run / n) for n in ("pick.json", "story.json", "plan.json", "review.json"))
         info = {"run": run.name, "folder": str(run)}
         if story:
             info.update(title=story.get("title"), hook=story.get("hook"), format=story.get("format"),
                         scenes=len(story.get("scenes", [])), promise=story.get("promise"))
         elif pick:
             info["title"] = pick.get("trend", {}).get("title")
-        if debate:
-            j = debate.get("juez", {})
-            info["debate"] = {"A": debate.get("A", {}).get("title"), "B": debate.get("B", {}).get("title"),
-                              "winner": j.get("winner"), "angle": j.get("angle"), "music": j.get("music")}
+        if plan:
+            info["plan"] = plan
+        ev_ = jload(run / "evaluacion.json")
+        if not ev_:   # video en curso: se muestran las notas del último terminado
+            prev = [p for p in sorted(OUT.glob("2*/evaluacion.json"), key=lambda p: p.stat().st_mtime) if p.parent != run]
+            if prev:
+                ev_ = dict(jload(prev[-1]) or {}); ev_["resumen"] = f"(último terminado: {prev[-1].parent.name[16:60]}) " + ev_.get("resumen", "")
+        if ev_:
+            info["evaluacion"] = ev_
+        minis = [k for k in ("youtube", "tiktok", "facebook", "instagram") if (run / "miniaturas" / f"miniatura_{k}.png").exists()]
+        info["minis"] = [f"/video/{run.name}/miniaturas/miniatura_{k}.png" for k in minis]
         if review:
             info["review"] = review
         vids = [p for p in [run / "video.mp4", *sorted(run.glob("*final*.mp4"))] if p.exists()]
@@ -324,7 +356,14 @@ def recomendaciones(steps, info, text, waiting, limit, finished, error) -> list[
         if isinstance(it, dict) and it.get("fix"):
             msg += f" → {it['fix']}"
         area = it.get("area", "") if isinstance(it, dict) else ""
-        r.append({"lvl": sev, "txt": f"Revisor · {area}: {msg}" if area else f"Revisor: {msg}"})
+        r.append({"lvl": sev, "txt": f"Chequeo técnico · {area}: {msg}" if area else f"Chequeo técnico: {msg}"})
+    ev_ = info.get("evaluacion") or {}
+    if ev_:
+        r.append({"lvl": "ok" if ev_.get("nota", 0) >= 7 else "media", "txt": f"Evaluador: {ev_.get('nota')}/10 — {ev_.get('resumen', '')}"})
+        for m in (ev_.get("mejoras") or [])[:5]:
+            r.append({"lvl": "baja", "txt": f"Evaluador · {m.get('segundo')} s · {m.get('agente')}: {m.get('que_mejorar')}"})
+        for p_ in (ev_.get("pronunciacion") or [])[:3]:
+            r.append({"lvl": "media", "txt": f"Pronunciación: {p_}"})
     if finished and info.get("video"):
         r.append({"lvl": "ok", "txt": "Video listo para que lo revises. No se publica solo: tú decides cuándo subirlo."})
     if re.search(r"\d{3,}\s*(millones|M)\b", json.dumps(info.get("hook", ""))):
@@ -356,16 +395,131 @@ def historial(n: int = 8) -> list[dict]:
         when = datetime.fromtimestamp(vid.stat().st_mtime)
         items.append((when, {
             "run": run.name, "title": story.get("title") or run.name.replace("-", " ").title(),
-            "format": story.get("format"), "score": review.get("quality_score"), "approved": review.get("approved"),
+            "format": story.get("format"),
+            "score": (jload(run / "evaluacion.json") or {}).get("nota", review.get("quality_score")),   # nota del Evaluador (flujo nuevo)
+            "approved": review.get("approved"),
             "date": when.strftime("%d/%m %I:%M %p"), "file": vid.name,
             "video": f"/video/{urllib.parse.quote(run.name)}/{urllib.parse.quote(vid.name)}"}))
     items.sort(key=lambda x: x[0], reverse=True)
     return [it for _, it in items[:max(3, n)]]
 
 
-NAMES = {"trends": "Scout y debate", "story": "Guionista", "verify": "Verificador", "pronounce": "Pronunciación",
-         "art": "Arte y mascota", "refs": "Imágenes y personajes", "images": "Imágenes", "voices": "Tu voz + oído", "timing": "Tiempos", "director": "Director",
-         "sound": "Sonido", "video": "Animación (Lemo)", "captions": "Descripciones", "review": "Revisor", "publish": "Publicación"}
+NAMES = {"investigador": "Investigador", "productor": "Productor", "guionista": "Guionista", "revisor_guion": "Corrector de guion", "editor": "Editor",
+         "miniatura": "Miniatura", "evaluador": "Evaluador", "publish": "Publicación"}
+
+
+
+# ---- Pantalla del EN VIVO de YouTube (9 dic 2026): solo datos seguros para mostrar al público ----
+_FASES = {"VoiceGenerator": "voz", "Pronouncer": "voz", "Timing": "voz", "ArtDirector": "arte", "ImageScout": "arte",
+          "ImageCreator": "arte", "Director": "storyboard", "SoundDesigner": "sonido", "VideoEditor": "animacion"}
+
+
+def _tema_corto(f: Path) -> str:
+    t = f.read_text(encoding="utf-8", errors="ignore")
+    m = re.search(r"TEMA FIJO[^:]*:\s*([^.]+)", t)
+    if not m:   # temas de poca voz: «[RED] TÍTULO EN MAYÚSCULAS: …»
+        m = re.match(r"\[\w+\]\s*([^:]{4,70}):", t)
+        if m:
+            _red = (re.match(r"\[(\w+)\]", t) or [None, ""])[1].capitalize()
+            return _red + " · " + m[1].strip().capitalize()
+    red = (re.match(r"\[(\w+)\]", t) or [None, ""])[1].capitalize()
+    nicho = {"Youtube": "Resúmenes de películas", "Instagram": "Marvel y GTA 6", "Facebook": "Finanzas"}.get(red, "")
+    return f"{red} · " + ((m[1].strip()[:70]) if m else nicho)
+
+
+def vivo() -> dict:
+    e = estado()
+    if not e.get("ok"):
+        return {"ok": False}
+    paso = e.get("current") or ("listo" if e.get("finished") else "espera")
+    sub = ""
+    for st in e.get("steps", []):
+        if st.get("key") == "editor" and st.get("state") == "en_curso":
+            det = str(st.get("detail", ""))
+            for k, v in _FASES.items():
+                if k in det or v in det.lower():
+                    sub = v
+            if not sub:
+                sub = {"Voz": "voz", "Tiempos": "voz", "Arte": "arte", "Personajes": "arte", "Imágenes": "arte",
+                       "Storyboard": "storyboard", "Sonido": "sonido", "Animación": "animacion"}.get(det.split(" ·")[0], "animacion")
+    hechos = sum(1 for st in e.get("steps", []) if st.get("state") == "hecho")
+    total = max(1, len([st for st in e.get("steps", []) if st.get("key") != "publish"]))
+    # 13 dic 2026: si hay cola de poca voz, esa es la que corre ahora (la normal está en pausa)
+    _pv = sorted((ROOT / "logs" / "temas_poca_voz").glob("*.txt"))
+    cola = [_tema_corto(f) for f in (_pv or sorted((ROOT / "logs" / "temas").glob("*.txt")))[:5]]
+    titulo = (e.get("info") or {}).get("title") or "Eligiendo el próximo tema…"
+    musica = [f"/musica/{p.parent.name}/{p.name}" for p in sorted((ROOT / "musica").glob("*/*.mp3"))
+              if ((p.parent.name in ("lofi", "tranquila") or "lofi" in p.name or p.stem.startswith("cine-"))
+                  and not p.stem.startswith("cine-ov-")      # Openverse pide crédito: fuera del directo
+                  and not re.search(r"reggaeton|dembow", p.name))]
+    return {"ok": True, "paso": paso, "sub": sub, "titulo": re.sub(r"[/\\]", " ", titulo)[:110],
+            "progreso": round(100 * hechos / total), "eta": e.get("eta"), "cola": cola, "musica": musica}
+
+
+# ---- Chat del en vivo (9 dic 2026): votaciones, saludos, sugerencias, preguntas, metas y ranking ----
+# scripts/chat_live.py escribe cada mensaje en logs/vivo_chat.jsonl ({"id","autor","texto","t"}) y las metas en
+# logs/vivo_metas.json. Aquí solo se lee, se filtra y se resume para la pantalla. Nada del chat entra a la cola sola:
+# las sugerencias van a logs/vivo_sugerencias.md para que Freddy las revise.
+_MALAS = re.compile(r"\b(puta|puto|mierda|co[ñn]o|pendej\w*|maric\w*|verga|carajo|culo|idiota|est[úu]pid\w*|fuck\w*|shit|bitch)\b", re.I)
+_LINK = re.compile(r"(https?://|www\.|\.com\b|\.net\b|@\w+)", re.I)
+
+
+def _limpio(txt: str, n: int = 60) -> str:
+    t = _LINK.sub("", txt or "")
+    t = _MALAS.sub("***", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t[:n]
+
+
+def vivo_chat() -> dict:
+    f = LOGS / "vivo_chat.jsonl"
+    msgs = []
+    if f.exists():
+        for ln in f.read_text(encoding="utf-8", errors="ignore").splitlines()[-3000:]:
+            try:
+                msgs.append(json.loads(ln))
+            except Exception:
+                pass
+    vot = jload(LOGS / "vivo_votacion.json") or {}
+    opciones, desde = vot.get("opciones", []), float(vot.get("desde", 0))
+    votos, ya = [0] * len(opciones), set()
+    saludos, preguntas, ranking = [], [], {}
+    sug_f = LOGS / "vivo_sugerencias.md"
+    vistos = set(re.findall(r"<!--(\S+)-->", sug_f.read_text(encoding="utf-8"))) if sug_f.exists() else set()
+    nuevas = []
+    for m in msgs:
+        autor = _limpio(m.get("autor", ""), 24) or "alguien"
+        txt = (m.get("texto") or "").strip()
+        ranking[autor] = ranking.get(autor, 0) + 1
+        low = txt.lower()
+        mm = re.match(r"!\s*(\d)\b", low)
+        if mm and float(m.get("t", 0)) >= desde and opciones:
+            k = int(mm[1]) - 1
+            if 0 <= k < len(opciones) and autor not in ya:
+                votos[k] += 1; ya.add(autor)
+            continue
+        if low.startswith("!tema"):
+            if m.get("id") not in vistos:
+                nuevas.append(f"- [ ] {_limpio(txt[5:], 140)} — {autor} <!--{m.get('id')}-->")
+            continue
+        if low.startswith("!pregunta"):
+            q = _limpio(txt[9:], 90)
+            if q:
+                preguntas.append({"autor": autor, "texto": q})
+            continue
+        if not txt.startswith("!"):
+            saludos.append({"id": m.get("id"), "autor": autor, "texto": _limpio(txt, 40)})
+    if nuevas:
+        with open(sug_f, "a", encoding="utf-8") as fh:
+            if not sug_f.exists() or sug_f.stat().st_size == 0:
+                fh.write("# Temas sugeridos por el chat del en vivo (revisar antes de meter a la cola)\n")
+            fh.write("\n".join(nuevas) + "\n")
+    n_sug = len(re.findall(r"<!--", sug_f.read_text(encoding="utf-8"))) if sug_f.exists() else 0
+    top = sorted(ranking.items(), key=lambda kv: -kv[1])[:5]
+    metas = jload(LOGS / "vivo_metas.json") or {}
+    return {"ok": True, "votacion": {"opciones": [_limpio(o, 40) for o in opciones], "votos": votos},
+            "saludos": saludos[-8:], "preguntas": preguntas[-4:], "top": [{"autor": a, "n": n} for a, n in top],
+            "sugerencias": n_sug, "metas": metas, "conectado": f.exists() and (time.time() - f.stat().st_mtime) < 120}
 
 
 def fmt(s: float) -> str:
@@ -393,13 +547,30 @@ class H(BaseHTTPRequestHandler):
         try:
             if path in ("/", "/index.html"):
                 return self._send(200, (Path(__file__).parent / "panel.html").read_bytes(), "text/html; charset=utf-8")
+            if path in ("/vivo", "/vivo.html"):
+                return self._send(200, (Path(__file__).parent / "vivo.html").read_bytes(), "text/html; charset=utf-8")
+            if path in ("/calendario", "/calendario.html"):
+                return self._send(200, (Path(__file__).parent / "calendario.html").read_bytes(), "text/html; charset=utf-8")
+            if path == "/api/calendario":
+                return self._send(200, (ROOT / "logs" / "calendario.json").read_bytes(), "application/json")
+            if path == "/api/chat":
+                return self._send(200, json.dumps(vivo_chat(), ensure_ascii=False, default=str).encode(), "application/json")
+            if path == "/api/vivo":
+                return self._send(200, json.dumps(vivo(), ensure_ascii=False, default=str).encode(), "application/json")
+            if path.startswith("/musica/"):
+                f = (ROOT / "musica" / path[len("/musica/"):]).resolve()
+                if (ROOT / "musica").resolve() not in f.parents or f.suffix != ".mp3" or not f.exists():
+                    return self._send(404, b"no", "text/plain")
+                return self._send(200, f.read_bytes(), "audio/mpeg")
             if path == "/api/estado":
                 return self._send(200, json.dumps(estado(), ensure_ascii=False, default=str).encode(), "application/json")
             if path.startswith("/video/"):
                 _, _, run, name = path.split("/", 3)
                 f = (OUT / run / name).resolve()
-                if OUT.resolve() not in f.parents or not f.exists() or f.suffix != ".mp4":
+                if OUT.resolve() not in f.parents or not f.exists() or f.suffix not in (".mp4", ".png"):
                     return self._send(404, b"no", "text/plain")
+                if f.suffix == ".png":
+                    return self._send(200, f.read_bytes(), "image/png")
                 return self._video(f)
             self._send(404, b"no", "text/plain")
         except (BrokenPipeError, ConnectionResetError):
@@ -422,8 +593,24 @@ class H(BaseHTTPRequestHandler):
         self._send(200, f.read_bytes(), "video/mp4", {"Accept-Ranges": "bytes"})
 
 
+def _autoreinicio(srv):
+    """Si panel.py cambia, el panel se reinicia solo (para que los arreglos se vean sin cerrar nada)."""
+    import threading, time, os
+    me = Path(__file__).resolve(); t0 = me.stat().st_mtime
+    def vigila():
+        while True:
+            time.sleep(5)
+            try:
+                if me.stat().st_mtime != t0:
+                    srv.server_close(); os.execv(sys.executable, [sys.executable, str(me)])
+            except Exception:
+                pass
+    threading.Thread(target=vigila, daemon=True).start()
+
+
 def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    _autoreinicio(srv)
     print(f"Panel de Trendverso en http://localhost:{PORT}")
     srv.serve_forever()
 

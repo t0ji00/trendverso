@@ -2,12 +2,69 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from ..media import concat_audio, duration, run_ffmpeg
 from ..models import RunContext
 from ..providers.voices import ChatterboxVoices, EdgeVoices, ElevenLabsVoices, make_voice_provider
 from .base import Agent
+
+
+def _sin_colas(p: Path) -> Path:
+    """Quita el silencio real al inicio y al final de cada frase (deja 0,1 s) para que entre frases no
+    queden huecos de más de 1 s (el revisor los marca como «voz cortada»). No toca la voz."""
+    import subprocess
+    out = p.with_name(p.stem + "_rec.wav")
+    if out.exists() and out.stat().st_mtime >= p.stat().st_mtime:
+        return out
+    # pausas internas largas (ElevenLabs deja ~1 s en cada punto): cualquier silencio > 0,35 s queda en 0,3 s (Freddy, 8 dic 2026)
+    af = ("silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-42dB:stop_silence=0.3,"
+          "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.08,areverse,"
+          "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.12,areverse")
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(p), "-af", af, str(out)], capture_output=True)
+    if r.returncode == 0 and out.exists():
+        _sin_golpe_final(out)
+    return out if r.returncode == 0 and out.exists() else p
+
+
+def _sin_golpe_final(p: Path) -> None:
+    """ElevenLabs a veces deja al final de la frase un golpe corto (< 0,25 s) después de un silencio: se oye
+    como un corte de sonido (Galactus, seg. 43, 9 dic 2026). Si lo hay, lo quita y deja 0,12 s de cola con fundido."""
+    try:
+        import numpy as np, soundfile as sf
+        x, sr = sf.read(str(p), always_2d=True)
+        m = np.abs(x).max(axis=1); w = int(sr * 0.02)
+        if len(m) < w * 20:
+            return
+        env = np.array([m[i:i + w].max() for i in range(0, len(m) - w, w)])
+        voz = env > 10 ** (-40 / 20)
+        i = len(voz) - 1
+        while i > 0 and not voz[i]:
+            i -= 1
+        j = i
+        while j > 0 and voz[j]:
+            j -= 1                       # j = último cuadro en silencio antes del golpe
+        k = j
+        while k > 0 and not voz[k]:
+            k -= 1                       # k = fin de la voz de verdad
+        golpe, hueco = (i - j) * 0.02, (j - k) * 0.02
+        if 0 < golpe <= 0.12 and hueco >= 0.25 and k > 0:
+            fin = min(len(x), (k + 1) * w + int(sr * 0.12))
+            y = x[:fin].copy(); n = int(sr * 0.08)
+            y[-n:] *= np.linspace(1, 0, n)[:, None]
+            sf.write(str(p), y, sr)
+    except Exception:
+        pass
+
+
+def _rom(t: str) -> str:
+    """Red de seguridad: números romanos en palabras aunque la pronunciación haya fallado."""
+    try:
+        from .crew import romanos_en_palabras
+        return romanos_en_palabras(t)
+    except Exception:
+        return t
 
 
 class VoiceGenerator(Agent):
@@ -53,7 +110,7 @@ class VoiceGenerator(Agent):
             provider._done = set(grabadas)
         if isinstance(provider, ChatterboxVoices):
             provider.ear_model, provider.min_score = self.settings.whisper_model, self.settings.ear_min_score
-            jobs = [(line.say or line.text, audio_dir / f"scene{scene.index:02}_line{n:02}.wav", line.text)
+            jobs = [(_rom(line.say or line.text), audio_dir / f"scene{scene.index:02}_line{n:02}.wav", line.text)
                     for scene in story.scenes for n, line in enumerate(scene.lines)
                     if voices.get(line.speaker, "").startswith("clone:")
                     and str((audio_dir / f"scene{scene.index:02}_line{n:02}.wav").resolve()) not in grabadas]
@@ -74,10 +131,10 @@ class VoiceGenerator(Agent):
             parts: list[Path] = []
             for n, line in enumerate(scene.lines):
                 out = audio_dir / f"scene{scene.index:02}_line{n:02}{provider.extension}"
-                parts.append(provider.speak(line.say or line.text, voices[line.speaker], out))
+                parts.append(provider.speak(_rom(line.say or line.text), voices[line.speaker], out))
             if not parts:
                 continue
-            scene_audio = concat_audio(parts, audio_dir / f"scene{scene.index:02}", gap=self.settings.line_pause)
+            scene_audio = concat_audio([_sin_colas(p) for p in parts], audio_dir / f"scene{scene.index:02}", gap=self.settings.line_pause)
             scene.audio_path = str(scene_audio)
             scene_parts.append((scene, scene_audio))
 
@@ -87,6 +144,8 @@ class VoiceGenerator(Agent):
         for k, (scene, path) in enumerate(scene_parts):
             d = duration(path)
             gap = pause if k < len(scene_parts) - 1 else 1.2  # cola final para el cierre
+            if k == 0 and len(scene_parts) > 1 and os.environ.get("TV_PAUSA_GANCHO"):   # 14 dic 2026: intro tráiler tras el gancho
+                gap = float(os.environ["TV_PAUSA_GANCHO"])
             scene.start, scene.duration = round(t, 3), round(d + gap, 3)
             segs.append((path, d + gap))
             t += d + gap
@@ -103,10 +162,10 @@ class VoiceGenerator(Agent):
         targets = [s for s in story.scenes if s.index in scenes]
         if isinstance(provider, ChatterboxVoices):
             provider.ear_model, provider.min_score = self.settings.whisper_model, self.settings.ear_min_score
-            provider.speak_batch([(line.say or line.text, audio_dir / f"scene{s.index:02}_line{n:02}.wav", line.text)
+            provider.speak_batch([(_rom(line.say or line.text), audio_dir / f"scene{s.index:02}_line{n:02}.wav", line.text)
                                   for s in targets for n, line in enumerate(s.lines)], log=self.log)
         for s in targets:
-            parts = [provider.speak(line.say or line.text, voice, audio_dir / f"scene{s.index:02}_line{n:02}{provider.extension}")
+            parts = [provider.speak(_rom(line.say or line.text), voice, audio_dir / f"scene{s.index:02}_line{n:02}{provider.extension}")
                      for n, line in enumerate(s.lines)]
             concat_audio(parts, audio_dir / f"scene{s.index:02}")
             self.log.info("Escena %d grabada de nuevo.", s.index)
@@ -159,6 +218,13 @@ class VoiceGenerator(Agent):
         if isinstance(provider, EdgeVoices):
             return self.settings.narrator_voice
         if isinstance(provider, ElevenLabsVoices):
+            if self.settings.elevenlabs_narrator_voice_id:   # voz fija elegida por Freddy (7 dic 2026: Edwin Galván)
+                rd = getattr(self, "_run_dir", None)
+                if rd:
+                    import json as _j
+                    (rd / "voz_narrador.json").write_text(_j.dumps({"tipo": "fija", "id": self.settings.elevenlabs_narrator_voice_id, "nombre": "Edwin Galván"}, ensure_ascii=False))
+                self.log.info("Narrador de ElevenLabs: voz fija %s.", self.settings.elevenlabs_narrator_voice_id)
+                return self.settings.elevenlabs_narrator_voice_id
             elegida = self._eleven_narrador()
             if elegida:
                 return elegida
@@ -231,8 +297,13 @@ def _tighten_impl(self, ctx, lines, heard):
         if not ws:
             continue
         first, last = min(w["t0"] for w in ws), max(w["t1"] for w in ws)
-        # márgenes generosos: Whisper marca el final de la última palabra antes de que termine de sonar
+        # Nunca cortar voz: el corte se decide por lo que SUENA (ffmpeg), no solo por Whisper, que marca
+        # el final de la última palabra antes de que termine de sonar. Margen extra a cada lado.
         a, b = max(0.0, first - 0.12), min(d, last + 0.45)
+        son = _sonido(f)
+        if son:
+            a = min(a, max(0.0, son[0] - 0.08))
+            b = max(b, min(d, son[1] + 0.25))
         if a > 0.2 or d - b > 0.3:
             _cut(f, a, b)
             heard[str(f)] = [{**w, "t0": round(w["t0"] - a, 3), "t1": round(w["t1"] - a, 3)} for w in ws]
@@ -251,6 +322,8 @@ def _tighten_impl(self, ctx, lines, heard):
         scene_audio = concat_audio(parts, audio_dir / f"scene{s.index:02}", gap=self.settings.line_pause)
         d_scene = duration(scene_audio)
         gap = pause if k < len(scenes) - 1 else 1.2
+        if k == 0 and len(scenes) > 1 and os.environ.get("TV_PAUSA_GANCHO"):
+            gap = float(os.environ["TV_PAUSA_GANCHO"])
         s.audio_path, s.start, s.duration = str(scene_audio), round(t, 3), round(d_scene + gap, 3)
         lt = t
         for sc, n, f, _, _, text in by_scene[s.index]:
@@ -277,7 +350,7 @@ def _cut(src: Path, start: float, end: float) -> None:
 def _intro(audio_dir: Path) -> tuple[float, list]:
     """Silencio inicial (INTRO_SECONDS, 2.5 por defecto) para la intro de música + efectos; 0 la desactiva."""
     import os
-    secs = float(os.environ.get("INTRO_SECONDS", "0") or 0)   # regla: voz desde el segundo 0
+    secs = float(os.environ.get("INTRO_SECONDS", "0.4") or 0)   # 10 dic 2026 (Freddy): 0,4 s de aire antes de la primera palabra (arrancar en el cuadro 0 sonaba raro)
     if secs <= 0:
         return 0.0, []
     f = audio_dir / "intro_silencio.wav"
@@ -338,13 +411,29 @@ def _norm(t: str) -> list[str]:
     return re.findall(r"[a-zñ]+", t)
 
 
+MAX_REGRABAR = int(__import__("os").getenv("MAX_REGRABAR", "3"))   # tope de frases regrabadas por video (ahorra créditos); 0 = nunca regrabar
+
+
+def _parecido(guion: str, oido: str) -> float:
+    """Parecido entre lo que debía decir y lo que se oyó. Tolerante: compara letras (no palabras enteras), y los nombres
+    en inglés ([[en:...]]) no cuentan, porque Whisper los escribe a su manera aunque la voz los diga bien."""
+    import difflib, re
+    sin_en = re.sub(r"\[\[en:.*?\]\]", " ", guion)
+    a, b = " ".join(_norm(sin_en)), " ".join(_norm(oido))
+    if not a:
+        return 1.0
+    # lo que se oyó puede traer también los nombres en inglés: se compara contra la mejor coincidencia
+    m = difflib.SequenceMatcher(None, a, b)
+    return round(sum(x.size for x in m.get_matching_blocks()) / max(1, len(a)), 3)
+
+
 def _eleven_con_oido(self, provider, story, voices, audio_dir: Path) -> None:
     """ElevenLabs: cada frase se genera con el contexto de la anterior y la siguiente (mejor pronunciación
     y entonación continua); el oído (Whisper) compara lo que dice con el guion y regraba UNA vez las que fallen."""
     import difflib, json
     from ..providers.voices import ear_multi
     todas = [(scene, n, line) for scene in story.scenes for n, line in enumerate(scene.lines)]
-    hablado = [(line.say or line.text) for _, _, line in todas]
+    hablado = [(_rom(line.say or line.text)) for _, _, line in todas]
     archivos = []
     for i, (scene, n, line) in enumerate(todas):
         out = audio_dir / f"scene{scene.index:02}_line{n:02}{provider.extension}"
@@ -356,13 +445,17 @@ def _eleven_con_oido(self, provider, story, voices, audio_dir: Path) -> None:
     except Exception as e:
         self.log.warning("Sin oído para revisar la voz (%s).", str(e)[:120])
         return
-    informe = {}
+    informe, regrabadas = {}, 0
     for i, f in enumerate(archivos):
         oyo = " ".join(w["w"] for w in (oido.get(str(f)) or []))
-        sc = difflib.SequenceMatcher(None, _norm(hablado[i]), _norm(oyo)).ratio()
+        sc = _parecido(hablado[i], oyo)
         informe[f.name] = {"guion": hablado[i], "oido": oyo, "parecido": round(sc, 3)}
-        if sc >= 0.85:
+        if sc >= 0.85 or len(_norm(hablado[i])) <= 3:
             continue
+        if regrabadas >= MAX_REGRABAR:
+            self.log.warning("Límite de regrabaciones alcanzado; «%s» queda para revisar.", hablado[i][:50])
+            continue
+        regrabadas += 1
         self.log.info("La voz no dijo bien «%s» (%.0f%%): la regrabo más estable.", hablado[i][:60], sc * 100)
         viejo = f.with_name(f.stem + "_toma1" + f.suffix)
         f.replace(viejo)
@@ -371,7 +464,7 @@ def _eleven_con_oido(self, provider, story, voices, audio_dir: Path) -> None:
         try:
             provider.speak(hablado[i], voices[todas[i][2].speaker], f)
             oyo2 = " ".join(w["w"] for w in (ear_multi([f], self.settings.whisper_model).get(str(f)) or []))
-            sc2 = difflib.SequenceMatcher(None, _norm(hablado[i]), _norm(oyo2)).ratio()
+            sc2 = _parecido(hablado[i], oyo2)
             if sc2 < sc:
                 f.unlink(); viejo.replace(f)
             informe[f.name].update({"oido_toma2": oyo2, "parecido_toma2": round(sc2, 3)})
@@ -385,3 +478,21 @@ def _eleven_con_oido(self, provider, story, voices, audio_dir: Path) -> None:
     malas = [k for k, v in informe.items() if max(v["parecido"], v.get("parecido_toma2", 0)) < 0.85]
     self.log.info("Oído de la voz: %d/%d frases bien%s.", len(informe) - len(malas), len(informe),
                   f" (revisar: {', '.join(malas)})" if malas else "")
+
+
+def _sonido(f: Path) -> tuple[float, float] | None:
+    """Primer y último instante con sonido (voz o respiración) según ffmpeg silencedetect (-45 dB)."""
+    import re, subprocess
+    try:
+        err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(f), "-af", "silencedetect=noise=-45dB:d=0.15",
+                              "-f", "null", "-"], capture_output=True, text=True, timeout=60).stderr
+    except Exception:
+        return None
+    d = duration(f)
+    ini = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", err)]
+    fin = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", err)]
+    start = fin[0] if ini and ini[0] <= 0.02 and fin else 0.0          # silencio al principio → la voz empieza al terminar
+    end = d
+    if ini and (len(ini) > len(fin) or (fin and fin[-1] >= d - 0.05 and ini[-1] > start)):
+        end = ini[-1]                                                   # silencio que llega hasta el final del archivo
+    return (start, end) if end > start else None

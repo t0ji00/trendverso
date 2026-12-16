@@ -138,7 +138,7 @@ def limit_wait_seconds(text: str, now=None) -> int | None:
     """Si Claude Code dice que se alcanzó el límite del plan ("resets 2:30am"), segundos hasta esa hora."""
     import re
     from datetime import datetime, timedelta
-    m = re.search(r"hit your limit.*?resets\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)", text, re.I | re.S)
+    m = re.search(r"hit your .{0,20}limit.*?resets\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)", text, re.I | re.S)
     if not m:
         return None
     h, mi, ap = int(m.group(1)) % 12, int(m.group(2) or 0), m.group(3).lower()
@@ -257,11 +257,11 @@ def watermark(ctx: RunContext, video: Path) -> None:
         return
     wm = _art(ctx).get("watermark") or {}
     op = min(0.9, max(0.7, float(wm.get("opacity", 0.8))))
-    x = "40" if wm.get("corner") == "arriba-izquierda" else "W-w-40"
+    x = "W-w-36"   # 10 dic 2026 (Freddy): tapaba letras; siempre arriba-derecha, en la zona que el animador deja libre
     tmp = video.with_name("video_wm.mp4")
     try:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(logo), "-filter_complex",
-                        f"[1:v]scale=380:-1,format=rgba,colorchannelmixer=aa={op:.2f}[w];[0:v][w]overlay={x}:48",
+                        f"[1:v]scale=300:-1,format=rgba,colorchannelmixer=aa={op:.2f}[w];[0:v][w]overlay={x}:40",
                         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
                         "-c:a", "copy", "-movflags", "+faststart", str(tmp)], check=True)
         os.replace(tmp, video)

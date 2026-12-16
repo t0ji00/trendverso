@@ -106,55 +106,11 @@ class TrendHunter(Agent):
                       summary=f"{int(v['statistics'].get('viewCount', 0)):,} vistas · {v['snippet'].get('channelTitle', '')}")
                 for v in stats]
 
-    def reddit_popular(self) -> list[Trend]:
-        """Reddit /r/popular. Con REDDIT_CLIENT_ID y REDDIT_CLIENT_SECRET usa la API oficial (OAuth,
-        solo lectura); sin claves usa el feed RSS público, que Reddit bloquea menos que el JSON."""
-        if not self.settings.enable_reddit:
-            return []
-        import base64
-        import os
-        cid, secret = os.getenv("REDDIT_CLIENT_ID", "").strip(), os.getenv("REDDIT_CLIENT_SECRET", "").strip()
-        ua = "macos:trendverso:1.0 (by /u/" + (os.getenv("REDDIT_USERNAME", "").strip() or "trendverso") + ")"
-        if cid and secret:
-            auth = base64.b64encode(f"{cid}:{secret}".encode()).decode()
-            req = urllib.request.Request("https://www.reddit.com/api/v1/access_token",
-                                         data=b"grant_type=client_credentials",
-                                         headers={"Authorization": f"Basic {auth}", "User-Agent": ua})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                token = json.loads(r.read())["access_token"]
-            req = urllib.request.Request("https://oauth.reddit.com/r/popular/hot?limit=40",
-                                         headers={"Authorization": f"Bearer {token}", "User-Agent": ua})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                data = json.loads(r.read())
-            posts = [p["data"] for p in data["data"]["children"] if not p["data"].get("over_18")]
-            top = max((p.get("ups", 0) for p in posts), default=1) or 1
-            return [Trend(title=p["title"], source="reddit", url=f"https://www.reddit.com{p['permalink']}",
-                          score=p.get("ups", 0) / top, summary=p.get("subreddit_name_prefixed", ""))
-                    for p in posts]
-        # sin claves: feed Atom público
-        req = urllib.request.Request("https://www.reddit.com/r/popular/.rss?limit=40",
-                                     headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " + ua,
-                                              "Accept": "application/atom+xml"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            root = ET.fromstring(r.read())
-        ns = {"a": "http://www.w3.org/2005/Atom"}
-        entries = root.findall("a:entry", ns)
-        out = []
-        for i, e in enumerate(entries):
-            cat = e.find("a:category", ns)
-            link = e.find("a:link", ns)
-            out.append(Trend(title=(e.findtext("a:title", "", ns) or "").strip(), source="reddit",
-                             url=link.get("href", "") if link is not None else "",
-                             score=1 - i / max(len(entries), 1),
-                             summary=("r/" + cat.get("term", "")) if cat is not None else ""))
-        return [t for t in out if t.title]
-
     def collect(self) -> list[Trend]:
         trends: list[Trend] = []
         jobs = [(f"google_trends:{g}", lambda g=g: self.google_trends(g)) for g in self.settings.trend_geos]
         jobs += [(f"youtube:{g}", lambda g=g: self.youtube_popular(g)) for g in self.settings.trend_geos]
         jobs += [(f"shorts_virales:{g}", lambda g=g: self.shorts_virales(g)) for g in self.settings.trend_geos]
-        jobs.append(("reddit", self.reddit_popular))
         from .. import sources
         jobs += [(f"x:{g}", lambda g=g: sources.x_trends(g)) for g in self.settings.trend_geos]
         jobs += [(f"google_news:{g}", lambda g=g: sources.google_news(g)) for g in self.settings.trend_geos]
@@ -178,6 +134,8 @@ class TrendHunter(Agent):
 
     # --- selección ---------------------------------------------------------
     def pick(self, trends: list[Trend]) -> TrendPick:
+        # Los shorts virales son videos de otros creadores: sirven de señal, no de tema.
+        trends = [t for t in trends if t.source != "shorts_virales"] or trends
         listing = "\n".join(
             f"{i}. [{t.source}/{t.region or 'global'}] {t.title} — {t.summary[:160]}"
             for i, t in enumerate(trends[:60])
@@ -187,8 +145,9 @@ class TrendHunter(Agent):
             system=PICK_SYSTEM,
             prompt=(
                 f"Tendencias de hoy:\n{listing}\n\n"
-                f"Elige UNA para una historia en {self.settings.language}. Devuelve su índice, "
-                "el ángulo creativo (qué historia contar, no la noticia), por qué puede volverse "
+                f"Elige UNA para un video en {self.settings.language}. Devuelve su índice, "
+                "el ángulo (cualquier formato viral replicable: historia, top, versus, humor, curiosidades…, con datos REALES y verificables; "
+                "nada de cuentos inventados ni de copiar el video de otro creador), por qué puede volverse "
                 "viral y para qué público es."
             ),
             schema=PICK_SCHEMA,
@@ -231,8 +190,12 @@ class TrendHunter(Agent):
                 except Exception as e:
                     if not ctx.trends:
                         raise
-                    self.log.warning("El debate falló (%s); elijo de la lista.", str(e)[:200])
-                    ctx.pick = self.pick(ctx.trends)
+                    self.log.warning("El debate falló (%s); lo intento otra vez.", str(e)[:200])
+                    try:
+                        ctx.pick = debate(self.settings, ctx, ctx.trends, self.settings.video_format, self._recent())
+                    except Exception as e2:
+                        self.log.warning("El debate volvió a fallar (%s); elijo de la lista.", str(e2)[:200])
+                        ctx.pick = self.pick(ctx.trends)
             else:
                 if not ctx.trends:
                     raise RuntimeError("Ninguna fuente devolvió tendencias.")
