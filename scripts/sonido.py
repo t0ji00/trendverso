@@ -413,8 +413,10 @@ for m in board.get("music", []):
     if m["type"] == "build":
         add(fx, riser(1.2), max(0, t - 1.2), 0.5)
     elif m["type"] == "stop":
-        a, b = int(max(0, t - 0.35) * SR), int(min(DUR, t + 0.55) * SR)
-        mgain[a:b] = np.minimum(mgain[a:b], 0.05)
+        # 18 dic 2026 (Freddy: «silencios tras las transiciones»): el «stop» ya no deja la música en silencio (antes 5 %
+        # durante 0,9 s, y con la pausa de voz entre escenas se oía un hueco). Ahora baja a ~35 % (−9 dB) solo 0,5 s.
+        a, b = int(max(0, t - 0.2) * SR), int(min(DUR, t + 0.3) * SR)
+        mgain[a:b] = np.minimum(mgain[a:b], 0.35)
     elif m["type"] == "drop":
         add(fx, impact(), t, 0.45)
     elif m["type"] == "soft":
@@ -528,7 +530,10 @@ for c in cues:
         # técnica viral: subida TONAL que lleva al momento, medio segundo de silencio total y el golpe
         rt = _tonal if _tonal is not None else SFX["riser"]
         add(fx, rt(), max(0, t - 2.4), GAIN["riser"] * 0.9)
-        _golpes.append(t)
+        # 18 dic 2026 (Freddy: «en el segundo 4 hay un corte que provoca un silencio»): el silencio antes del golpe
+        # solo en el giro; en la intro tráiler o en los primeros 10 s se oye como un corte de sonido → ahí el golpe va sin hueco.
+        if not _en_intro and t >= 10:
+            _golpes.append(t)
         add(fx, SFX[kind](), t, g, rng.uniform(-0.3, 0.3))
         _eventos.append({"t": round(max(0, t - 2.4), 2), "tipo": "subida_tonal"})
         _eventos.append({"t": round(t, 2), "tipo": "golpe_" + kind})

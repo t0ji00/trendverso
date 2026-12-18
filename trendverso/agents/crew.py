@@ -73,7 +73,7 @@ class FactChecker(Agent):
             except Exception:
                 pass
         data = ask_json(
-            self.settings, model=self.settings.model_verify, effort="medium", tools="WebSearch,WebFetch",
+            self.settings, model=self.settings.model_verify, effort="medium", tools="WebSearch,WebFetch", role="verificador",
             system=(ordenes("Verificador") + "Eres el verificador de datos de Trendverso. Revisa cada afirmación concreta del guion (fechas, "
                     "cifras, nombres, 'hoy/mañana', récords, quién hace qué). Búscala en la web. Una afirmación es "
                     "'verificado' solo si la confirma una fuente fiable (o dos para algo sorprendente). Para cada "
@@ -166,7 +166,7 @@ class Pronouncer(Agent):
         if self.settings.is_mock or story is None:
             return
         data = ask_json(
-            self.settings, model=self.settings.model_pronounce, effort="medium",  # 10 dic: low→medium (Freddy)
+            self.settings, model=self.settings.model_pronounce, effort="medium", role="pronunciacion",  # 10 dic: low→medium (Freddy)
             system=(ordenes("Pronunciación") + "Eres el editor de pronunciación de Trendverso. REGLA DE ORO: todo nombre o frase en INGLÉS "
                     "(títulos de películas y series, actores, personajes, lugares, marcas, frases como 'New mask, same task') "
                     "va envuelto así: [[en:Texto original en inglés]] — la voz lo dirá en inglés nativo con la misma voz "
@@ -226,7 +226,7 @@ class ArtDirector(Agent):
         recent_looks = _recent_looks(ctx)
         schema["properties"]["look"]["enum"] = [l for l in LOOKS if l not in recent_looks] or LOOKS
         data = ask_json(
-            self.settings, model=self.settings.model_art, effort="medium",
+            self.settings, model=self.settings.model_art, effort="medium", role="director_arte",
             system=(ordenes("Director de arte") + "Eres el director de arte de Trendverso (marca: violeta #7b2ff7 y naranja #ff7a1a; el fondo y la luz los decide el look). "
                     "Elige el estilo de animación de la biblioteca que mejor cuente ESTA historia y un LOOK visual (paleta y acabado) "
                     "distinto a los últimos videos: " + "; ".join(f"{k}: {v}" for k, v in LOOK_DESC.items()) + ". "
@@ -360,7 +360,7 @@ class Director(Agent):
         art = json.loads((ctx.run_dir / "art.json").read_text(encoding="utf-8")) if (ctx.run_dir / "art.json").exists() else {}
         words = " ".join(f"{w['w']}@{w['t0']:.2f}" for w in timing["words"])
         data = ask_json(
-            self.settings, model=self.settings.model_director, effort="medium",
+            self.settings, model=self.settings.model_director, effort="medium", role="director_escenas",
             system=(ordenes("Director de escenas") + "Eres el director de escenas de Trendverso. Con los tiempos REALES de cada palabra de la voz, "
                     "diseña el storyboard de un reel vertical profesional:\n"
                     "- title_card: el tema en letras grandes de 0.0 a ~1.8 s.\n"
@@ -400,8 +400,15 @@ class SoundDesigner(Agent):
         job = {"run_dir": str(ctx.run_dir.resolve()), "music": _music(ctx)}
         try:
             _ensure(py, ["scipy", "soundfile"])
+            import os as _os
+            env = dict(_os.environ)
+            try:   # 18 dic 2026 (Freddy): música propia con Lyria (manual deja el prompt; auto la genera)
+                from ..musica_gemini import preparar as _musica_google
+                env.update(_musica_google(ctx, job["music"]))
+            except Exception as e:
+                self.log.warning("Música de Google no disponible (%s); uso la biblioteca.", str(e)[:200])
             proc = subprocess.run([str(py), str(ROOT / "scripts" / "sonido.py"), json.dumps(job)],
-                                  capture_output=True, text=True, timeout=900)
+                                  capture_output=True, text=True, timeout=900, env=env)
             if proc.returncode != 0:
                 raise RuntimeError(proc.stderr[-500:])
         except Exception as e:  # sin mezcla propia: Lemo usa solo la voz (nunca se queda sin audio)
@@ -471,12 +478,12 @@ class Captioner(Agent):
         except Exception:
             fc = {}
         data = ask_json(
-            self.settings, model=self.settings.model_review, effort="low",
+            self.settings, model=self.settings.model_review, effort="low", role="descripciones",
             system=(ordenes("Descripciones") + "Escribes las descripciones de Trendverso (español latino, público dominicano/latino, tono cercano). "
                     "Solo datos que estén en el guion (no inventes cifras ni fechas). Gancho en la primera línea, 2-4 "
-                    "líneas de historia, termina con la misma pregunta/llamado del cierre del video. Facebook: 3-5 líneas "
-                    "con 1-3 emojis y que TERMINE con una pregunta abierta que invite a comentar o a etiquetar a alguien "
-                    "(«¿Tú qué harías?», «Etiqueta a quien…»); sin hashtags o 1-2 como mucho. "
+                    "líneas de historia, termina con la misma pregunta/llamado del cierre del video. Facebook: OBLIGATORIO MENOS DE 400 CARACTERES EN TOTAL (ideal 180-360 chars, regla Meta Insights para máxima calidad y alcance): "
+                    "gancho corto en la primera línea + 1-2 líneas de valor real + cierra con una pregunta abierta o invitación a comentar/dar like "
+                    "(«¿Tú qué harías?», «Etiqueta a quien…»); 1-2 hashtags como mucho. PROHIBIDO pasar de 400 caracteres. "
                     "Facebook_post (regla de Freddy, 9 dic 2026): una PUBLICACIÓN de Facebook aparte del reel, sobre el mismo tema, que se entienda sola "
                     "sin ver el video: gancho fuerte en la primera línea (pregunta o dato que sorprenda), luego 4-7 líneas cortas con lo más útil "
                     "(pasos, señales, números verificados o la lección), 2-4 emojis como viñetas, y cierra con una pregunta que invite a comentar; "
@@ -490,13 +497,17 @@ class Captioner(Agent):
                     "el humor que más likes, comentarios y compartidos saca es el de reírse de uno mismo («Yo…», «Mi cuenta de banco cuando…», «POV: …», «Nadie: / Yo: …»), "
                     "con emoción fuerte (risa, frustración, sorpresa), nunca burlándose de otros. "
                     "Por eso usa formato 'caption' CASI SIEMPRE: 'texto' arriba en primera persona y 'escenas' = UNA escena donde se vea un personaje con expresión clara "
-                    "(la que mejor case con el chiste). 'comparacion' (dos paneles con izq/der de máximo 4 palabras, p. ej. «Lo que planeo» / «Lo que pasa») solo si el chiste "
-                    "es justamente un contraste; con 'caption', izq y der van vacíos. Hecho con cuadros del propio video (personajes nuestros; nada de plantillas con fotos de "
+                    "(la que mejor case con el chiste). Se publica con estilo TUIT (ejemplos de Freddy, 17 dic 2026, de @tvtoonsmx): frase de vida adulta que cualquiera vive, "
+                    "dicha como confesión natural y sin emojis ni hashtags, p. ej. «A esta edad ya elijo mi outfit dependiendo de qué tan inflamado ande»; la imagen "
+                    "EXAGERA la situación (el personaje con la expresión o postura que lo dice todo). 'comparacion' es el formato ANTES // DESPUÉS: izq y der son dos frases "
+                    "cortas (máximo 8 palabras cada una) del mismo personaje en dos momentos, la segunda da la vuelta a la primera, p. ej. «Gracias por darme chamba, no le voy "
+                    "a fallar» // «Voy a crear un sindicato»; escenas = 2 cuadros que muestren el cambio (tranquilo → harto, feliz → derrotado). Úsalo solo si el chiste "
+                    "es un contraste; con 'caption', izq y der van vacíos. Elige escenas SIN textos grandes del video en el cuadro. Hecho con cuadros del propio video (personajes nuestros; nada de plantillas con fotos de "
                     "personas reales ni de franquicias), sin jerga regional y sin inventar datos. "
                     "Como el post es un meme, Facebook_post es CORTO: 1 línea con el chiste, 2-3 líneas con lo útil del video (datos verificados) y cierra pidiendo "
                     "ETIQUETAR a alguien que se identifique («Etiqueta a quien…»; etiquetar hace que el post llegue más lejos) o con una pregunta para comentar. "
-                    "Instagram: CORTO (2-4 líneas), "
-                    "gancho en la primera línea, 'Sigue a @trendversotv para más historias.' y SOLO 3-5 hashtags "
+                    "Instagram: OBLIGATORIO MENOS DE 400 CARACTERES EN TOTAL (ideal 160-340 chars, regla Meta Insights), "
+                    "gancho en la primera línea + 1 frase corta con valor + 'Sigue a @trendversotv' y SOLO 2-3 hashtags "
                     "(incluye #Trendverso). YouTube: título ≤ 70 caracteres con #shorts y descripción "
                     "de 2-3 frases + 3-4 hashtags (incluye #Shorts). TikTok: ≤ 150 caracteres + 4-5 hashtags (incluye #fyp)."),
             prompt=json.dumps({"titulo": story.title, "tema": story.topic, "gancho": story.hook,
@@ -517,6 +528,10 @@ class Captioner(Agent):
                 f"- {r['titulo']} — {r['autor']} · {r['licencia']} · {r['fuente']}" for r in shown) + "\n"
         (ctx.run_dir / "descripciones.md").write_text(md, encoding="utf-8")
         ctx.save("descripciones.json", data)
+        for plat_key in ("facebook", "instagram"):
+            txt_p = (data.get(plat_key) or "").strip()
+            if len(txt_p) > 400:
+                self.log.warning("Meta Insights: caption de %s tiene %d chars (> 400 recomendados); considera acortarlo.", plat_key, len(txt_p))
         self.log.info("Descripciones listas → descripciones.md")
 
 
@@ -549,7 +564,7 @@ class ImageScout(Agent):
         if self.settings.is_mock or story is None:
             return
         plan = ask_json(
-            self.settings, model=self.settings.model_art, effort="low",
+            self.settings, model=self.settings.model_art, effort="low", role="director_arte",
             system=(ordenes("Imágenes de referencia") + "Eres el agente de imágenes y personajes de Trendverso. Para el guion, elige 3-6 búsquedas de "
                     "imágenes en Wikimedia Commons: lugares, objetos, artefactos, mapas, animales, edificios, "
                     "paisajes, obras antiguas, documentos históricos. 'referencia' = el animador la mira para dibujar "
@@ -673,7 +688,7 @@ class Improver(Agent):
         prev = (marca / "lecciones.md").read_text(encoding="utf-8") if (marca / "lecciones.md").exists() else ""
         fb = (marca / "feedback.txt").read_text(encoding="utf-8") if (marca / "feedback.txt").exists() else ""
         data = ask_json(
-            self.settings, model=self.settings.model_editor, effort="low",
+            self.settings, model=self.settings.model_editor, effort="low", role="revisor_visual",
             system=(ordenes("Jefe de calidad") + "Eres el jefe de calidad de Trendverso. Tu trabajo: que CADA video sea mejor que el anterior. "
                     "Con lo que falló en este video, el feedback de Freddy y las lecciones previas, escribe la lista "
                     "ACTUALIZADA de lecciones (reemplaza a la anterior: fusiona, quita repetidas u obsoletas, deja las "

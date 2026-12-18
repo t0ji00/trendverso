@@ -207,7 +207,7 @@ def _formato_obligado() -> str:
              "algo, su formato es explicativo y no cuenta para la rotación.\n")
     if len(ult) == 2 and not any(any(k in u for k in FORMATOS_DISTINTOS) for u in ult):
         return _forz + ("\nFORMATO OBLIGATORIO EN ESTE VIDEO (rotación de variedad): los 2 últimos fueron explicativos, así que este "
-                "TIENE que ser humor/meme animado (situaciones dominicanas, «cuando tu mamá…», POV), top, versus o «qué pasaría si…» "
+                "TIENE que ser humor/meme animado (situaciones cotidianas universales, «cuando tu mamá…», POV), top, versus o «qué pasaría si…» "
                 "(formato_viral = humor | top | versus | que_pasaria_si). Busca el video viral de ese formato en un nicho que funcione. "
                 "Nada de quiz.\n") + tema + humor
     return _forz + tema + humor
@@ -256,7 +256,7 @@ def scout(settings, trends: list[Trend], fmt: str) -> str:
     raw = "\n".join(f"- [{t.source}] {t.title} {('— ' + t.summary[:120]) if t.summary else ''}" for t in trends[:90])
     try:
         log.info("Scout: buscando historias entre %d señales…", len(trends))
-        data = ask_json(settings, model=settings.model_scout, effort="low",
+        data = ask_json(settings, model=settings.model_scout, effort="low", role="investigador",
                         system=_ord("Scout") + "Eres el scout de Trendverso. De una lista de tendencias, noticias y efemérides, "
                                "propón ideas de VIDEOS variados (historias, tops, versus, curiosidades, «qué pasaría si», trucos, mitos, humor y memes animados…); nada de quizzes, no solo noticias. Agrúpalas por NICHO viral (el tipo de video que varios creadores están haciendo explotar: aviación, misterios, dinero, videojuegos, famosos…) y marca las que vienen de videos virales. Prefiere "
                                "casos reales polémicos y muy famosos (actuales o antiguos), misterios, escándalos, juicios célebres, "
@@ -284,7 +284,7 @@ def debate(settings, ctx: RunContext, trends: list[Trend], fmt: str, recent: lis
     for who in ("A", "B"):
         log.info("Investigador %s: investigando en la web y armando su propuesta…", who)
         props[who] = ask_json(
-            s_web, tools="WebSearch,WebFetch", effort="high",
+            s_web, tools="WebSearch,WebFetch", effort="high", role="investigador",
             system=_ord("Investigadores") + f"Eres el Investigador {who} de Trendverso. {focus[who]}{REDES + ((chr(10) + 'TEMA FIJADO POR FREDDY: aplica el método al tema pedido (busca los videos virales de esta semana SOBRE ese tema y su estrategia); no cambies de tema.') if os.getenv('TEMA_FIJO', '').strip() else '')}\n{RULES}{CASE_RULES if fmt != 'largo' else ''}",
             prompt=(f"{base}\n{virales}Ideas del scout (pista; puedes proponer otra mejor):\n{listing}\n"
                     f"Temas ya publicados recientemente (no los repitas): {avoid}.\n"
@@ -301,7 +301,7 @@ def debate(settings, ctx: RunContext, trends: list[Trend], fmt: str, recent: lis
     for who, other in (("A", "B"), ("B", "A")):
         log.info("Críticas: el Investigador %s revisa la propuesta de %s…", who, other)
         crit[who] = ask_json(
-            s_web, tools="WebSearch,WebFetch", effort="high",
+            s_web, tools="WebSearch,WebFetch", effort="high", role="investigador",
             system=_ord("Debate") + f"Eres el Investigador {who} de Trendverso. {focus[who]}\n{RULES}{CASE_RULES if fmt != 'largo' else ''}",
             prompt=(f"{base}\nTu propuesta:\n{json.dumps(props[who], ensure_ascii=False)}\n\n"
                     f"Propuesta del Investigador {other}:\n{json.dumps(props[other], ensure_ascii=False)}\n\n"
@@ -311,7 +311,7 @@ def debate(settings, ctx: RunContext, trends: list[Trend], fmt: str, recent: lis
             schema=CRITIQUE_SCHEMA)
     log.info("Juez: comparando propuestas y críticas, y eligiendo la música…")
     judge = ask_json(
-        settings, effort="high", model=settings.model_editor,
+        settings, effort="high", model=settings.model_editor, role="productor",
         system=(_ord("Juez") + "Eres el editor jefe de Trendverso. Decide el tema del próximo video entre dos propuestas tras su "
                 "debate. Prioriza: que retenga y se comparta, exactitud verificable, frescura y que se pueda animar "
                 "sin fotos reales. Da más peso a la propuesta con un NICHO viral probado (nicho: 3+ creadores distintos con vistas altas) y pruebas de videos virales recientes (viral_evidence); descarta nichos sin pruebas. Elige el formato de animación (animacion) que IMITE el estilo visual de los videos del nicho (con «+3d» si usan tomas 3D) y resume las técnicas a imitar de esos videos: título, gancho de 2 s, cortes y ritmo, voz, música y cierre (tecnicas), y la forma de la miniatura del nicho que vamos a replicar (miniatura), y el formato del video viral (formato_viral) con su estructura escena a escena (estructura). No tiene que ser historia: premia la VARIEDAD frente a los últimos videos. Puedes combinar lo mejor de ambas. Decide también la música final según el tono del "

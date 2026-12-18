@@ -131,7 +131,8 @@ def _lecciones() -> str:
 
 
 def available() -> bool:
-    return shutil.which("claude") is not None
+    from .providers_router import find_agy, find_claude
+    return find_claude() is not None or find_agy() is not None
 
 
 def limit_wait_seconds(text: str, now=None) -> int | None:
@@ -217,12 +218,21 @@ def _render(ctx: RunContext, settings: Settings) -> Path:
                            refs_estilo=str(Path(__file__).resolve().parent.parent / "marca" / "referencias"),
                            orient="horizontal" if long else "vertical", size="1920x1080" if long else "1080x1920",
                            extra=extra + _look(art) + _lecciones())
-    cmd = ["claude", "-p", "--model", settings.lemo_model, "--effort", "high", "--permission-mode", "acceptEdits",
-           "--allowedTools", "Bash,Read,Write,Edit,Glob,Grep,Skill", "--output-format", "text"]
-    log.info("Lemo (%s): dirigiendo el film con Claude Code; puede tardar 20-40 min…", style)
-    proc = subprocess.run(cmd, input=prompt, cwd=ctx.run_dir, capture_output=True, text=True,
-                          timeout=settings.lemo_timeout * (4 if long else 1))
-    (ctx.run_dir / "lemo_log.txt").write_text(proc.stdout + "\n--- stderr ---\n" + proc.stderr, encoding="utf-8")
+    from .providers_router import run_agent_cli
+    log.info("Lemo (%s): dirigiendo el film; puede tardar 20-40 min…", style)
+    proc, text_out, used_prov = run_agent_cli(
+        "animador",
+        settings,
+        prompt=prompt,
+        cwd=ctx.run_dir,
+        tools_claude="Bash,Read,Write,Edit,Glob,Grep,Skill",
+        allowed_tools_claude="Bash,Read,Write,Edit,Glob,Grep,Skill",
+        timeout=settings.lemo_timeout * (4 if long else 1),
+        model_override=settings.lemo_model,
+        output_format="text",
+    )
+    (ctx.run_dir / "lemo_log.txt").write_text((proc.stdout or "") + "\n--- stderr ---\n" + (proc.stderr or ""), encoding="utf-8")
+    log.info("Lemo ejecutado con proveedor: %s", used_prov)
     wait = limit_wait_seconds(proc.stdout + proc.stderr)
     done = (ctx.run_dir / "lemo" / "film.mp4").exists() and (ctx.run_dir / "lemo" / "TREATMENT.md").exists()
     if wait is not None and not done:   # si el film ya quedó hecho, el límite al final no importa

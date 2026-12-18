@@ -77,6 +77,14 @@ class Investigador(Agent):
     name = "investigador"
 
     def run(self, ctx: RunContext) -> None:
+        if self.settings.is_mock:
+            t = Trend(title="Tendencia simulada de prueba", source="mock", summary="Formato de animación sugerido: kit")
+            ctx.trends = [t]
+            ctx.pick = TrendPick(trend=t, angle="Historia corta de prueba", why_it_works="Mock", audience="General")
+            ctx.save("trends.json", ctx.trends)
+            ctx.save("pick.json", ctx.pick)
+            self.log.info("Investigador (mock): %s", t.title)
+            return
         import dataclasses
         from . import researchers as R
         from .trend_hunter import TrendHunter
@@ -92,7 +100,7 @@ class Investigador(Agent):
         avoid = "; ".join(list(th._recent()) + R._catalogo()) or "ninguno"
         self.log.info("Investigador: buscando nicho viral, tema y datos…")
         p = ask_json(
-            s_web, tools="WebSearch,WebFetch", effort="high",
+            s_web, tools="WebSearch,WebFetch", effort="high", role="investigador",
             system=(R._ord("Investigadores") + "Eres el Investigador de Trendverso (único). Primero buscas qué NICHO de videos "
                     "cortos está viral ahora, después el video que más se comparte en ese nicho y propones NUESTRA versión. "
                     + R.FOCUS["A"] + R.REDES + "\n" + R.RULES + (R.CASE_RULES if fmt != "largo" else "")
@@ -192,10 +200,27 @@ class Productor(Agent):
     def run(self, ctx: RunContext) -> None:
         if ctx.pick is None:
             raise RuntimeError("El Productor necesita la investigación (pick.json).")
+        if self.settings.is_mock:
+            plan = {
+                "formato_video": "historia",
+                "animacion": "hf:film",
+                "por_que_animacion": "Mock",
+                "duracion_s": self.settings.target_seconds,
+                "estructura": [{"parte": "Gancho", "segundos": "0-3", "objetivo": "Atrapar"}],
+                "tono_narracion": "Cercano",
+                "estilo_visual": "Oscuro",
+                "personajes": ["Narrador"],
+                "escenas_clave": ["Escena 1"],
+                "musica": "media 100 BPM",
+                "miniatura": {"idea": "Mock", "texto": "PRUEBA", "emocion": "sorpresa", "youtube": "16:9", "tiktok": "9:16", "facebook": "9:16", "instagram": "9:16"},
+            }
+            ctx.save("plan.json", plan)
+            self.log.info("Productor (mock): plan listo.")
+            return
         self.log.info("Productor: desglosando el video del nicho en un plan de producción…")
         anims, fmts = _recientes()
         plan = ask_json(
-            self.settings, model=os.getenv("MODEL_PRODUCTOR", "sonnet"), effort="high",
+            self.settings, model=os.getenv("MODEL_PRODUCTOR", "sonnet"), effort="high", role="productor",
             system=(__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Productor") + "Eres el Productor de Trendverso. Tomas la investigación (nicho viral, video de referencia y datos) y la "
                     "desglosas en un PLAN DE PRODUCCIÓN concreto para que el guionista, el editor y el de la miniatura sepan "
                     "exactamente qué hacer: estructura con segundos (gancho 0-2 s, desarrollo, giro, cierre), tono de narración "
@@ -328,12 +353,17 @@ class Miniatura(Agent):
     name = "miniatura"
 
     def run(self, ctx: RunContext) -> None:
+        if self.settings.is_mock:
+            d = ctx.run_dir / "miniaturas"
+            d.mkdir(exist_ok=True)
+            self.log.info("Miniatura (mock): omitida.")
+            return
         from .. import toma3d
+        from ..providers_router import find_agy, find_claude, run_agent_cli
         d = ctx.run_dir / "miniaturas"
         d.mkdir(exist_ok=True)
         plan = _plan(ctx)
-        exe = shutil.which("claude")
-        if toma3d.disponible() and exe:
+        if toma3d.disponible() and (find_claude() or find_agy()):
             base3d = ctx.run_dir / "toma3d" / "miniatura3d.py"
             pedido = "\n".join(f"- miniatura_{k}.png: {w}x{h}. {txt}" for k, (w, h, txt) in MINIS.items())
             enc = (__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Miniatura") + "\n" + f"Eres el agente de MINIATURAS de Trendverso. Haz en Blender (todo con código, sin modelos descargados, sin "
@@ -354,12 +384,22 @@ class Miniatura(Agent):
             permitidas = f"Read,Write,Edit,Glob,Grep,Bash({toma3d.BLENDER}:*),Bash(ls:*)"
             self.log.info("Miniatura: diseñando las 4 miniaturas en Blender…")
             try:
-                subprocess.run([exe, "-p", enc, "--output-format", "json", "--model", os.getenv("MODEL_MINIATURA", "sonnet"),
-                                "--tools", "Read,Write,Edit,Glob,Grep,Bash", "--allowedTools", permitidas,
-                                "--strict-mcp-config", "--no-session-persistence", "--add-dir", str(ctx.run_dir)],
-                               cwd=d, capture_output=True, text=True, timeout=int(os.getenv("MINIATURA_TIMEOUT", "1800")))
+                _, _, used_prov = run_agent_cli(
+                    "miniatura",
+                    self.settings,
+                    prompt=enc,
+                    cwd=d,
+                    tools_claude="Read,Write,Edit,Glob,Grep,Bash",
+                    allowed_tools_claude=permitidas,
+                    add_dirs=[ctx.run_dir],
+                    timeout=int(os.getenv("MINIATURA_TIMEOUT", "1800")),
+                    model_override=os.getenv("MODEL_MINIATURA", "sonnet"),
+                )
+                self.log.info("Miniatura completada con proveedor: %s", used_prov)
             except subprocess.TimeoutExpired:
                 self.log.warning("Miniatura: el agente tardó demasiado; uso lo que dejó.")
+            except Exception as e:
+                self.log.warning("Miniatura: el agente falló (%s); uso lo que dejó.", str(e)[:150])
             hechas = [k for k in MINIS if (d / f"miniatura_{k}.png").exists()]
             self.log.info("Miniaturas listas: %s", ", ".join(hechas) or "ninguna")
             if "tiktok" in hechas and not (ctx.run_dir / "miniatura.png").exists():
@@ -459,7 +499,7 @@ def _reglas_red() -> str:
     pl = os.getenv("TV_PLATAFORMA", "")
     r = {"facebook": "Facebook: el tema y el gancho deben ser una situación de dinero con la que la gente SE IDENTIFIQUE, gancho en segunda persona («Si cobras el 15 y el 20…»).",
          "instagram": "Instagram (Marvel/GTA): cada escena con una ACCIÓN visual concreta; el gancho abre en plena acción.",
-         "youtube": "YouTube (resúmenes de películas, 110-170 s; puede pasar de 2 min, nunca de 3): gancho «si vas a ver X y no sabes cómo termina…»; sin avisos de spoilers; la trama completa con final, solo lo que dicen las fuentes."}.get(pl, "")
+         "youtube": "YouTube (UNA película o serie que te recomiendo ver, 18 dic 2026; un solo título por video, nada de listas; 110-170 s, nunca más de 3 min): narración continua de 280-360 palabras; dónde verla (solo si una fuente lo confirma), qué es, planteamiento SIN SPOILERS, personajes y 2-3 razones para verla; gancho «Esta película/serie te recomiendo verla…»; cierre «¿La vas a ver?»; solo lo que dicen las fuentes."}.get(pl, "")
     return ("REGLAS DE LA RED (verifícalas y corrige si no se cumplen): " + r + "\nTARJETAS DE TÍTULO: marca 2-4 frases clave "
             "(gancho, giro, idea central, cierre) que funcionen como título cinematográfico de 1-6 palabras; si la frase es larga, "
             "deja que su idea central quepa en 6 palabras.\n\n") if r else ""
@@ -504,6 +544,10 @@ class RevisorGuion(Agent):
     name = "revisor_guion"
 
     def run(self, ctx: RunContext) -> None:
+        if self.settings.is_mock:
+            ctx.save("revision_guion.json", {"nota": 8, "titulo": "", "problemas": [], "cambios": []})
+            self.log.info("Corrector de guion (mock): OK.")
+            return
         r = ctx.run_dir
         story = json.loads((r / "story.json").read_text(encoding="utf-8"))
         lineas = [{"escena": i, "linea": j, "texto": l.get("text", ""), "voz": l.get("say", "")}
@@ -513,7 +557,7 @@ class RevisorGuion(Agent):
             self.log.warning("Corrector de guion: frases repetidas detectadas: %s", "; ".join(rep)[:300])
         try:
             data = ask_json(
-                self.settings, model=os.getenv("MODEL_REVISOR", "opus"), effort=os.getenv("EFFORT_REVISOR", "high"),  # Freddy 10 dic: Opus high
+                self.settings, model=os.getenv("MODEL_REVISOR", "opus"), effort=os.getenv("EFFORT_REVISOR", "high"), role="revisor_guion",  # Freddy 10 dic: Opus high
                 system=(__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Revisor") + "\n" + "Eres el Corrector de guion de Trendverso. Revisas el guion ANTES de grabar la voz, como un espectador "
                         "exigente de Reels/Shorts. Busca y CORRIGE: 1) título o gancho que promete algo que el video luego "
                         "contradice (p. ej. dice «gratis» y luego se paga); 2) datos confusos o contradictorios; 3) siglas: "
@@ -654,6 +698,10 @@ class Evaluador(Agent):
     name = "evaluador"
 
     def run(self, ctx: RunContext) -> None:
+        if self.settings.is_mock:
+            ctx.save("revision_guion.json", {"nota": 8, "titulo": "", "problemas": [], "cambios": []})
+            self.log.info("Corrector de guion (mock): OK.")
+            return
         r = ctx.run_dir
         def jl(f):
             try:

@@ -1,221 +1,90 @@
-# Trendverso · fábrica de videos cortos con agentes de IA
+# Trendverso Studio · Fábrica multiagente de videos cortos
 
-Trendverso hace videos verticales animados (9:16) para YouTube Shorts, Facebook Reels, Instagram y TikTok **de forma automática**:
-busca qué se está haciendo viral esta semana, escribe un guion propio con datos verificados, lo narra con una voz
-natural, lo anima en código con [Remotion](https://www.remotion.dev) y deja listas la miniatura y las descripciones.
-**Nunca publica sin revisión**: cada video se muestra antes de programarlo, y se programa solo de mañana (YouTube e Instagram 8:00, Facebook 9:00 y 11:00).
+Trendverso automatiza la producción de videos verticales (**9:16**) y largos (**16:9**) para **YouTube Shorts, Facebook Reels, Instagram Reels y TikTok**: investiga tendencias y videos virales reales, redacta guiones verificados, genera voz natural, anima en código con [Remotion](https://www.remotion.dev), produce tomas 3D con Blender (y opcionalmente Veo/Nano Banana/Lyria), construye miniaturas por red y programa las publicaciones automáticamente en **YouTube** y **Meta** desde una interfaz gráfica centralizada.
 
-![Panel en vivo: los agentes trabajando](docs/panel.png)
-
-*Panel en vivo (`scripts/Ver panel.command` → http://localhost:8765): cada estación de la espiral es un agente; a la
-derecha, quién trabaja ahora, cuánto lleva, recomendaciones y la actividad en tiempo real.*
+> **Nunca publica en automático sin pasar por tu flujo ni expone secretos.** En modo seguro (`global_dry_run: true`), todas las programaciones se simulan primero.
 
 ---
 
-## Cómo funciona: 6 equipos de agentes (diciembre de 2026)
+## Arquitectura híbrida: Claude Code + Antigravity (`agy`)
 
-Cada video pasa por 6 equipos con IA. Los agentes corren con **Claude Code** (tu suscripción de Claude, sin pagar API).
-Por dentro, cada tarea de un equipo es una llamada a la IA aparte, con su modelo y sus órdenes: en total son **14
-llamadas por video**. Todos reciben las órdenes de `marca/pipeline.md` y el nicho de su red. Los modelos se cambian en
-`.env` (`MODEL_*`).
+Trendverso Studio combina tu suscripción de **Claude Code** (`claude`) y tu cuota de **Antigravity CLI** (`agy` · Gemini 4 Neon / Carbon / Hydrogen) a través de [trendverso/providers_router.py](trendverso/providers_router.py) y [studio/agents_config.json](studio/agents_config.json):
 
-| # | Equipo | Tareas (modelo) | Qué hace |
-|---|--------|-----------------|----------|
-| 1 | **Investigador** | Investigador (Sonnet + web) | Revisa las tendencias de la semana (Google Trends, YouTube, Shorts virales, X, noticias, Wikipedia, efemérides), busca el video viral de su nicho, lo desglosa (`viral_ref.py` mide cortes y ritmo) y elige tema y datos. Antes eran un scout, dos investigadores y un juez. |
-| 2 | **Productor** | Productor (Sonnet) | Plan de producción: estructura, tono, estilo de animación, escenas, música y miniatura. |
-| 3 | **Guionista** | Guionista (Sonnet) · Verificador (Haiku + web) · Pronunciación (Haiku) · Descripciones (Haiku) | Escribe NUESTRO guion con la duración de su red (60-90 s en Facebook, 110-170 s en los resúmenes de YouTube), comprueba cada dato con fuentes, escribe cómo se dice cada nombre y cifra (`marca/pronunciacion.txt`) y redacta los textos de cada red y el **meme** del post de Facebook. |
-| 4 | **Corrector de guion** | Corrector (Opus) | Corrige el guion ANTES de grabar la voz, con la «Lista del revisor». |
-| 5 | **Editor** | Director de arte (Opus) · Imágenes de referencia (Opus) · Director de escenas (Opus) · Tomas 3D (Opus + Blender) · Animador (Opus + Remotion/HyperFrames) · Corrector de animación (Opus) · Jefe de calidad (Sonnet) | Estilo y personajes, referencias con licencia libre (nunca personajes de franquicias ni fotos de famosos), storyboard con los tiempos reales, 1-2 tomas 3D, la animación en código, la revisión de cuadros de prueba antes del render y, al final, las lecciones para el siguiente video (`marca/lecciones.md`). También coordina la voz, los tiempos, el sonido y el montaje (sin IA). |
-| 6 | **Miniatura** | Miniatura (Sonnet + Blender) | Una miniatura 3D por red. |
+- **Asignación por rol (15 agentes):** desde la pestaña **Agentes y Tokens** puedes decidir qué proveedor, modelo y nivel de esfuerzo usa cada rol (`investigador`, `productor`, `guionista`, `verificador`, `pronunciacion`, `descripciones`, `revisor_guion`, `director_arte`, `director_escenas`, `toma3d`, `veo_director`, `animador`, `corrector_animacion`, `miniatura`, `revisor_visual`).
+- **Failover automático:** si un proveedor alcanza su límite de cuota (`rate limit` / `usage limit`), el router cambia automáticamente al proveedor de respaldo para no frenar la producción y registra cada llamada en `logs/telemetry.jsonl`.
+- **Reglas compartidas:** tanto Claude Code como Antigravity leen [AGENTS.md](AGENTS.md), [marca/pipeline.md](marca/pipeline.md), [marca/lecciones.md](marca/lecciones.md) y las skills de Remotion en `.agents/skills/` y `animador-remotion/.claude/skills/`.
 
-**Pasos sin IA** (*local*): tendencias, **voz** (ElevenLabs, una sola voz; cada frase con el contexto de sus vecinas, y Whisper
-la escucha y regraba la que falle), **tiempos** (cada palabra al milisegundo), **sonido** (música según la energía, efectos
-en los cortes, mezcla a -14 LUFS), **montaje**, **intro tráiler**, chequeo técnico y **evaluador** (junta las notas; sin
-tokens desde el 10 dic 2026). Al final **tú** revisas el video y se programa solo con tu visto bueno.
-
-### El método del canal
-1. Buscar un video viral de la semana.
-2. Desglosarlo para replicar su **estrategia**, no su contenido.
-3. Escribir nuestro guion con datos verificados.
-4. Elegir la animación que mejor le caiga entre todas las opciones.
-5. Reglas fijas: duración según la red · una sola voz · personajes solo si hacen falta, variados, con escenarios variados · una miniatura por video.
-
-## Formatos de animación
-
-Seis formatos propios (en `marca/formatos/`, cada uno con `REGLAS.md` y su código) y una biblioteca externa de estilos:
-
-| # | Formato | Para qué |
-|---|---------|----------|
-| 1 | Cómo funciona | Explicar algo cotidiano |
-| 2 | Mapas | Lugares, distancias, rankings |
-| 3 | Física + música | "¿Cuál sale primero?", relleno hipnótico |
-| 4 | Chat de personajes | Noticias de entretenimiento con humor (ficción declarada) |
-| 5 | Historia dibujada | Historias reales con giro, estilo tinta |
-| 6 | Personajes y escenarios random | Estilo por defecto: noticias, cine, tops |
-| + | Biblioteca (`herramientas/animacion/`) | 99 estilos de película (lemo-opuscar), 15 de motion graphics (mg-styles-15) y más de 700 prompts de videos virales |
-
-Cuando el juez elige un estilo distinto al kit, el **animador libre** (`trendverso/libre.py`) le pasa a un agente de
-Claude Code la guía de ese estilo y el plan con los tiempos de cada palabra; el agente escribe la escena en
-`animador-remotion/src/libre/`, renderiza cuadros de prueba, los mira, corrige y renderiza el video. Si algo falla, el
-video se hace con el kit (formato 6).
+| # | Equipo | Roles configurables | Qué hace |
+|---|--------|---------------------|----------|
+| 1 | **Investigación** | `investigador` | Tendencias (Google Trends, YouTube, Shorts virales, X, noticias, Wikipedia, efemérides), análisis de video viral (`viral_ref.py`) y verificación web. |
+| 2 | **Producción** | `productor` | Plan de producción: estructura, tono, formato/estilo de animación, escenas, música y miniaturas por red. |
+| 3 | **Guion** | `guionista`, `verificador`, `pronunciacion`, `descripciones` | Guion cercano al público, verificación factual, diccionario fonético (`[[en:...]]` y `marca/pronunciacion.txt`), copys < 400 chars en Meta y meme de Facebook. |
+| 4 | **Revisión de guion** | `revisor_guion` | Corrige guion y pronunciación antes de grabar la voz. |
+| 5 | **Edición y Animación** | `director_arte`, `director_escenas`, `toma3d`, `veo_director`, `animador`, `corrector_animacion` | Arte, storyboard con tiempos al milisegundo, tomas 3D en Blender, prompts/clips de Veo, animación Remotion/HyperFrames, revisión cuadro a cuadro y mezcla de sonido (`sonido.py`). |
+| 6 | **Miniatura y Calidad** | `miniatura`, `revisor_visual` | Miniatura 3D por red en Blender, revisión visual y lecciones de mejora continua. |
 
 ---
 
-## Novedades (diciembre de 2026)
+## Trendverso Studio (Interfaz Web en `http://127.0.0.1:8766`)
 
-**Nichos y calendario (desde el lunes 21 de diciembre)**
+Lanza el Studio con doble clic en `Abrir Trendverso Studio.command` (o `scripts/Ver panel.command`):
 
-| Red | Qué publica | Hora |
+1. **Estudio en Vivo:** flujo de agentes en tiempo real, consola por SSE, estado de cola, métricas de llamadas/tokens y controles (**Iniciar Cola**, **Prueba Mock**, **Pausar**, **Detener**).
+2. **Cola de Producción:** encola temas por red (`YouTube`, `Facebook`, `Instagram`, `TikTok`), animación, voz y reordenamiento de `temas`, `rehacer` y `rerender`.
+3. **Agentes y Tokens:** prueba de conexión en vivo para Claude y Antigravity, presets (*Híbrido recomendado*, *Todo Claude*, *Todo Antigravity*), matriz editable de los 15 roles y registro de telemetría.
+4. **Videos y Revisión:** galería de ejecuciones nuevas y archivo histórico de solo lectura (`../Redes Sociales/output` si existe), reproductor MP4, parches por línea de guion, subida de clips Veo y acceso directo a programar.
+5. **Calendario y Publicación Automática (YouTube + Meta):**
+   - **YouTube Data API v3:** programación nativa con `privacyStatus="private"` + `publishAt`, `containsSyntheticMedia=True`, miniatura automática (compresión JPEG < 1.9 MB si el PNG supera 2 MB) y subtítulos `.srt` cuando el token incluye `youtube.force-ssl`.
+   - **Facebook Reels / Videos / Memes:** programación nativa en Meta Graph API v27 (`video_state="SCHEDULED"` / `scheduled_publish_time`), adjunto automático de miniatura y subtítulos cerrados (`subtitles.srt`).
+   - **Instagram Reels:** cola automática local (`scheduled_local`) ejecutada a su hora por el bucle en segundo plano del Studio (o `scripts/ejecutar_programador.py`), con portada automática (`cover_url`).
+   - **Checklist de Meta Insights integrado:** verifica duración `> 60 s` (+32% vistas en Reels), descripción `< 400` caracteres (con botón **Acortar a <400**), gancho + CTA para *Like rate*, presencia de `subtitles.srt` y miniatura por red.
+6. **Marca y Herramientas:** editor directo de `marca/pipeline.md`, `marca/lecciones.md`, `marca/pronunciacion.txt`, `marca/ESTADO_ACTUAL.md`, `marca/temas.txt` y `marca/formatos_ganadores.md`, más diagnóstico de binarios y servidor **MCP** ([studio/mcp_server.py](studio/mcp_server.py)).
+
+---
+
+## Herramientas opcionales de Google (`Veo`, `Nano Banana`, `Lyria`)
+
+Implementadas en [trendverso/google_media.py](trendverso/google_media.py), [trendverso/veo.py](trendverso/veo.py) y [trendverso/musica_gemini.py](trendverso/musica_gemini.py):
+
+- **Por defecto en `manual` (\$0):** sin `GEMINI_API_KEY` el sistema no llama a ninguna API de pago. Deja listas las imágenes de partida (`veo/referencia_N.png`), los prompts en inglés (`veo/prompts.md`) y `musica_prompt.txt` para generar manualmente en Flow y subir desde el Studio.
+- **Modo `auto` (opcional, de pago por uso en Google AI Studio):** activa `GOOGLE_VEO=auto`, `GOOGLE_IMAGENES=auto` o `GOOGLE_MUSICA=auto` con tu `GEMINI_API_KEY` en `.env`. Incluye topes diarios por herramienta (`VEO_MAX_DIA`, `IMAGENES_MAX_DIA`, `MUSICA_MAX_DIA`), tope global en dólares (`GOOGLE_MAX_USD_DIA=3.0` por defecto), validación visual previa y fallback automático a Blender/biblioteca/Pollinations si algo falla.
+
+---
+
+## Resumen de costos
+
+| Componente | Modo por defecto | Costo |
 |---|---|---|
-| YouTube | 1 resumen de película o serie en español, con final y sin avisos de spoilers (110-170 s) | 8:00 |
-| TikTok | el mismo resumen, en inglés (voz y textos) | — |
-| Facebook | 2 videos de finanzas personales con tono profesional (sin jerga regional) + un post tipo meme por video | 9:00 y 11:00 (memes 10:00 y 12:00) |
-| Instagram | los 3 videos en español del día (2 de finanzas + el resumen), con su historia si existe | 8:00, 9:00 y 11:00 |
+| **Claude Code (`claude`)** | Suscripción | \$0 extra (usa tu plan actual) |
+| **Antigravity CLI (`agy`)** | Cuota incluida | \$0 extra (sin overages PAYG activos) |
+| **Trendverso Studio, MCP, Remotion, Blender, FFmpeg, Whisper** | Local en Mac | \$0 |
+| **YouTube Data API v3 y Meta Graph API** | Programación oficial | \$0 |
+| **Google Veo / Nano Banana / Lyria** | `manual` | \$0 (`auto` opcional usa `GEMINI_API_KEY` con tope USD) |
+| **Voz (`VOICE_PROVIDER`)** | `elevenlabs` (o `edge`/`chatterbox` gratis) | Según tu plan de ElevenLabs (\$0 con `edge`/`chatterbox`) |
 
-**Producción**
-- **Poca voz**: frases cortas con huecos de 2,5-3 s donde cuentan la animación, la música y los efectos.
-- **Intro tráiler** (`scripts/intro_trailer.py`): gancho → ~5 s de cortes rápidos con el título y música épica → sigue el video.
-- **Tomas 3D en Blender** (`trendverso/toma3d.py`) para las escenas clave, y animación con las skills de HyperFrames.
-- **Referencia viral** (`trendverso/viral_ref.py`): baja el video viral que se replica y mide cortes y ritmo; solo acepta enlaces directos a un video.
-- **Órdenes por red**: cada agente recibe el nicho y las reglas de su red (`marca/pipeline.md`).
-- **Música** con licencia CC BY de Openverse; el crédito va en la descripción (`creditos_musica.txt`).
+---
 
-**Voz**
-- **Pronunciación** en `marca/pronunciacion.txt` (por ejemplo «san → sán»); se corrigió el error que decía «número una» en vez de «número uno».
-- **Re-grabar una frase** sin rehacer el video: `scripts/_regrabar_linea.py` + `scripts/parche_voz.py`.
-- **Oído sobre el video final** (`scripts/_oido_video.py`): transcribe con Whisper y marca las palabras dudosas.
-
-**Posts e imágenes**
-- **Post de Facebook tipo meme** (`scripts/post_meme.py`): una imagen con un personaje del video, frase corta en primera persona («Yo cuando…»), situación universal y una invitación a etiquetar a alguien. La tarjeta de datos (`scripts/post_facebook.py`) se usa para las historias.
-
-**Cola y panel**
-- **Cola de temas** en `logs/temas/` (por orden de nombre), lanzada con `scripts/_Video con tema.command`. Si existe `logs/PAUSA`, no arranca nada; si un video falla, devuelve el tema a la cola y se detiene; si se acaba el límite del plan, espera 30 min y reintenta.
-- **Parar el video en curso**: `scripts/_Parar video.command`.
-- **Calendario** de lo programado en el panel: http://localhost:8765/calendario (`logs/calendario.json`).
-- **Subir a GitHub** sin secretos: `scripts/_Subir a GitHub.command`.
-
-## Instalación en Mac
-
-Necesitas: una Mac, [Homebrew](https://brew.sh), una suscripción de Claude (para Claude Code) y, para la voz, una cuenta
-de [ElevenLabs](https://elevenlabs.io).
+## Instalación rápida y pruebas
 
 ```bash
-git clone https://github.com/t0ji00/trendverso.git
-cd trendverso
-bash scripts/instalar.sh
+# 1. Entorno Python
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt fastapi "uvicorn[standard]" python-multipart pillow httpx pytest
+
+# 2. Frontend del Studio
+npm --prefix studio/web install
+npm --prefix studio/web run build
+
+# 3. Configuración (sin subir secretos)
+cp .env.example .env
+cp .agents/mcp_config.example.json .agents/mcp_config.json
+
+# 4. Pruebas automáticas
+.venv/bin/python -m pytest tests/test_providers_router.py tests/test_studio_api.py tests/test_social_scheduler.py tests/test_google_media.py -v
+
+# 5. Iniciar Trendverso Studio (http://127.0.0.1:8766)
+.venv/bin/python studio/server.py
 ```
 
-El instalador pone ffmpeg, Node y Claude Code, crea el entorno de Python, instala Remotion, descarga la biblioteca de
-estilos (solo texto y código, sin ejecutar instaladores de terceros) y crea tu `.env` a partir de `.env.example`.
-
-Después:
-1. Abre una Terminal, escribe `claude` e inicia sesión (`/login`) una vez.
-2. Pon tus claves en `.env` (al menos `ELEVENLABS_API_KEY`; `YOUTUBE_API_KEY` es opcional pero mejora la búsqueda de virales).
-   **Nunca subas `.env` a GitHub** (ya está en `.gitignore`).
-
-## Instalación en Windows (con WSL2)
-
-Trendverso está hecho y probado en Mac. En Windows funciona dentro de **WSL2**, un Linux (Ubuntu) que viene con
-Windows 10 y 11, porque todos sus scripts son de Linux/Mac. El video, el panel y los agentes funcionan igual; lo
-único que cambia es que los lanzadores de doble clic (`.command`) se reemplazan por un comando en la terminal.
-
-**1. Instala WSL2 con Ubuntu.** Abre **PowerShell como administrador** y escribe:
-
-```powershell
-wsl --install -d Ubuntu
-```
-
-Reinicia la PC. Al abrir «Ubuntu» desde el menú Inicio por primera vez, te pide crear un usuario y una contraseña de Linux.
-
-**2. Instala Node.js 22 (con nvm)**, dentro de la terminal de Ubuntu:
-
-```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
-source ~/.bashrc
-nvm install 22
-```
-
-**3. Descarga Trendverso e instálalo.** Clónalo dentro de la carpeta de Linux (`~`), no en `C:\`: dentro de Linux
-Remotion y ffmpeg van varias veces más rápido.
-
-```bash
-cd ~
-git clone https://github.com/t0ji00/trendverso.git
-cd trendverso
-bash scripts/instalar.sh
-```
-
-El instalador pone con `apt` ffmpeg, Python y las librerías que necesita el Chrome de Remotion (te pedirá tu contraseña
-de Ubuntu), y después hace lo mismo que en la Mac: Claude Code, entornos de Python, Remotion, la biblioteca de estilos y
-tu `.env`.
-
-**4. Inicia sesión en Claude Code y pon tus claves:**
-
-```bash
-claude            # dentro, escribe /login; se abre el navegador de Windows
-nano .env         # pon ELEVENLABS_API_KEY y, si quieres, YOUTUBE_API_KEY (Ctrl+O para guardar, Ctrl+X para salir)
-```
-
-**5. Úsalo:**
-
-| En Mac (doble clic) | En Windows (terminal de Ubuntu, dentro de `~/trendverso`) |
-|---|---|
-| `Hacer video corto.command` | `.venv/bin/python -m trendverso --live --until review` |
-| `Ver panel.command` | `.venv/bin/python scripts/panel.py` y abre http://localhost:8765 en tu navegador de Windows |
-| `Retomar video.command` / `Rehacer video.command` | `bash "scripts/Retomar video.command"` / `bash "scripts/Rehacer video.command"` |
-
-Los videos quedan en `~/trendverso/output/`. Para verlos desde Windows, escribe `explorer.exe output` en la terminal o
-abre `\\wsl$\Ubuntu\home\<tu usuario>\trendverso\output` en el Explorador de archivos.
-
-Consejos para Windows:
-- Deja la PC enchufada y sin suspenderse mientras se hace el video (unos 50-60 min): Configuración → Sistema → Energía.
-- Si Remotion dice que le faltan librerías del navegador, vuelve a correr `bash scripts/instalar.sh`.
-- WSL usa por defecto la mitad de la RAM. Si los renders se cortan, crea `C:\Users\<tu usuario>\.wslconfig` con
-  `[wsl2]` y `memory=8GB` en la línea de abajo, y reinicia WSL con `wsl --shutdown`.
-
-## Uso
-
-| Doble clic en `scripts/` | Qué hace |
-|---|---|
-| `Hacer video corto.command` | Hace el video del día de principio a fin (sin publicar). ~50-60 min. |
-| `Ver panel.command` | Abre el panel en vivo de los agentes. |
-| `Retomar video.command` | Retoma el último video desde el guion si algo se cortó. |
-| `Rehacer video.command` | Vuelve a animar el último video sin rehacer guion ni voz. |
-| `Hacer video largo.command` | Video largo de YouTube (horizontal). |
-
-O desde la Terminal: `.venv/bin/python -m trendverso --live --until review`
-
-Temas propios: escribe uno por línea en `marca/temas.txt` (`tema || pregunta de cierre`) y se usan en orden.
-
-El resultado queda en `output/<fecha>-<tema>/`: `video.mp4`, `miniatura.png`, `descripciones.md`, `subtitles.srt`,
-`factcheck.json` (fuentes de cada dato) y `review.json`.
-
-## Estructura
-
-```
-trendverso/            pipeline y agentes (Python)
-  agents/              scout, investigadores, guionista, verificador, voz, director, revisor…
-  kit.py · libre.py    animador kit (formato 6) y animador libre (cualquier estilo)
-animador-remotion/     proyecto Remotion: kit de personajes, miniatura y composición «Libre»
-marca/                 identidad del canal: formatos, logos, lecciones, pronunciación, feedback
-herramientas/          biblioteca de estilos (se descarga con el instalador)
-scripts/               lanzadores de doble clic, panel en vivo, música y utilidades
-```
-
-## Reglas que el pipeline respeta
-
-- Datos reales y verificados; nada de citas inventadas; cifras estimadas se dicen como estimadas.
-- Sin personajes, logos ni disfraces con derechos (Marvel, marcas, mascotas de empresas).
-- Sin fotos de personas famosas dentro del video.
-- Música y efectos solo con licencia comercial.
-- Nunca publica sin tu aprobación.
-
-## Créditos
-
-Biblioteca de estilos: [lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar),
-[mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15),
-[ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase),
-[opus-video-prompts](https://github.com/joeseesun/opus-video-prompts),
-[awesome-opus5-5-videos](https://github.com/yihui-dev/awesome-opus5-5-videos),
-[awesome-claude-5-5-videos](https://github.com/athemeroy/awesome-claude-5-5-videos)
-— cada uno con su licencia (ver `herramientas/animacion/LEEME.md`). Fuentes: Poppins, Fredoka e Inter (SIL Open Font License).
+### Flujo de control de versiones (Claude Code + Antigravity)
+Ambos agentes siguen [AGENTS.md](AGENTS.md): cada cambio va como commit limpio en Git (sin carpetas `_to_delete/` ni respaldos `.bak`), pasando `pytest` antes de `git push`, y manteniendo `.env`, `credentials/`, `logs/`, `output/` y entornos fuera del repositorio.

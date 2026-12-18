@@ -162,7 +162,7 @@ class ClaudeSVGImages(ImageProvider):
         from ..media import render_svg
 
         data = ask_json(self.settings, system=SVG_SYSTEM, prompt=f"Escena a dibujar:\n{prompt}",
-                        schema=SVG_SCHEMA, effort="medium")
+                        schema=SVG_SCHEMA, effort="medium", role="director_arte")
         svg = data["svg"]
         if "<svg" not in svg or "<script" in svg.lower() or "<image" in svg.lower():
             raise RuntimeError("El SVG generado no es válido o trae elementos no permitidos.")
@@ -170,6 +170,24 @@ class ClaudeSVGImages(ImageProvider):
         svg_path.write_text(svg, encoding="utf-8")
         return render_svg(svg_path, out.with_suffix(".png"),
                           self.settings.video_width, self.settings.video_height)
+
+
+class GeminiImages(ImageProvider):
+    """Imágenes con Nano Banana (Google) por la API de Gemini: IMAGE_PROVIDER=gemini y GOOGLE_IMAGENES=auto.
+    Si no está activo o falla, cae en Pollinations para que el video nunca se quede sin imagen (18 dic 2026)."""
+
+    def __init__(self, settings: Settings):
+        self.settings = settings
+
+    def generate(self, prompt: str, out: Path) -> Path:
+        from .. import google_media as gm
+        try:
+            return gm.generar_imagen(prompt + " Vertical 9:16, no text, no letters, no logos, no real people.",
+                                     out.with_suffix(".png"))
+        except Exception:
+            s = self.settings
+            return PollinationsImages(s.pollinations_model, s.pollinations_token,
+                                      s.video_width, s.video_height).generate(prompt, out)
 
 
 def make_image_provider(settings: Settings) -> ImageProvider:
@@ -180,6 +198,8 @@ def make_image_provider(settings: Settings) -> ImageProvider:
                                   settings.video_width, settings.video_height)
     if settings.image_provider == "claude_svg":
         return ClaudeSVGImages(settings)
+    if settings.image_provider == "gemini":
+        return GeminiImages(settings)
     if settings.image_provider == "openai":
         return OpenAIImages(settings.openai_image_model)
     raise ValueError(f"IMAGE_PROVIDER desconocido: {settings.image_provider} "

@@ -46,8 +46,8 @@ class Settings:
     trend_geos: list[str] = field(default_factory=lambda: ["DO", "US", "MX"])
     youtube_api_key: str = ""
 
-    # Agente 2: guionista (Claude)
-    llm_backend: str = "claude_code"  # claude_code (suscripción) | api (ANTHROPIC_API_KEY)
+    # Agente 2: guionista (Claude Code / Antigravity agy / auto / api)
+    llm_backend: str = "auto"  # auto | claude_code | agy | api
     claude_code_model: str = "opus"
     claude_code_timeout: int = 600
     claude_model: str = "claude-opus-5-5"
@@ -124,7 +124,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         language=_env("CONTENT_LANGUAGE", "es"),
         trend_geos=_env_list("TREND_GEOS", "DO,US,MX"),
         youtube_api_key=_env("YOUTUBE_API_KEY"),
-        llm_backend=_env("LLM_BACKEND", "claude_code").lower(),
+        llm_backend=_env("LLM_BACKEND", "auto").lower(),
         claude_code_model=_env("CLAUDE_CODE_MODEL", "opus"),
         claude_code_timeout=int(_env("CLAUDE_CODE_TIMEOUT", "600")),
         claude_model=_env("CLAUDE_MODEL", "claude-opus-5-5"),

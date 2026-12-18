@@ -33,13 +33,18 @@ def _descargar(url: str, dest: Path) -> Path | None:
     from .agents.crew import _ensure
     _ensure(py, ["yt-dlp"])
     out = dest / "ref.%(ext)s"
-    r = subprocess.run([str(py), "-m", "yt_dlp", "-q", "--no-playlist", "--max-filesize", "150M",
+    # 16 dic 2026: YouTube exige un intérprete de JavaScript (deno) para yt-dlp; sin él faltan los formatos y falla.
+    import shutil as _sh
+    deno = next((d for d in (_sh.which("deno"), str(Path.home() / ".deno/bin/deno"), "/opt/homebrew/bin/deno", "/usr/local/bin/deno") if d and Path(d).exists()), None)
+    js = ["--js-runtimes", f"deno:{deno}", "--remote-components", "ejs:github"] if deno else []
+    r = subprocess.run([str(py), "-m", "yt_dlp", "-q", "--no-playlist", "--max-filesize", "150M", *js,
                         "-f", "bv*[height<=720]+ba/b[height<=720]/b", "--merge-output-format", "mp4",
                         "--match-filter", "duration < 240", "-o", str(out), url],
                        capture_output=True, text=True, timeout=300)
     f = next(iter(sorted(dest.glob("ref.*"))), None)
     if r.returncode != 0 or f is None:
-        log.warning("yt-dlp FALLÓ con %s (%s)", url, (r.stderr or "")[-160:])
+        err = [l for l in (r.stderr or "").splitlines() if l.startswith("ERROR")] or [(r.stderr or "sin salida").strip()[-200:]]
+        log.warning("yt-dlp FALLÓ con %s (%s)%s", url, err[-1][:240], "" if deno else " [sin deno: ejecuta scripts/_Instalar deno.command]")
         _FALLOS.append(f"{url}: {(r.stderr or 'sin salida').strip()[-200:]}")
         return None
     return f

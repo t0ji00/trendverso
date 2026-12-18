@@ -16,7 +16,7 @@ def load(p, af=None):
 voz = load(A / "voz_antes_gancho.wav"); tim = json.loads((A / "timing_antes_gancho.json").read_text(encoding="utf-8"))
 L = next(l for l in tim["lines"] if l["scene"] == SC and l["line"] == LN)
 nueva = load(A / "fix" / f"scene{SC:02d}_line{LN:02d}.mp3",
-             "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.1,areverse,silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-42dB:stop_silence=0.3")
+             "silenceremove=start_periods=1:start_threshold=-58dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-58dB:start_silence=0.1,areverse,silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-58dB:stop_silence=0.3")
 rms = lambda x: float(np.sqrt(np.mean(x[np.abs(x) > .01] ** 2)))
 nueva *= rms(voz[int(L["start"] * SR):int(L["end"] * SR)]) / rms(nueva)
 s, e = L["start"], L["end"]; delta = len(nueva) / SR - (e - s)

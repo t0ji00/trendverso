@@ -53,7 +53,7 @@ Mapa corto y actualizado del sistema: marca/ESTADO_ACTUAL.md.
 
 Uno solo (sin scout, debate ni juez). Revisa su trabajo antes de entregar: nicho con 3+ creadores con vistas reales y cada dato con fuente que abrió.
 
-- Rotación de formatos: de cada 3 videos, al menos 1 es humor/meme animado (situaciones dominicanas, POV,
+- Rotación de formatos: de cada 3 videos, al menos 1 es humor/meme animado (situaciones cotidianas que cualquier latino reconoce, POV,
   «cuando tu mamá…»), top, versus o «qué pasaría si…». Si los 2 últimos fueron explicativos, el siguiente
   está obligado a ser uno de esos (el investigador lo recibe en sus órdenes). Nunca quiz.
 
@@ -62,7 +62,8 @@ Uno solo (sin scout, debate ni juez). Revisa su trabajo antes de entregar: nicho
   - DESDE EL LUNES 21 DIC 2026 (Freddy, 16 dic): DOS nichos y 4 videos al día. Facebook: 2 de finanzas (reel 9:00 + meme 10:00; reel 11:00 + meme 12:00). YouTube: 1 resumen de película o serie (8:00). TikTok: ese mismo resumen EN INGLÉS (voz y textos en pantalla). Instagram: SIN producción propia; publica los 3 videos en español del día (resumen 8:00, finanzas 9:00 y 11:00) con su historia si existe. Ya no se hacen temas [INSTAGRAM] (Marvel/GTA) desde el 21; lo programado hasta el domingo 20 sigue.
   - (Hasta el 20 dic) INSTAGRAM, RELLENO (regla de Freddy, 9 dic 2026): Instagram publica los temas pautados (serie de Marvel y GTA 6) y DE VEZ EN CUANDO (más o menos 1 cada 3 días, o cuando un hueco de Instagram se quede sin video de la serie) un video ya hecho que no se haya subido a Instagram, SOLO de los que Freddy elija (él dice cuáles; no escoger por cuenta propia). Lista en logs/relleno_instagram.md; antes de subir uno, revisar en el perfil de Instagram que no esté ya publicado y anotarlo en publicados.json. Los temas sueltos pedidos por Freddy (Higgsfield, Google Ads, monetización) van intercalados en la cola, sin esperar a que terminen las series.
   - SERIES DE 10 (regla de Freddy, 9 dic 2026): cada plataforma produce tandas de 10 Shorts de su nicho que después se juntan en un video largo con scripts/recopilacion.py. Cada Short se entiende solo, no dice «parte X», y la invitación a seguir va solo en la última frase.
-  - [YOUTUBE] RESÚMENES DE PELÍCULAS EN ESPAÑOL (desde el 15 dic 2026, regla de Freddy; antes: reseñas y, hasta el 14 dic, herramientas de IA): la historia completa de UNA película contada de principio a fin, CON FINAL. SIN AVISOS DE SPOILERS: ni en el título, ni en la voz, ni en pantalla (Freddy, 15 dic 2026). Películas que la gente está buscando ahora (estrenos recientes en cine o streaming) o clásicos que vuelven a sonar por un estreno. DURACIÓN 110-170 s: PUEDE PASAR DE 2 MINUTOS (Freddy 15 dic); solo no pasar de 3 min, límite de YouTube Shorts. MANDA sobre la regla general de 65-70 s y es estilo POCA VOZ DINÁMICO (Freddy 15 dic): la voz NO habla todo el video; frases cortas con golpe que cuentan lo esencial de la trama y entre escenas huecos de ~2,5 s donde la animación, la música y los efectos cuentan el resto (ver «Poca voz (prueba)», excepción YouTube). Estructura (referencia @mrhistoriass): gancho que abre la pregunta («Si vas a ver X y no sabes cómo termina, aquí te lo cuento»), intro tráiler con el TÍTULO de la película en grande, dónde y quiénes (con etiqueta de nombre y papel de cada personaje), el conflicto, los giros, el final y qué significa; cierre que vuelve al inicio + pregunta para comentar. DATOS: la trama se verifica con fuentes (Wikipedia de la película, sinopsis oficial, reseñas con spoilers de medios conocidos); nada inventado; si algo no está claro en las fuentes, no se cuenta. IMAGEN: igual que en el resto del canal (regla «Referencias a franquicias»): cada personaje sale como figura NUESTRA con un arquetipo que cumple su papel, con su nombre en la voz y en texto grande o etiqueta; el título de la película en grande; escenarios, mapas y objetos de la trama con nuestro estilo. Público 18-45.
+  - [YOUTUBE] UNA PELÍCULA O SERIE QUE TE RECOMIENDO VER (desde el 18 dic 2026 04:18, regla de Freddy: UNA sola recomendación por video, nada de listas; del 15 al 17 dic fueron resúmenes con final): todo el video sobre un título que suena ahora. Gancho «Esta película/serie te recomiendo verla…» con un motivo; título en grande; dónde verla (solo si una fuente lo confirma para Latinoamérica); qué es; de qué trata SIN SPOILERS (solo el planteamiento); personajes principales; 2-3 razones para verla; cierre «¿La vas a ver?». 110-170 s, NARRACIÓN CONTINUA (280-360 palabras, 12-16 escenas). Datos verificados con fuentes. Imagen con nuestro estilo (figuras propias con arquetipo, título en grande, plataforma en etiqueta de texto; nada de caras de actores ni pósters).
+    El NOMBRE de la película o serie va en la primera frase del video («Esta serie te recomiendo verla: <NOMBRE>…») y en todos los títulos (YouTube, Facebook, Instagram). Regla de Freddy, 18 dic 2026.
   - [INSTAGRAM] MARVEL y GTA 6 (desde el 9 dic 2026): «¿Qué pasaría si…?», teorías, curiosidades, rankings, lo que viene y perfiles de personajes poderosos de Marvel (historia, poder, punto débil); alternar Marvel y GTA 6; nombres en voz y texto, nunca sus diseños ni logos; rumores dichos como rumores. Público 18-34. 45-55 s.
   - [FACEBOOK] FINANZAS PERSONALES con TONO PROFESIONAL (desde el 15 dic 2026): deudas, tarjetas, crédito, presupuesto, ahorro, fondo de emergencia, interés compuesto, inflación, estafas; SIN jerga ni costumbres regionales que no todos conocen (nada de san, junta, pana, colmado, guagua; vocabulario neutro, cifras en dólares salvo tema de un país); si un concepto puede no conocerse se explica en la primera frase; explicado de forma SENCILLA para cualquier persona (tema explicado o historia con personajes, lo que funcione mejor), con una lección aplicable; pregunta final para comentar. Más cercano y práctico que YouTube. Público 25-55. 60-90 s.
   Referencias a franquicias (regla de Freddy, 8 dic 2026): el video tiene que dejar CLARÍSIMO de quién se habla, pero sin copiar su diseño. Se hace con: el nombre del personaje o del juego en la voz y en texto grande en pantalla («THANOS», «GTA 6»), un personaje NUESTRO con un arquetipo genérico (el villano gigante, el héroe de capa, el criminal de ciudad soleada) y un diseño propio distinto, el CONCEPTO y sus consecuencias (la mitad de la gente desaparece, la policía te persigue con estrellas de búsqueda genéricas, un mapa de una ciudad inventada) y objetos genéricos. Nunca se combinan rasgos que juntos reconozcan al personaje original (colores, traje, cara, accesorio distintivo), ni logos ni portadas.
@@ -99,6 +100,7 @@ Método, en orden:
   géneros. Nunca nombres de canciones comerciales.
 - ESTRUCTURA PARA EL SONIDO: marca en la estructura los cambios de parte y el giro, que es donde irán los stops de música, el
   cambio de pista y el texto con golpe.
+- ARCO MODERNO (Freddy, 16 dic 2026): la estructura del plan sigue la curva de tensión del Guionista: arranque en 70 dentro de la historia (0-5 s), golpe a 90 antes del segundo 20, picos cada 20-30 s con respiros cortos y clímax cerca de la mitad. Para temas de ideas (finanzas, explicaciones), el plan elige UNA metáfora visual que dure todo el video.
 - Revisa el plan antes de entregarlo.
 
 ## Guionista
@@ -109,6 +111,12 @@ Hace, en orden: guion → verificación → revisión con la «Lista del revisor
 
 - HABLA COMO SI SE LO CONTARA A SU PÚBLICO (regla de Freddy, 7 dic 2026): cercano, con «tú», preguntas, ejemplos de la vida diaria y humor cuando encaja. Nada robótico ni telegráfico; frases completas y con sentido. Antes de entregar lo lee «en voz alta» y reescribe lo que suene a informe.
 - Sigue el plan del Productor (estructura, segundos, tono).
+- ARCO MODERNO, NO EL DE LA ESCUELA (Freddy, 16 dic 2026, tomado de un video viral de referencia): el arco de 5 actos (inicio tranquilo → acción creciente → clímax al final) no sirve en redes porque la gente se va antes de que la acción se ponga buena. El guion sigue una CURVA DE TENSIÓN de 0 a 100:
+  - Segundos 0-5: se arranca en 70, como si la historia ya hubiera empezado (en medio de la acción, del problema o del dato que choca). Nada de contexto ni presentación antes.
+  - Segundos 5-20: sube a 90 con un contraste, una frase que lleve la contraria o algo impactante (el primer golpe).
+  - Después, cada 20-30 s: «respiro» corto (se suelta la tensión con una explicación o un chiste) y se vuelve a subir a otro pico (giro, revelación, pregunta nueva). Pico, respiro, pico, respiro… hasta el final.
+  - El clímax fuerte va hacia la MITAD del video, no al final; el cierre es otro pico pequeño (remate + pregunta para comentar).
+  - Antes de escribir, planea el nivel (0-100) de cada escena; nunca pasan más de 3 escenas seguidas sin subir y ninguna baja de 60. (No es un campo nuevo del guion: es cómo se reparte.)
 - NADA DE AVISOS AL INICIO (regla de Freddy, 9 dic 2026): los primeros 10 segundos son solo gancho y tensión. El narrador NUNCA dice «Es una historia ficticia», «Escenas ficticias», «Creado con IA», «Según…» ni ninguna aclaración en las primeras frases: eso mata la retención. El aviso de ficción va en una etiqueta pequeña en pantalla («Historia ficticia») y en la descripción; las fuentes van en la descripción. La segunda frase sigue el gancho (presenta el conflicto o la pregunta), no lo frena.
 - EL GANCHO VA PRIMERO (regla de Freddy, 8 dic 2026): la PRIMERA frase del video es el gancho (la pregunta, el problema o la promesa, en menos de 2 s). Nunca se guarda la pregunta del título para el final; el final la responde.
 - LA VOZ NO DESCRIBE LA IMAGEN (regla de Freddy, 8 dic 2026): el campo «say» es SOLO lo que el narrador o el personaje dice en voz alta. Nunca acotaciones ni descripciones de lo que se ve («Yesi, con cara de inocente», «tu celular mira para otro lado», «la pareja se mira en silencio»): eso va en visual_prompt y la animación lo muestra. Si quieres el chiste, que lo diga un personaje o el narrador como comentario («Yesi, ¿y esa carita de yo no fui?»).
@@ -117,10 +125,11 @@ Hace, en orden: guion → verificación → revisión con la «Lista del revisor
 - Sigue el formato y la estructura del video viral escena a escena (un top cuenta hacia el nº1, un humor va
   situación reconocible → escalada → remate, un versus alterna lados). No lo convierte en historia si no lo es.
 - Gancho en los 2 primeros segundos imitando el del video viral. Cierre que invite a compartir.
-- Duración y tono según la etiqueta del tema: [YOUTUBE] resumen de película o serie, 110-170 s, poca voz dinámico (160-220 palabras, 10-14 escenas), con final y sin avisos de spoilers; [FACEBOOK] 60-90 s, finanzas con tono profesional, lección aplicable y pregunta final; [INSTAGRAM] (solo hasta el 20 dic) 45-55 s hipotético rápido. La regla de 65-70 s de abajo es solo para temas sin etiqueta.
+- Duración y tono según la etiqueta del tema: [YOUTUBE] UNA película o serie que te recomiendo ver (18 dic 2026): un solo título, sin spoilers, 110-170 s, NARRACIÓN CONTINUA (280-360 palabras, 12-16 escenas), gancho «Esta película/serie te recomiendo verla…»; [FACEBOOK] 60-90 s, finanzas con tono profesional, lección aplicable y pregunta final; [INSTAGRAM] (solo hasta el 20 dic) 45-55 s hipotético rápido. La regla de 65-70 s de abajo es solo para temas sin etiqueta.
 - Temas sin etiqueta: 65-70 s; si no cabe la frase de conclusión, se alarga lo necesario (hasta unos 85 s): nunca termina en blanco.
   Cada escena termina en frase completa. Campo «say» escrito para que la voz lo lea perfecto.
-- Narrador carismático y pícaro con sabor dominicano, chiste o reacción cada 10-15 s (mínimo 4); los datos exactos,
+- SIN JERGAS (Freddy, 18 dic 2026): español latino neutro que entienda cualquier latino; nada de palabras o costumbres regionales (motoconcho, nena, pana, chamba, guagua, colmado, quincena, san, vaina, tremendo lío…). El humor sale de la situación, no de modismos.
+- Narrador carismático y pícaro, con humor latino neutro, chiste o reacción cada 10-15 s (mínimo 4); los datos exactos,
   pero contados con gracia, nunca recitados. Sin bromas sobre
   tragedias ni personas reales.
 - Solo usa datos del contexto con fuente.
@@ -143,7 +152,7 @@ Primero la conclusión (responde la promesa del gancho), luego el remate y, si c
 10. Pregunta para comentar: «¿Tú lo sabías? Te leo.» / «¿Y desde tu ciudad, dónde saldrías?»
 11. Comenta palabra: «Comenta PARTE 2 si quieres la continuación.» (solo si de verdad se puede hacer la parte 2).
 12. Etiqueta a alguien: «Mándaselo al que siempre dice que…» / «Etiqueta a tu pana que no lo cree.»
-13. Remate dominicano: cierre con una expresión criolla corta y limpia que resuma la reacción («¡Ay, mi madre!», «Tremendo lío»).
+13. Remate: cierre con una reacción corta y limpia en español neutro, sin modismos regionales.
 14. Bucle: la última frase empalma con la primera para que el video se vea otra vez.
 
 ### Verificación
@@ -192,12 +201,13 @@ Esta lista la usan el guionista (al escribir) y la revisión del guion (antes de
 6. Promesa clara al inicio, escenas conectadas, un giro, y el cierre responde la promesa.
 7. Cierre: primero la respuesta o remate narrativo; después se permite UNA frase corta para compartir o comentar
    («Mándaselo a…», «¿Y desde tu ciudad?»). No es motivo de rechazo.
-8. Duración según la etiqueta del tema ([YOUTUBE] resumen 110-170 s y 160-220 palabras; [FACEBOOK] 60-90 s; sin etiqueta 65-70 s, unas 150-160 palabras). Un resumen de YouTube de más de 2 min NO es motivo de rechazo (nunca más de 3 min). EXCEPCIÓN: el video nunca termina en blanco. Si al cerrar los 70 s
+8. Duración según la etiqueta del tema ([YOUTUBE] una recomendación 110-170 s y 280-360 palabras, un solo título sin spoilers; [FACEBOOK] 60-90 s; sin etiqueta 65-70 s, unas 150-160 palabras). Un resumen de YouTube de más de 2 min NO es motivo de rechazo (nunca más de 3 min). EXCEPCIÓN: el video nunca termina en blanco. Si al cerrar los 70 s
    falta la frase de conclusión (la respuesta o remate final), se alarga lo necesario (hasta unos 85 s) para decirla
    completa. Pasarse de 70 s por la conclusión no es motivo de rechazo; terminar sin conclusión sí.
-9. Humor: al menos 4 remates (chiste, reacción o comparación dominicana exagerada), uno pegado al gancho y otro en el
+9. Humor: al menos 4 remates (chiste, reacción o comparación exagerada, sin jergas regionales; si aparece una palabra regional, se cambia por una neutra), uno pegado al gancho y otro en el
    cierre. Si suena a leer datos en seco, se reescribe con chispa. (Crítica de un espectador: «haces tus videos sin humor
    y todo lo dices por solo decirlo».)
+10. Curva de tensión (arco moderno): la escena 1 arranca en 70 o más y ya está dentro de la historia; antes del segundo 20 hay un contraste o frase impactante que lleva a 90; hay un pico nuevo cada 20-30 s; el clímax está cerca de la mitad. Si el guion arranca con contexto o guarda todo lo bueno para el final, se reescribe.
 
 ## Editor
 
@@ -225,6 +235,9 @@ Dueño del video completo. Hace, en orden: voz → tiempos → arte → imágene
 ### Storyboard
 
 - Storyboard con los tiempos reales de la voz, copiando el ritmo de cortes y las transiciones del video viral.
+- UNA METÁFORA VISUAL QUE ACOMPAÑA TODO EL VIDEO (Freddy, 16 dic 2026): cuando el tema es una idea (finanzas, consejos, explicaciones), se elige un mundo visual y se mantiene de principio a fin (p. ej. una montaña que se escala, un camino, una balanza, una alcancía que se llena), y la cámara se mueve sin parar por ese mundo. Lo que dice la voz se ve LITERAL en ese mundo (si dice «cinco actos», aparecen cinco banderas numeradas; si dice «empieza en 70», un medidor marca 70).
+- Cuando hay un número que cambia (porcentaje, dinero, nivel), un indicador en pantalla lo muestra y se anima al ritmo de la voz.
+- Subtítulos tipo karaoke: palabra por palabra, la palabra que suena en blanco y negrita, las anteriores tenues; la palabra clave de cada frase con un recuadro o color de resalte.
 - Los carteles dicen lo mismo que la voz.
 - Efectos: de 4 a 8, cada uno con algo que aparece o se mueve en pantalla en ese cuadro (ver Sonido).
 - Música («music»): un «soft» al inicio; en videos por partes un «stop» 0,4-0,6 s antes de la palabra que abre cada parte
@@ -369,6 +382,7 @@ Voz
 - HORARIO DESDE EL LUNES 21 DIC 2026 (Freddy, 16 dic; manda sobre las reglas de horario de abajo): YouTube 8:00 (resumen en español); TikTok: el mismo resumen EN INGLÉS (hora por definir con Freddy); Facebook reel 9:00 + meme 10:00 y reel 11:00 + meme 12:00 (2 videos de finanzas); Instagram 8:00 (el resumen), 9:00 y 11:00 (los de finanzas), con historia si existe. Instagram ya no tiene videos propios: reutiliza los 3 en español del día.
 - REVISIÓN DE FREDDY (15 dic 2026): cada video terminado se le muestra a Freddy (video + texto) ANTES de programarlo; se programa solo con su OK. Los memes de Facebook también se le muestran.
 - POST DE FACEBOOK = MEME (15 dic 2026): post_facebook.jpg sale de scripts/post_meme.py; la tarjeta (post_tarjeta.jpg) queda para las historias.
+- ESTILO TUIT (Freddy, 17 dic 2026, ejemplos de @tvtoonsmx): el meme se ve como un tuit de Trendverso (foto de perfil, @trendversotv, texto negro normal, imagen con esquinas redondeadas y grano). Frase de vida adulta como confesión («A esta edad ya…») o ANTES // DESPUÉS en dos columnas con el mismo personaje en dos momentos.
 
 - INSTAGRAM SIN POSTS (Freddy, 10 dic 2026): en Instagram solo se programan el reel y su historia. No se programan fichas ni posts de foto (en Facebook sí: reel + post + historia).
 
@@ -419,10 +433,18 @@ de sonido sean los protagonistas»). Esta sección MANDA sobre cualquier regla d
   termina en «stop» 0,4 s antes de que vuelva la voz y entra la pista del video con un «drop». Recién entonces empieza el
   contenido.
 - ENTRE ESCENAS hay unos 3 s SIN VOZ (SCENE_PAUSE=3): son los momentos del sonido y la animación. El video dura unos 45-50 s.
-- EXCEPCIÓN YOUTUBE (resúmenes de películas, Freddy 15 dic 2026): poca voz pero DINÁMICO y más largo. GUION de 160-220 palabras (unos 70-95 s de voz) en 10-14 escenas de 1-3 frases cortas, con ritmo de tráiler: cada escena avanza la trama (quién, conflicto, giros, final). Huecos de ~2,5 s entre escenas (SCENE_PAUSE=2.5) para la acción visual, la música y los efectos. Total 110-170 s (nunca más de 3 min). Nunca una escena larga hablada; si la trama no cabe, se resume más, no se habla más seguido.
+- (YA NO APLICA desde el 17 dic 2026: los resúmenes de YouTube van con NARRACIÓN CONTINUA, ver Investigador) EXCEPCIÓN YOUTUBE (resúmenes de películas, Freddy 15 dic 2026): poca voz pero DINÁMICO y más largo. GUION de 160-220 palabras (unos 70-95 s de voz) en 10-14 escenas de 1-3 frases cortas, con ritmo de tráiler: cada escena avanza la trama (quién, conflicto, giros, final). Huecos de ~2,5 s entre escenas (SCENE_PAUSE=2.5) para la acción visual, la música y los efectos. Total 110-170 s (nunca más de 3 min). Nunca una escena larga hablada; si la trama no cabe, se resume más, no se habla más seguido.
 - PRODUCTOR: plan pensado como videoclip: qué pasa en cada momento instrumental (transformación, momento firma, montaje),
   con la emoción de la música por partes.
 - DIRECTOR/SONIDO: en cada hueco sin voz, la música sube («swell») y cae al menos un efecto con su evento visible; antes de la
   escena del giro, «stop» y «drop». Más efectos que lo normal (8-12), siempre sincronizados con algo en pantalla.
 - ANIMADOR: los huecos sin voz son el centro del video: transformaciones, cámara de cine, títulos de 1-3 palabras con golpe
   al ritmo, nunca una imagen quieta. Cada frase de la voz tiene su imagen, pero lo más espectacular va en los huecos.
+
+
+## Reglas de Meta Insights (18 dic 2026)
+
+- **Duración ideal en Reels (Facebook e Instagram):** superar los **60 segundos** (`TARGET_SECONDS=65-80`, +32 % de vistas según métricas reales del canal).
+- **Descripciones cortas y de alta calidad (< 400 caracteres):** evitar muros de texto o exceso de hashtags; ir directo al gancho, aportar una frase de valor y cerrar con pregunta/CTA corto para impulsar el *Like rate* y el indicador *Content quality*.
+- **Subtítulos cerrados (`subtitles.srt`):** generar siempre `subtitles.srt` y adjuntarlo automáticamente al programar/publicar Reels.
+- **Miniatura obligatoria:** cada publicación usa la miniatura generada para esa red (`miniaturas/miniatura_<red>.png` o `miniatura.png`).

@@ -1,0 +1,158 @@
+{
+  "auto_failover": true,
+  "default_primary": "claude_code",
+  "default_fallback": "agy",
+  "legacy_output_dir": "../Redes Sociales/output",
+  "roles": {
+    "investigador": {
+      "label": "Investigador",
+      "team": "1 · Investigación",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Busca nichos virales, tendencias de la semana y datos verificados."
+    },
+    "productor": {
+      "label": "Productor",
+      "team": "2 · Producción",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Arma el plan de producción, estructura, estilo de animación y miniatura."
+    },
+    "guionista": {
+      "label": "Guionista",
+      "team": "3 · Guion",
+      "provider": "claude_code",
+      "model": "sonnet",
+      "effort": "medium",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-4-neon-high",
+      "description": "Escribe el guion cercano al público con gancho, giro y cierre."
+    },
+    "verificador": {
+      "label": "Verificador de datos",
+      "team": "3 · Guion",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Comprueba cada cifra, fecha y hecho del guion con fuentes."
+    },
+    "pronunciacion": {
+      "label": "Pronunciación",
+      "team": "3 · Guion",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Adapta nombres en inglés [[en:...]], números y siglas para la voz."
+    },
+    "descripciones": {
+      "label": "Descripciones y Meme",
+      "team": "3 · Guion",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "low",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Redacta copys para YouTube, TikTok, Instagram, Facebook y el meme."
+    },
+    "revisor_guion": {
+      "label": "Corrector de guion",
+      "team": "4 · Revisión",
+      "provider": "claude_code",
+      "model": "opus",
+      "effort": "high",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-4-neon-high",
+      "description": "Audita y corrige el guion antes de grabar la voz."
+    },
+    "director_arte": {
+      "label": "Director de arte",
+      "team": "5 · Edición",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Elige paleta, look, acento, marca de agua y apariciones de mascota."
+    },
+    "director_escenas": {
+      "label": "Director de escenas",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "sonnet",
+      "effort": "medium",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-4-neon-high",
+      "description": "Diseña storyboard con tiempos exactos, efectos de sonido y música."
+    },
+    "toma3d": {
+      "label": "Tomas 3D (Blender)",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "opus",
+      "effort": "high",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-4-neon-high",
+      "description": "Escribe scripts de Blender 3D y renderiza escenas clave."
+    },
+    "animador": {
+      "label": "Animador Remotion / HF",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "opus",
+      "effort": "high",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-4-neon-high",
+      "description": "Programa la animación completa en React/Remotion y verifica cuadros."
+    },
+    "corrector_animacion": {
+      "label": "Corrector de animación",
+      "team": "5 · Edición",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Revisa cuadros previos al render final para detectar fallos visuales."
+    },
+    "miniatura": {
+      "label": "Miniaturas 3D",
+      "team": "6 · Miniatura",
+      "provider": "claude_code",
+      "model": "sonnet",
+      "effort": "high",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-4-neon-high",
+      "description": "Diseña y renderiza en Blender las miniaturas por red."
+    },
+    "revisor_visual": {
+      "label": "Revisor visual / Calidad",
+      "team": "6 · Miniatura",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Evalúa hoja de contacto, calidad final y genera lecciones."
+    },
+    "veo_director": {
+      "label": "Director de tomas IA (Veo)",
+      "team": "5 · Edición",
+      "provider": "agy",
+      "model": "gemini-4-carbon-high",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Escribe en inglés los prompts de video de cada toma (y propone una toma extra con imagen) para Google Veo/Omni."
+    }
+  }
+}

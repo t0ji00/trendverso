@@ -178,7 +178,7 @@ def _revision_visual(ctx: RunContext, settings: Settings, anim: str, ref: Path, 
             from .llm import ask_json
             guia = next((ref / g for g in os.listdir(ref) if g.endswith(".md")), None)
             archivos = [str(hoja.resolve())] + [str((ref / m).resolve()) for m in muestras] + ([str(guia.resolve())] if guia else [])
-            r = ask_json(settings, model=settings.model_review, effort="high", tools="Read",
+            r = ask_json(settings, model=settings.model_review, effort="high", tools="Read", role="revisor_visual",
                          system="Revisas si un video animado tiene el estilo visual pedido. Mira las imágenes con Read.",
                          prompt=(f"Estilo pedido: «{anim}». Archivos: {archivos}. El primero es la hoja de contacto del video "
                                  "(un cuadro cada 4 s). Los demás son muestras y la guía del estilo. ¿El video se ve en ese "
@@ -307,28 +307,27 @@ Al final responde en 2-3 líneas qué hiciste."""
 
 
 def _agente(settings: Settings, encargo: str) -> str:
-    exe = shutil.which("claude")
-    if not exe:
-        raise RuntimeError("No encuentro el comando `claude`.")
+    from .providers_router import run_agent_cli
+
     permitidas = ("Read,Write,Edit,Glob,Grep,Skill,Bash(npx tsc:*),Bash(npx remotion still:*),Bash(ls:*),Bash(mkdir:*)")
-    encargo = ("SKILLS OFICIALES DE REMOTION (instaladas en .claude/skills, 7 dic 2026): antes de escribir código lee "
+    encargo = ("SKILLS OFICIALES DE REMOTION (instaladas en .claude/skills y .agents/skills): antes de escribir código lee "
                ".claude/skills/remotion-best-practices/SKILL.md y las reglas que apliquen a este video (animaciones, "
                "timing, secuencias, transiciones, textos, subtítulos, audio, 3D). Síguelas: evitan patrones web que se "
                "rompen al renderizar.\n"
                "MOVIMIENTO hf:motion (siempre, en cualquier estilo): lee también .claude/guias/hf-motion.md (principios de "
                "movimiento de HyperFrames) y aplícalos a cada entrada, salida, transición y texto, traducidos a Remotion "
                "(interpolate/spring con easing, nada de CSS transitions ni setTimeout).\n\n") + encargo
-    cmd = [exe, "-p", encargo, "--output-format", "json", "--model", settings.claude_code_model, "--effort", "high",
-           "--tools", "Read,Write,Edit,Glob,Grep,Bash,Skill", "--allowedTools", permitidas,
-           "--strict-mcp-config", "--no-session-persistence"]
-    r = subprocess.run(cmd, cwd=KIT, capture_output=True, text=True, timeout=int(os.getenv("LIBRE_TIMEOUT", "3600")))
-    salida = r.stdout or r.stderr or ""
-    if re.search(r"hit your .{0,20}limit|usage limit|rate limit", salida, re.I):
-        raise RuntimeError("El modelo llegó a su límite de uso; el video no se anima a medias. " + salida[-200:])
-    try:
-        return str(json.loads(r.stdout).get("result", ""))[:900]
-    except Exception:
-        return salida[-600:]
+    _, text_out, _ = run_agent_cli(
+        "animador",
+        settings,
+        prompt=encargo,
+        cwd=KIT,
+        tools_claude="Read,Write,Edit,Glob,Grep,Bash,Skill",
+        allowed_tools_claude=permitidas,
+        timeout=int(os.getenv("LIBRE_TIMEOUT", "3600")),
+        model_override=settings.claude_code_model,
+    )
+    return text_out[:900]
 
 
 PREVIA_SCHEMA = {"type": "object", "required": ["nota", "problemas"],
@@ -362,7 +361,7 @@ def _revision_previa(ctx: RunContext, settings: Settings, slug: str, plan: dict,
             return
         try:
             from .llm import ask_json
-            res = ask_json(settings, model=os.getenv("MODEL_REVISOR_ANIM", "opus"), effort=os.getenv("EFFORT_REVISOR_ANIM", "high"), tools="Read",
+            res = ask_json(settings, model=os.getenv("MODEL_REVISOR_ANIM", "opus"), effort=os.getenv("EFFORT_REVISOR_ANIM", "high"), tools="Read", role="corrector_animacion",
                            system=(__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Animador") + "\n" + "Eres el Corrector de animación de Trendverso. Revisas cuadros sueltos del video ANTES de "
                                    "renderizarlo entero. Ábrelos con Read. Busca solo problemas reales y concretos: personajes "
                                    "que cambian de aspecto entre cuadros o no coinciden con el guion, personajes que no salen en "
@@ -487,6 +486,11 @@ def render(ctx: RunContext, settings: Settings) -> Path:
             resumen = getattr(getattr(ctx.pick, "trend", None), "summary", "") or ""
             nicho = "; ".join(l for l in resumen.splitlines() if l.startswith(("Nicho viral", "Técnicas", "Miniatura del nicho")))[:600]
             hechas = toma3d.tomas(ctx, settings, slug, pub, plan, nicho=nicho, n_max=int(os.getenv("TOMAS_3D_MAX", "6")))
+            try:   # 18 dic 2026 (Freddy): tomas de video con Google (Veo/Omni), modo mixto; nunca frena el video
+                from . import veo
+                hechas = veo.integrar(ctx, settings, slug, pub, hechas)
+            except Exception as e:
+                log.warning("Veo falló (%s); sigo con las tomas de Blender.", str(e)[:200])
             extra += toma3d.instrucciones(hechas)
         except Exception as e:
             log.warning("Tomas 3D fallaron (%s); sigo sin 3D.", str(e)[:200])

@@ -53,3 +53,13 @@ animador-remotion/.claude/
 marca/muestras/
 *.mp3
 *.m4a
+
+# ── Trendverso Studio / Control de versiones (18 dic 2026) ──
+.venv-voz/
+studio/web/dist/
+.pytest_cache/
+*.bak
+.agents/mcp_config.json
+scripts/com.trendverso.studio-scheduler.plist
+.venv-voz
+*.tsbuildinfo

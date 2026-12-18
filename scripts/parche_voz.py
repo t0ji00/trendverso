@@ -9,7 +9,7 @@ import numpy as np, soundfile as sf
 D = Path(sys.argv[1]); A = D / "audio"; SR = 48000
 def run(c): subprocess.run(c, check=True)
 def load(p, colas=False):
-    af = ["-af", "silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-42dB:stop_silence=0.3"] if colas else []
+    af = ["-af", "silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-58dB:stop_silence=0.3"] if colas else []
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), *af, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).copy()
 def recorta(x, thr=0.01):

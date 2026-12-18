@@ -306,7 +306,7 @@ def plan_de(ctx: RunContext, settings: Settings) -> dict:
             {"reparto": [{"id": k, **v} for k, v in e.get("reparto", {}).items()], "tomas": e.get("tomas", [])[:3],
              "claves": e.get("claves", [])}, ensure_ascii=False)
     plan = ask_json(st, system=sysmsg + ej, prompt=json.dumps(datos, ensure_ascii=False), schema=SCHEMA_MIN,
-                    effort="low", max_tokens=32000, model=settings.model_director)
+                    effort="low", max_tokens=32000, model=settings.model_director, role="director_escenas")
     OK = {"piel": ["clara", "media", "morena", "oscura", "muy_oscura"], "pelo": PEINADOS,
           "colorPelo": ["negro", "castano", "rubio", "pelirrojo", "canoso", "morado"], "barba": ["no", "barba", "bigote", "candado"],
           "lentes": ["no", "normales", "sol"], "ropa": ROPAS}
@@ -503,7 +503,7 @@ def miniaturas(ctx: RunContext, settings: Settings, plan: dict, npx: str) -> Non
     resumen = getattr(resumen, "summary", "") or ""
     forma = "; ".join(l for l in resumen.splitlines() if l.startswith(("Miniatura del nicho", "Nicho viral")))[:700]
     try:
-        m = ask_json(settings, model=settings.model_scout, effort="low",
+        m = ask_json(settings, model=settings.model_scout, effort="low", role="miniatura",
                      system=(__import__("trendverso.agents.crew", fromlist=["ordenes"]).ordenes("Miniatura") + "Diseñas miniaturas de YouTube/Shorts para Trendverso. Texto corto que da curiosidad sin "
                              "mentir ni repetir el título entero: una cifra o palabra fuerte, 2-6 palabras en MAYÚSCULAS. "
                              "Tiene que ser VERDAD literal según el guion (nada que se pueda malinterpretar: si alguien solo audicionó, "

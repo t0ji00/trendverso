@@ -1,0 +1,249 @@
+import React, { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { api } from "../api";
+import type { QueueData } from "../types";
+
+interface Props {
+  onNotify: (msg: string) => void;
+}
+
+export const QueueView: React.FC<Props> = ({ onNotify }) => {
+  const [queue, setQueue] = useState<QueueData | null>(null);
+  const [tab, setTab] = useState<"temas" | "rehacer" | "rerender">("temas");
+  const [platform, setPlatform] = useState("facebook");
+  const [title, setTitle] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [animation, setAnimation] = useState("");
+  const [cierre, setCierre] = useState("");
+  const [voiceMode, setVoiceMode] = useState("default");
+
+  const load = async () => {
+    try {
+      setQueue(await api.queue());
+    } catch (e: any) {
+      onNotify(`Error cargando cola: ${e.message}`);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    try {
+      const res = await api.addTopic({ platform, title, prompt, animation, cierre, voice_mode: voiceMode });
+      setQueue(res.queue);
+      setTitle("");
+      setPrompt("");
+      setCierre("");
+      onNotify(`Tema encolado: ${res.name}`);
+    } catch (err: any) {
+      onNotify(`Error: ${err.message}`);
+    }
+  };
+
+  const move = async (idx: number, dir: -1 | 1) => {
+    if (!queue) return;
+    const list = [...queue.temas];
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    [list[idx], list[target]] = [list[target], list[idx]];
+    const res = await api.reorderTopics(list.map((x) => x.name));
+    setQueue(res.queue);
+  };
+
+  const remove = async (name: string, folder: "temas" | "rehacer" | "rerender") => {
+    const res = await api.deleteTopic(name, folder);
+    setQueue(res.queue);
+    onNotify(`Eliminado ${name}`);
+  };
+
+  const togglePause = async () => {
+    if (!queue) return;
+    await api.pausePipeline(!queue.paused);
+    await load();
+    onNotify(queue.paused ? "Cola reanudada" : "Cola en pausa");
+  };
+
+  const currentList = queue ? queue[tab] : [];
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <form onSubmit={handleAdd} className="glass-card rounded-2xl p-5 space-y-4 h-fit">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold">Nuevo tema en cola</h3>
+          <button
+            type="button"
+            onClick={togglePause}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border ${
+              queue?.paused
+                ? "bg-amber-500/20 border-amber-400/40 text-amber-200"
+                : "bg-white/5 border-white/10 text-zinc-300"
+            }`}
+          >
+            {queue?.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            {queue?.paused ? "Reanudar cola" : "Pausar cola"}
+          </button>
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Plataforma / Nicho</label>
+          <select
+            value={platform}
+            onChange={(e) => setPlatform(e.target.value)}
+            className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
+          >
+            <option value="facebook">Facebook (Finanzas · 60-90s)</option>
+            <option value="youtube">YouTube (Resumen Película/Serie · 110-170s)</option>
+            <option value="instagram">Instagram (Acción / Marvel / GTA · 50s)</option>
+            <option value="tiktok">TikTok (Resumen / Tendencia)</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Título o idea principal *</label>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Ej: Por qué el 15 cobras y el 20 ya estás en cero"
+            className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Indicaciones extra para el Investigador</label>
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            rows={3}
+            placeholder="Ángulo, datos que quieres destacar o referencia viral..."
+            className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Animación</label>
+            <select
+              value={animation}
+              onChange={(e) => setAnimation(e.target.value)}
+              className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
+            >
+              <option value="">Auto (Productor elige)</option>
+              <option value="hf:film">hf:film (HyperFrames Cine)</option>
+              <option value="hf:story">hf:story (HyperFrames Historia)</option>
+              <option value="hf:motion">hf:motion (HyperFrames Motion)</option>
+              <option value="hf:look">hf:look (HyperFrames Look)</option>
+              <option value="hf:overlays">hf:overlays</option>
+              <option value="hf:film+3d">hf:film + 3D Blender</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Ritmo de voz</label>
+            <select
+              value={voiceMode}
+              onChange={(e) => setVoiceMode(e.target.value)}
+              className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
+            >
+              <option value="default">Según red</option>
+              <option value="normal">Narración continua</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Pregunta de cierre (opcional)</label>
+          <input
+            value={cierre}
+            onChange={(e) => setCierre(e.target.value)}
+            placeholder="¿A ti también te pasa antes del 20?"
+            className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-emerald-500 font-semibold text-sm flex items-center justify-center gap-2 hover:brightness-110"
+        >
+          <Plus className="w-4 h-4" /> Agregar a la cola
+        </button>
+      </form>
+
+      <div className="lg:col-span-2 glass-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex gap-2">
+            {(["temas", "rehacer", "rerender"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize ${
+                  tab === t ? "bg-violet-500/25 text-violet-200 border border-violet-400/40" : "bg-white/5 text-zinc-400"
+                }`}
+              >
+                {t} ({queue ? queue[t].length : 0})
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => api.startPipeline("queue").then(() => onNotify("Ejecución de cola iniciada"))}
+            className="px-3.5 py-1.5 rounded-xl bg-orange-500/20 border border-orange-400/40 text-orange-200 text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Play className="w-3.5 h-3.5" /> Procesar Cola Ahora
+          </button>
+        </div>
+
+        <div className="space-y-2.5">
+          {currentList.map((item, idx) => (
+            <div
+              key={item.name}
+              className="bg-black/40 border border-white/10 rounded-xl p-3.5 flex items-start justify-between gap-4"
+            >
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/10 text-zinc-200 uppercase">
+                    {item.platform}
+                  </span>
+                  <span className="text-xs font-mono text-zinc-400 truncate">{item.name}</span>
+                </div>
+                <p className="text-sm text-zinc-200 break-words">{item.summary}</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {tab === "temas" && (
+                  <>
+                    <button
+                      onClick={() => move(idx, -1)}
+                      className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white"
+                      title="Subir prioridad"
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => move(idx, 1)}
+                      className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white"
+                      title="Bajar prioridad"
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+                <button
+                  onClick={() => remove(item.name, tab)}
+                  className="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+                  title="Eliminar"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+          {currentList.length === 0 && (
+            <div className="text-center py-12 text-sm text-zinc-500">No hay elementos en {tab}.</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -37,17 +37,20 @@ def _pending_run():
 
 
 def _start_panel() -> None:
-    """Abre el panel (http://localhost:8765) si no está corriendo."""
+    """Abre Trendverso Studio (http://localhost:8766) si no está corriendo."""
+    import os
     import socket
     import subprocess
     from pathlib import Path
+    port = int(os.getenv("STUDIO_PORT", "8766"))
     with socket.socket() as so:
         so.settimeout(0.5)
-        if so.connect_ex(("127.0.0.1", 8765)) == 0:
+        if so.connect_ex(("127.0.0.1", port)) == 0:
             return
     root = Path(__file__).resolve().parent.parent
-    with open(root / "logs" / "panel.txt", "ab") as fh:
-        subprocess.Popen([str(root / ".venv" / "bin" / "python"), str(root / "scripts" / "panel.py")], cwd=root,
+    (root / "logs").mkdir(parents=True, exist_ok=True)
+    with open(root / "logs" / "studio.log", "ab") as fh:
+        subprocess.Popen([str(root / ".venv" / "bin" / "python"), str(root / "studio" / "server.py")], cwd=root,
                          stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
 
 

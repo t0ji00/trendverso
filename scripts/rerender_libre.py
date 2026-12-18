@@ -7,6 +7,8 @@ from trendverso import libre
 from trendverso.models import RunContext
 from trendverso.media import normalize_loudness
 D = Path(sys.argv[1]).resolve(); ctx = RunContext(run_dir=D)
+from trendverso.models import Story  # 18 dic 2026: sin esto ctx.story era None y _plan fallaba
+ctx.story = Story.from_dict(json.loads((D / "story.json").read_text(encoding="utf-8")))
 slug = D.name[:40]; pub = libre.KIT / "public" / "runs" / slug; pub.mkdir(parents=True, exist_ok=True)
 libre._plan(ctx, slug, pub)
 dst = libre.ACTUAL.parent; respaldo = {f.name: f.read_text(encoding="utf-8") for f in dst.glob("*.ts*")}

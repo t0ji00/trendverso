@@ -153,6 +153,7 @@ class TrendHunter(Agent):
             schema=PICK_SCHEMA,
             effort="low",
             max_tokens=4000,
+            role="investigador",
         )
         index = min(max(result["index"], 0), len(trends) - 1)
         return TrendPick(trend=trends[index], angle=result["angle"],

@@ -77,13 +77,10 @@ def tomas(ctx, settings, slug: str, pub: Path, plan: dict, nicho: str = "", n_ma
     d.mkdir(parents=True, exist_ok=True)
     pub = Path(pub).resolve()
     shutil.copy(EJEMPLO, d / "ejemplo_atenas_747.py")
-    exe = shutil.which("claude")
-    if not exe:
+    from .providers_router import find_agy, find_claude, run_agent_cli
+    if not (find_claude() or find_agy()):
         return []
     permitidas = f"Read,Write,Edit,Glob,Grep,Bash({BLENDER}:*),Bash(ls:*),Bash(mkdir:*)"
-    cmd = [exe, "-p", _encargo(plan, n_max, nicho), "--output-format", "json", "--model", os.getenv("TOMA3D_MODEL", "opus"),
-           "--effort", "high", "--tools", "Read,Write,Edit,Glob,Grep,Bash", "--allowedTools", permitidas,
-           "--strict-mcp-config", "--no-session-persistence"]
     ya = d / "tomas.json"
     reusar = ya.exists() and all((d / str(t.get("archivo", ""))).exists() for t in json.loads(ya.read_text(encoding="utf-8")) or [{}])
     if reusar:
@@ -93,15 +90,23 @@ def tomas(ctx, settings, slug: str, pub: Path, plan: dict, nicho: str = "", n_ma
     try:
         if reusar:
             raise StopIteration
-        r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, timeout=int(os.getenv("TOMA3D_TIMEOUT", "5400")))
-        try:
-            log.info("Tomas 3D: %s", str(json.loads(r.stdout).get("result", ""))[:300].replace("\n", " "))
-        except Exception:
-            pass
+        _, text_out, used_prov = run_agent_cli(
+            "toma3d",
+            settings,
+            prompt=_encargo(plan, n_max, nicho),
+            cwd=d,
+            tools_claude="Read,Write,Edit,Glob,Grep,Bash",
+            allowed_tools_claude=permitidas,
+            timeout=int(os.getenv("TOMA3D_TIMEOUT", "5400")),
+            model_override=os.getenv("TOMA3D_MODEL", "opus"),
+        )
+        log.info("Tomas 3D (%s): %s", used_prov, text_out[:300].replace("\n", " "))
     except subprocess.TimeoutExpired:
         log.warning("Tomas 3D: el agente tardó demasiado; uso lo que haya dejado.")
     except StopIteration:
         pass
+    except Exception as e:
+        log.warning("Tomas 3D: el agente falló (%s); uso lo que haya dejado.", str(e)[:150])
     try:
         lista = json.loads((d / "tomas.json").read_text(encoding="utf-8"))
     except Exception:

@@ -241,14 +241,14 @@ def _lecciones_guion() -> str:
         txt = ""
     personalidad = ("\nPERSONALIDAD: no hay presentador ni elenco fijo. Los personajes nacen de la historia de este video "
                     "y cada uno tiene su propia personalidad (que se note en cómo habla). Que sean espontáneos: reaccionan, "
-                    "se ríen, opinan. El narrador es carismático y pícaro, con sabor latino/dominicano. HUMOR OBLIGATORIO (los videos sin humor no tienen vistas): al menos 4 remates (uno en el gancho o justo después, y uno en el cierre); cada dato llega con una reacción, comparación dominicana exagerada o comentario pícaro, nunca recitado en seco. Mete 4 o más chistes cortos "
+                    "se ríen, opinan. El narrador es carismático y pícaro, con humor latino neutro (SIN JERGAS regionales: nada de motoconcho, nena, pana, chamba, vaina, guagua, colmado…; Freddy 18 dic 2026). HUMOR OBLIGATORIO (los videos sin humor no tienen vistas): al menos 4 remates (uno en el gancho o justo después, y uno en el cierre); cada dato llega con una reacción, comparación exagerada en español neutro o comentario pícaro, nunca recitado en seco. Mete 4 o más chistes cortos "
                     "o comentarios jocosos/pícaros (cada 10-15 s), naturales y sin vulgaridades; si un remate se pasa de la raya, "
                     "córtalo a la mitad con «…» como si se censurara. Nunca bromas sobre tragedias reales ni sobre personas reales. "
                     "En las partes serias (datos, fechas, hechos) se pone serio: el humor nunca cambia un dato.")
     import os as _os
     if "camino a doomsday" in _os.getenv("TEMA_FIJO", "").lower():   # la serie se termina con su elenco
         personalidad = ("\nPERSONALIDAD (serie «Camino a Doomsday»): narra la voz de Trendverso (sin presentador en pantalla; los "
-                        "personajes son random y no se llaman Freddy, Vale, Profe ni Turbo): carismático, pícaro, coqueto y con sabor dominicano. HUMOR OBLIGATORIO (los videos sin humor no tienen vistas): al menos 4 remates (uno en el gancho o justo después, y uno en el cierre); cada dato llega con una reacción, comparación dominicana exagerada o comentario pícaro, nunca recitado en seco. Mete 4 o más chistes cortos o comentarios "
+                        "personajes son random y no se llaman Freddy, Vale, Profe ni Turbo): carismático, pícaro, coqueto y con humor latino neutro (SIN JERGAS regionales; Freddy 18 dic 2026). HUMOR OBLIGATORIO (los videos sin humor no tienen vistas): al menos 4 remates (uno en el gancho o justo después, y uno en el cierre); cada dato llega con una reacción, comparación exagerada en español neutro o comentario pícaro, nunca recitado en seco. Mete 4 o más chistes cortos o comentarios "
                         "jocosos/pícaros (cada 10-15 s), sin vulgaridades; si un remate se pasa de la raya, córtalo con «…». Nunca bromas "
                         "sobre tragedias reales ni sobre personas reales. En las partes serias se pone serio: el humor nunca cambia un dato.")
     txt = _resumir(txt, 3000)
@@ -295,6 +295,7 @@ class StoryWriter(Agent):
                 schema=STORY_SCHEMA,
                 effort="medium",
                 model=self.settings.model_writer,
+                role="guionista",
             )
             # mínimo: ~2,15 palabras/s con la voz del canal (medido en los caps. 7 y 8)
             for _ in range(2):
@@ -309,7 +310,7 @@ class StoryWriter(Agent):
                     prompt=(f"Este guion es demasiado corto: el video debe durar entre {smin_} y {smax_} segundos "
                             f"({int(smin_ * 2.3)}-{int(smax_ * 2.3)} palabras habladas en total). Alárgalo con detalles verificados, "
                             "sin relleno ni repetir. Conserva gancho, tono y cierre.\n\n" + json.dumps(data, ensure_ascii=False)),
-                    schema=STORY_SCHEMA, effort="medium", model=self.settings.model_writer)
+                    schema=STORY_SCHEMA, effort="medium", model=self.settings.model_writer, role="guionista")
             smin, smax = _rango_tema()
             for _ in range(2):
                 words = sum(len((l.get("text") or "").split()) for sc in data.get("scenes", []) for l in sc.get("lines", []))
@@ -322,7 +323,7 @@ class StoryWriter(Agent):
                     prompt=(f"Este guion es demasiado largo: el video debe durar entre {smin} y {smax} segundos (máximo "
                             f"{int(smax * 2.3)} palabras habladas en total). Recórtalo quitando lo menos importante; conserva "
                             "el gancho, los datos verificados, el chiste y el cierre.\n\n" + json.dumps(data, ensure_ascii=False)),
-                    schema=STORY_SCHEMA, effort="medium", model=self.settings.model_writer)
+                    schema=STORY_SCHEMA, effort="medium", model=self.settings.model_writer, role="guionista")
         fmt = pick_format(self.settings.video_format) if not self.settings.is_mock else "historia"
         story = Story.from_dict({**data, "source_trend": ctx.pick.trend.title, "format": fmt})
         self._validate(story)

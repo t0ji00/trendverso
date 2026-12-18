@@ -237,6 +237,7 @@ class Reviewer(Agent):
                 schema=REVIEW_SCHEMA,
                 effort="medium",
                 model=self.settings.model_review,
+                role="revisor_visual",
             )
             review.quality_score = int(data["quality_score"])
             review.summary = data["summary"]

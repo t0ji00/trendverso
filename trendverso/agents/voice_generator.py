@@ -18,10 +18,12 @@ def _sin_colas(p: Path) -> Path:
     out = p.with_name(p.stem + "_rec.wav")
     if out.exists() and out.stat().st_mtime >= p.stat().st_mtime:
         return out
+    # 17 dic 2026 (Freddy: «cada vez que dice sí, se corta la palabra»): umbral -42 dB → -58 dB. La «s» de «sí/si» empieza muy suave
+    # (-56 a -48 dBFS) y con -42 dB contaba como silencio y se recortaba. El fondo de ElevenLabs está en ~-80 dB.
     # pausas internas largas (ElevenLabs deja ~1 s en cada punto): cualquier silencio > 0,35 s queda en 0,3 s (Freddy, 8 dic 2026)
-    af = ("silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-42dB:stop_silence=0.3,"
-          "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.08,areverse,"
-          "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.12,areverse")
+    af = ("silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-58dB:stop_silence=0.3,"
+          "silenceremove=start_periods=1:start_threshold=-58dB:start_silence=0.08,areverse,"
+          "silenceremove=start_periods=1:start_threshold=-58dB:start_silence=0.12,areverse")
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(p), "-af", af, str(out)], capture_output=True)
     if r.returncode == 0 and out.exists():
         _sin_golpe_final(out)
