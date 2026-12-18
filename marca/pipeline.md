@@ -57,7 +57,6 @@ Uno solo (sin scout, debate ni juez). Revisa su trabajo antes de entregar: nicho
 
 - UN NICHO FIJO POR PLATAFORMA (regla de Freddy, 8 dic 2026), para construir un público fijo en cada red. El tema empieza con la etiqueta de la plataforma y TODO se hace para esa red (nicho, video viral de referencia buscado EN esa red, público, guion, duración, miniatura, descripción) y se publica SOLO ahí:
   - VIDEOS LARGOS ORIGINALES (regla de Freddy, 9 dic 2026): los videos largos (horizontales, para YouTube) son de EDUCACIÓN y CIENCIA, y su voz se genera con CHATTERBOX (VOICE_PROVIDER=chatterbox), no con ElevenLabs. Esto no cambia las recopilaciones de las series de 10 (esas usan los Shorts ya hechos, con su voz original) ni los Shorts, que siguen con ElevenLabs.
-  - DESDE EL LUNES 21 DIC 2026 (Freddy, 16 dic): DOS nichos y 4 videos al día. Facebook: 2 de finanzas (reel 9:00 + meme 10:00; reel 11:00 + meme 12:00). YouTube: 1 resumen de película o serie (8:00). TikTok: ese mismo resumen EN INGLÉS (voz y textos en pantalla). Instagram: SIN producción propia; publica los 3 videos en español del día (resumen 8:00, finanzas 9:00 y 11:00) con su historia si existe. Ya no se hacen temas [INSTAGRAM] (Marvel/GTA) desde el 21; lo programado hasta el domingo 20 sigue.
   - (Hasta el 20 dic) INSTAGRAM, RELLENO (regla de Freddy, 9 dic 2026): Instagram publica los temas pautados (serie de Marvel y GTA 6) y DE VEZ EN CUANDO (más o menos 1 cada 3 días, o cuando un hueco de Instagram se quede sin video de la serie) un video ya hecho que no se haya subido a Instagram, SOLO de los que Freddy elija (él dice cuáles; no escoger por cuenta propia). Lista en logs/relleno_instagram.md; antes de subir uno, revisar en el perfil de Instagram que no esté ya publicado y anotarlo en publicados.json. Los temas sueltos pedidos por Freddy (Higgsfield, Google Ads, monetización) van intercalados en la cola, sin esperar a que terminen las series.
   - SERIES DE 10 (regla de Freddy, 9 dic 2026): cada plataforma produce tandas de 10 Shorts de su nicho que después se juntan en un video largo con scripts/recopilacion.py. Cada Short se entiende solo, no dice «parte X», y la invitación a seguir va solo en la última frase.
   - [YOUTUBE] UNA PELÍCULA O SERIE QUE TE RECOMIENDO VER (desde el 18 dic 2026 04:18, regla de Freddy: UNA sola recomendación por video, nada de listas; del 15 al 17 dic fueron resúmenes con final): todo el video sobre un título que suena ahora. Gancho «Esta película/serie te recomiendo verla…» con un motivo; título en grande; dónde verla (solo si una fuente lo confirma para Latinoamérica); qué es; de qué trata SIN SPOILERS (solo el planteamiento); personajes principales; 2-3 razones para verla; cierre «¿La vas a ver?». 110-170 s, NARRACIÓN CONTINUA (280-360 palabras, 12-16 escenas). Datos verificados con fuentes. Imagen con nuestro estilo (figuras propias con arquetipo, título en grande, plataforma en etiqueta de texto; nada de caras de actores ni pósters).
@@ -123,7 +122,7 @@ Hace, en orden: guion → verificación → revisión con la «Lista del revisor
 - Sigue el formato y la estructura del video viral escena a escena (un top cuenta hacia el nº1, un humor va
   situación reconocible → escalada → remate, un versus alterna lados). No lo convierte en historia si no lo es.
 - Gancho en los 2 primeros segundos imitando el del video viral. Cierre que invite a compartir.
-- Duración y tono según la etiqueta del tema: [YOUTUBE] UNA película o serie que te recomiendo ver (18 dic 2026): un solo título, sin spoilers, 110-170 s, NARRACIÓN CONTINUA (280-360 palabras, 12-16 escenas), gancho «Esta película/serie te recomiendo verla…»; [FACEBOOK] 60-90 s, finanzas con tono profesional, lección aplicable y pregunta final; [INSTAGRAM] (solo hasta el 20 dic) 45-55 s hipotético rápido. La regla de 65-70 s de abajo es solo para temas sin etiqueta.
+- Duración y tono según la etiqueta del tema: [YOUTUBE] UNA película o serie que te recomiendo ver (18 dic 2026): un solo título, sin spoilers, 110-170 s, NARRACIÓN CONTINUA (280-360 palabras, 12-16 escenas), gancho «Esta película/serie te recomiendo verla…»; [FACEBOOK] 65-90 s, finanzas (mix profesional + cotidiano en español neutro), lección aplicable y pregunta final; [INSTAGRAM] (solo hasta el 20 dic) 45-55 s hipotético rápido. La regla de 65-70 s de abajo es solo para temas sin etiqueta.
 - Temas sin etiqueta: 65-70 s; si no cabe la frase de conclusión, se alarga lo necesario (hasta unos 85 s): nunca termina en blanco.
   Cada escena termina en frase completa. Campo «say» escrito para que la voz lo lea perfecto.
 - SIN JERGAS (Freddy, 18 dic 2026): español latino neutro que entienda cualquier latino; nada de palabras o costumbres regionales (motoconcho, nena, pana, chamba, guagua, colmado, quincena, san, vaina, tremendo lío…). El humor sale de la situación, no de modismos.
@@ -149,7 +148,7 @@ Primero la conclusión (responde la promesa del gancho), luego el remate y, si c
 9. Callback a un chiste anterior del mismo video.
 10. Pregunta para comentar: «¿Tú lo sabías? Te leo.» / «¿Y desde tu ciudad, dónde saldrías?»
 11. Comenta palabra: «Comenta PARTE 2 si quieres la continuación.» (solo si de verdad se puede hacer la parte 2).
-12. Etiqueta a alguien: «Mándaselo al que siempre dice que…» / «Etiqueta a tu pana que no lo cree.»
+12. Etiqueta a alguien: «Mándaselo al que siempre dice que…»
 13. Remate: cierre con una reacción corta y limpia en español neutro, sin modismos regionales.
 14. Bucle: la última frase empalma con la primera para que el video se vea otra vez.
 
@@ -379,7 +378,6 @@ Voz
 
 ## Programación y publicación
 
-- HORARIO DESDE EL LUNES 21 DIC 2026 (Freddy, 16 dic; manda sobre las reglas de horario de abajo): YouTube 8:00 (resumen en español); TikTok: el mismo resumen EN INGLÉS (hora por definir con Freddy); Facebook reel 9:00 + meme 10:00 y reel 11:00 + meme 12:00 (2 videos de finanzas); Instagram 8:00 (el resumen), 9:00 y 11:00 (los de finanzas), con historia si existe. Instagram ya no tiene videos propios: reutiliza los 3 en español del día.
 - REVISIÓN DE FREDDY (15 dic 2026): cada video terminado se le muestra a Freddy (video + texto) ANTES de programarlo; se programa solo con su OK. Los memes de Facebook también se le muestran.
 - POST DE FACEBOOK = MEME (15 dic 2026): post_facebook.jpg sale de scripts/post_meme.py; la tarjeta (post_tarjeta.jpg) queda para las historias.
 - ESTILO TUIT (Freddy, 17 dic 2026, ejemplos de @tvtoonsmx): el meme se ve como un tuit de Trendverso (foto de perfil, @trendversotv, texto negro normal, imagen con esquinas redondeadas y grano). Frase de vida adulta como confesión («A esta edad ya…») o ANTES // DESPUÉS en dos columnas con el mismo personaje en dos momentos.
