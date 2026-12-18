@@ -139,7 +139,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
             }}
             className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
           >
-            <option value="facebook">Facebook (Finanzas Profesionales · 65-90s)</option>
+            <option value="facebook">Facebook (Finanzas · Pro + Cotidianas · 65-90s)</option>
             <option value="youtube">YouTube (Resumen Película/Serie · 110-170s)</option>
             <option value="instagram">Instagram (Acción / Marvel / GTA · 50s)</option>
             <option value="tiktok">TikTok (Resumen / Tendencia)</option>

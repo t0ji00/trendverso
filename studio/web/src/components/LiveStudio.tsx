@@ -302,7 +302,7 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
               }}
               className="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs font-medium text-white"
             >
-              <option value="facebook">Facebook (Finanzas Profesionales · 65-90s)</option>
+              <option value="facebook">Facebook (Finanzas · Pro + Cotidianas · 65-90s)</option>
               <option value="youtube">YouTube (Recomendación Película/Serie · 110-170s)</option>
               <option value="instagram">Instagram (Marvel / GTA 6 · 50-65s)</option>
               <option value="tiktok">TikTok (Tendencia / Resumen)</option>

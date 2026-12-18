@@ -124,6 +124,10 @@ def test_random_topic_and_pipeline_start(tmp_path, monkeypatch):
 
     client = TestClient(server.app)
 
+    from studio.random_topics import TOPIC_BANK
+    fb_styles = {item.get("style") for item in TOPIC_BANK["facebook"]}
+    assert fb_styles == {"pro", "cotidiano"}
+
     for plat in ("facebook", "youtube", "instagram", "tiktok"):
         r = client.get(f"/api/topics/random?platform={plat}")
         assert r.status_code == 200
@@ -131,6 +135,9 @@ def test_random_topic_and_pipeline_start(tmp_path, monkeypatch):
         assert data["ok"] is True
         assert data["platform"] == plat
         assert data["title"]
+        if plat == "facebook":
+            assert data["style"] in ("pro", "cotidiano")
+            assert "Finanzas ·" in data["niche"]
 
     first = client.get("/api/topics/random?platform=facebook").json()["title"]
     second = client.get("/api/topics/random", params={"platform": "facebook", "exclude": first}).json()["title"]

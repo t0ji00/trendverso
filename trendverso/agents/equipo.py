@@ -43,25 +43,27 @@ def _formatos_ganadores() -> str:
 
 
 def _replica_viral() -> str:
-    """Actualizado 18 dic 2026 (Freddy): Facebook replica virales de finanzas profesionales; YouTube e Instagram según su nicho."""
+    """Actualizado 18 dic 2026 (Freddy): Facebook equilibra temas profesionales de finanzas y temas cotidianos accesibles."""
     pl = os.getenv("TV_PLATAFORMA", "")
     if pl == "facebook":
-        return ("\nREPLICA UN VIRAL DE FACEBOOK DE FINANZAS PROFESIONALES (actualizado 18 dic 2026, Freddy): busca reels de FACEBOOK "
-                "(o Reels/TikTok/Shorts en español o inglés adaptados al español neutro) sobre FINANZAS PROFESIONALES, inversión y "
-                "economía práctica con muchas vistas en las últimas semanas. Elige el que mejor funcione y REPLÍCALO: mismo tipo de "
-                "gancho, misma estructura y ritmo, mismo formato (p. ej. análisis con cifras, error financiero costoso, comparación "
-                "de estrategias, desglose de cómo funciona un instrumento o regla económica), con nuestro tema, datos verificados "
-                "y nuestros personajes. En viral_evidence pon el enlace DIRECTO al video que replicas (youtube.com/watch, /shorts/, "
-                "tiktok.com/.../video/, instagram.com/reel/; nunca páginas de estadísticas como vidIQ o hooked.so) y sus vistas, y "
-                "en desglose sus tomas segundo a segundo."
-                "\nTEMAS PROFESIONALES DE FINANZAS (Freddy, 18 dic 2026): enfócate en temas de nivel profesional explicados con "
-                "claridad y rigor numérico: interés compuesto, inflación real, tasas de interés, crédito estratégico y apalancamiento, "
-                "flujo de caja, activos vs. pasivos, fondos indexados/ETFs, diversificación, estrategia fiscal e impuestos, fondo de "
-                "liquidez, planificación del retiro, gestión de riesgo, arquitectura bancaria/tarjetas y decisiones patrimoniales. "
-                "Tono de analista/asesor financiero profesional en español latino neutro, cifras en dólares y datos verificados. "
-                "PROHIBIDO usar jergas regionales o enfoques informales/callejeros (nada de quincena, pana, san/junta, colmado fiao, "
-                "doble sueldo, guagua). Si usas un concepto técnico, defínelo en una frase clara con un ejemplo numérico real. "
-                "Duración objetivo: 65-90 s (>60 s sweet spot de Meta Insights).")
+        return ("\nREPLICA UN VIRAL DE FACEBOOK DE FINANZAS (actualizado 18 dic 2026, Freddy): busca reels de FACEBOOK "
+                "(o Reels/TikTok/Shorts en español o inglés adaptados al español neutro) sobre finanzas e inversión con muchas "
+                "vistas en las últimas semanas. Elige el que mejor funcione y REPLÍCALO: mismo tipo de gancho, misma estructura "
+                "y ritmo, mismo formato (análisis con cifras, error financiero real, situación cotidiana con giro, comparación de "
+                "estrategias), con nuestro tema, datos verificados y nuestros personajes. En viral_evidence pon el enlace DIRECTO "
+                "al video que replicas (youtube.com/watch, /shorts/, tiktok.com/.../video/, instagram.com/reel/; nunca páginas de "
+                "estadísticas como vidIQ o hooked.so) y sus vistas, y en desglose sus tomas segundo a segundo."
+                "\nMIX EQUILIBRADO (~50/50 PROFESIONAL + COTIDIANO, Freddy 18 dic 2026): alterna para que el canal no sea ni 100% "
+                "técnico ni solo básico:\n"
+                "1) TEMAS PROFESIONALES: interés compuesto, inflación real, tasas de interés, crédito estratégico y apalancamiento, "
+                "flujo de caja, activos vs. pasivos, fondos indexados/ETFs, diversificación, estrategia fiscal/impuestos, retiro, "
+                "gestión de riesgo y decisiones patrimoniales.\n"
+                "2) TEMAS COTIDIANOS ACCESIBLES (no tan técnicos): pagar solo el mínimo de la tarjeta, gastos hormiga y "
+                "suscripciones fantasma, compras a cuotas sin intereses, prestar dinero a amigos o familiares, ganar más pero "
+                "seguir justo a fin de mes, auto nuevo vs. usado, presupuesto 50/30/20, finanzas en pareja y estafas digitales.\n"
+                "Tono claro y confiable en español latino neutro, cifras en dólares y datos verificados (PROHIBIDAS las jergas "
+                "regionales como san, junta, pana, colmado fiao, guagua). Si usas un concepto técnico, explícalo en una frase "
+                "clara con un ejemplo numérico real. Duración objetivo: 65-90 s (>60 s sweet spot de Meta Insights).")
     if pl == "youtube":
         return ("\nREPLICA UN VIRAL DE YOUTUBE (regla de Freddy, 10 dic 2026): busca Shorts de YouTube sobre herramientas de "
                 "inteligencia artificial con muchas vistas (últimas semanas). Elige el que mejor funcione y REPLÍCALO: mismo tipo "
