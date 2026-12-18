@@ -12,12 +12,12 @@ Mapa corto y actualizado del sistema: marca/ESTADO_ACTUAL.md.
 
 | # | Agente | Modelo | Entrega |
 |---|---|---|---|
-| 1 | Investigador (uno solo) | Sonnet + web | Nicho viral, tema y datos verificados (pick.json, investigacion.json) |
-| 2 | Productor | Sonnet | plan.json: estructura con segundos, tono, estilo, personajes, escenas, música y miniatura por red |
-| 3 | Guionista | Sonnet (+ Haiku para verificar y pronunciar) | Guion verificado, con pronunciación, y descripciones (story.json, descripciones.md) |
-| 4 | Corrector de guion | Opus, esfuerzo alto | Corrige el guion ANTES de grabar la voz (revision_guion.json) |
-| 5 | Editor | Opus + ElevenLabs + Blender | video.mp4: voz, tiempos, arte, personajes, storyboard, escenas 3D, sonido y animación |
-| 6 | Miniatura | Sonnet + Blender | miniaturas/miniatura_youtube|tiktok|facebook|instagram.png |
+| 1 | Investigador (uno solo) | **Gemini** (Antigravity) + búsqueda en Google; respaldo Claude Sonnet | Nicho viral, tema y datos verificados (pick.json, investigacion.json) |
+| 2 | Productor | Claude Sonnet | plan.json: estructura con segundos, tono, estilo, personajes, escenas, música y miniatura por red |
+| 3 | Guionista | Claude Sonnet (+ Claude Haiku para verificar con la web y pronunciar) | Guion verificado, con pronunciación, y descripciones (story.json, descripciones.md) |
+| 4 | Corrector de guion | Claude Opus, esfuerzo alto | Corrige el guion ANTES de grabar la voz (revision_guion.json) |
+| 5 | Editor | Claude Opus + ElevenLabs + Blender + **Google** (Veo/Omni para tomas de video, Nano Banana para imágenes, Lyria para música) | video.mp4: voz, tiempos, arte, personajes, storyboard, escenas 3D, sonido y animación |
+| 6 | Miniatura | Claude Sonnet + Blender | miniaturas/miniatura_youtube|tiktok|facebook|instagram.png |
 | 7 | Evaluador | Sin IA (local) | evaluacion.json + viralidad.json: notas de los correctores, chequeo técnico (si falla → retenido), índice de viralidad 0-100 |
 
 - MODELOS (Freddy, 18 dic 2026, 17:05): GEMINI SOLO PARA INVESTIGAR Y GENERAR. El Investigador trabaja con Gemini (Antigravity, búsqueda en Google; si falla, Claude Sonnet). Las imágenes, los videos (Veo/Omni) y la música (Lyria) se generan con Google (trendverso/google_media.py). TODO lo demás —productor, guion, verificación, pronunciación, descripciones, corrección, dirección, tomas 3D, animación, miniaturas y revisiones— va en Claude, sin respaldo en Gemini. Se configura en Trendverso Studio (studio/agents_config.json).
@@ -244,6 +244,7 @@ Dueño del video completo. Hace, en orden: voz → tiempos → arte → imágene
 - La música sube («swell») y baja («dip») según el momento; cada efecto y momento de música va con un evento visible.
 
 ### Sonido
+- MÚSICA DE GOOGLE (18 dic 2026): antes de mezclar, trendverso/musica_gemini.py deja musica_prompt.txt (manual, para Flow Music) o genera con Lyria una pista instrumental propia (GOOGLE_MUSICA=auto) que pasa a ser la pista principal; si falla, se elige de la biblioteca como siempre.
 
 El sonido es una de las partes MÁS importantes de cada video (Freddy, 13 dic 2026). Lo mezcla scripts/sonido.py (sin IA).
 
@@ -290,6 +291,7 @@ Voz
 - AIRE AL INICIO: 0,4 s antes de la primera palabra (INTRO_SECONDS=0.4); la voz nunca arranca en el cuadro 0.
 
 ### Escenas 3D (Blender)
+- TOMAS DE VIDEO CON GOOGLE (18 dic 2026): después de renderizar las tomas 3D, trendverso/veo.py prepara la referencia y el prompt de Veo de cada una (manual) o las reemplaza por clips de Veo/Omni revisados (GOOGLE_VEO=auto). Ver «Herramientas de Google».
 
 - Las tomas de 3-8 s que el video necesite en los momentos clave (sin límite fijo, hasta 6; regla de Freddy, 7 dic 2026), hechas con código (sin descargar nada, sin
   personas reales). Cinematográficas: cámara en movimiento, luz con dirección, niebla barata (sin volumétricos), escala real.
