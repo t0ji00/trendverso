@@ -95,7 +95,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
             onChange={(e) => setPlatform(e.target.value)}
             className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
           >
-            <option value="facebook">Facebook (Finanzas · 60-90s)</option>
+            <option value="facebook">Facebook (Finanzas Profesionales · 65-90s)</option>
             <option value="youtube">YouTube (Resumen Película/Serie · 110-170s)</option>
             <option value="instagram">Instagram (Acción / Marvel / GTA · 50s)</option>
             <option value="tiktok">TikTok (Resumen / Tendencia)</option>
@@ -107,7 +107,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ej: Por qué el 15 cobras y el 20 ya estás en cero"
+            placeholder="Ej: Interés compuesto vs. inflación: el costo real de dejar $10,000 sin invertir"
             className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
             required
           />
@@ -159,7 +159,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
           <input
             value={cierre}
             onChange={(e) => setCierre(e.target.value)}
-            placeholder="¿A ti también te pasa antes del 20?"
+            placeholder="¿Ya aplicas esta estrategia o qué cambiarías?"
             className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
           />
         </div>

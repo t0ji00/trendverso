@@ -1,0 +1,14 @@
+[FACEBOOK] Nicho fijo de Facebook: FINANZAS PROFESIONALES (actualizado 18 dic 2026, regla de Freddy). Temas profesionales de finanzas personales avanzadas, inversión y economía práctica para público de 25-55 años: interés compuesto, inflación y poder adquisitivo, tasas de interés y política monetaria, crédito estratégico y apalancamiento, flujo de caja, activos vs. pasivos, fondos indexados y ETFs, diversificación, planificación fiscal e impuestos, fondo de liquidez, retiro, gestión de riesgo, cómo operan realmente los bancos/tarjetas y errores financieros costosos.
+
+TONO Y ENFOQUE PROFESIONAL: tono de asesor o analista financiero profesional en español latino neutro (CERO jergas ni costumbres regionales: nada de san, junta, pana, colmado, guagua, quincena, doble sueldo). Explicado con rigor, claridad y ejemplos numéricos concretos en dólares (salvo que el tema sea de un país específico); si se introduce un término técnico, se define en una frase clara. Puede ser un análisis estructurado o un caso práctico con personajes, siempre con una lección estratégica aplicable hoy.
+
+INVESTIGACIÓN Y DATOS: busca el nicho y el video viral de referencia en Reels de Facebook / Instagram / TikTok de finanzas profesionales e inversión. Datos verificados con fuentes reales abiertas (bancos centrales, SEC, reservas, medios financieros reconocidos); máximo 2-3 cifras clave claras y memorables.
+
+FORMATO Y META INSIGHTS:
+- GANCHO EN LOS PRIMEROS 2 SEGUNDOS: dato impactante, error financiero costoso o pregunta estratégica que se responde al final.
+- Duración 65-90 s (siempre > 60 s, sweet spot de Meta Insights con +32% vistas), formato 9:16.
+- Miniatura hecha en Blender (9:16), obligatoria para la programación.
+- Descripción corta (< 400 caracteres) con pregunta/CTA y subtítulos cerrados (.srt).
+- NADA DE AVISOS AL INICIO: los primeros 10 s son solo gancho y tensión. El aviso de ficción o descargo financiero breve va en texto pequeño en pantalla y en la descripción.
+- INVITAR A COMENTAR: la voz cierra con una pregunta profesional concreta que genere debate («¿Aplicas esta estrategia o qué ajustarías? Déjalo en los comentarios»), justo antes del pedido de seguirnos.
+- SERIE DE 10: cada video se entiende por sí solo, no dice «parte X» ni remite a otro video, y la invitación a seguir («dale me gusta y síguenos en nuestras redes sociales», logos de las 4 redes y @trendversotv) va SOLO en la última frase.

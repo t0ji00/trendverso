@@ -43,22 +43,25 @@ def _formatos_ganadores() -> str:
 
 
 def _replica_viral() -> str:
-    """10 dic 2026 (Freddy): Facebook y YouTube replican videos virales reales de su red; Instagram (Marvel/GTA) con más acción."""
+    """Actualizado 18 dic 2026 (Freddy): Facebook replica virales de finanzas profesionales; YouTube e Instagram según su nicho."""
     pl = os.getenv("TV_PLATAFORMA", "")
     if pl == "facebook":
-        return ("\nREPLICA UN VIRAL DE FACEBOOK (regla de Freddy, 10 dic 2026): busca reels de FACEBOOK de finanzas personales "
-                "en español con muchas vistas (últimas semanas; también virales de TikTok/Reels del mismo tema que circulan en "
-                "Facebook). Elige el que mejor funcione y REPLÍCALO: mismo tipo de gancho, misma estructura y ritmo, mismo "
-                "formato (p. ej. situación cotidiana con giro, «error que cometes», comparación), con nuestro tema, datos "
-                "verificados y nuestros personajes. En viral_evidence pon el enlace DIRECTO al video que replicas (youtube.com/watch, /shorts/, tiktok.com/.../video/, instagram.com/reel/; nunca páginas de estadísticas como vidIQ o hooked.so) y sus vistas, y en "
-                "desglose sus tomas segundo a segundo."
-                "\nTEMAS CON LOS QUE LA GENTE SE IDENTIFIQUE (Freddy, 10 dic 2026): elige situaciones que el público vive y "
-                "reconoce al instante, para que piense «ese soy yo» y lo comparta o etiquete a alguien: la quincena que no "
-                "llega, el pana que pide prestado y no paga, la tarjeta que se usa para todo, el san/la junta, pagar el mínimo, "
-                "las compras a plazos, el colmado fiao, la remesa, ahorrar para la Navidad, gastar el doble sueldo, la pareja "
-                "que ahorra y la que gasta, el jefe que no aumenta, el carro que se lleva el sueldo. El gancho nombra la "
-                "situación en primera persona del espectador («Si cobras el 15 y el 20 ya no tienes nada…»). Nada de temas "
-                "abstractos de inversión o economía que la gente común no vive.")
+        return ("\nREPLICA UN VIRAL DE FACEBOOK DE FINANZAS PROFESIONALES (actualizado 18 dic 2026, Freddy): busca reels de FACEBOOK "
+                "(o Reels/TikTok/Shorts en español o inglés adaptados al español neutro) sobre FINANZAS PROFESIONALES, inversión y "
+                "economía práctica con muchas vistas en las últimas semanas. Elige el que mejor funcione y REPLÍCALO: mismo tipo de "
+                "gancho, misma estructura y ritmo, mismo formato (p. ej. análisis con cifras, error financiero costoso, comparación "
+                "de estrategias, desglose de cómo funciona un instrumento o regla económica), con nuestro tema, datos verificados "
+                "y nuestros personajes. En viral_evidence pon el enlace DIRECTO al video que replicas (youtube.com/watch, /shorts/, "
+                "tiktok.com/.../video/, instagram.com/reel/; nunca páginas de estadísticas como vidIQ o hooked.so) y sus vistas, y "
+                "en desglose sus tomas segundo a segundo."
+                "\nTEMAS PROFESIONALES DE FINANZAS (Freddy, 18 dic 2026): enfócate en temas de nivel profesional explicados con "
+                "claridad y rigor numérico: interés compuesto, inflación real, tasas de interés, crédito estratégico y apalancamiento, "
+                "flujo de caja, activos vs. pasivos, fondos indexados/ETFs, diversificación, estrategia fiscal e impuestos, fondo de "
+                "liquidez, planificación del retiro, gestión de riesgo, arquitectura bancaria/tarjetas y decisiones patrimoniales. "
+                "Tono de analista/asesor financiero profesional en español latino neutro, cifras en dólares y datos verificados. "
+                "PROHIBIDO usar jergas regionales o enfoques informales/callejeros (nada de quincena, pana, san/junta, colmado fiao, "
+                "doble sueldo, guagua). Si usas un concepto técnico, defínelo en una frase clara con un ejemplo numérico real. "
+                "Duración objetivo: 65-90 s (>60 s sweet spot de Meta Insights).")
     if pl == "youtube":
         return ("\nREPLICA UN VIRAL DE YOUTUBE (regla de Freddy, 10 dic 2026): busca Shorts de YouTube sobre herramientas de "
                 "inteligencia artificial con muchas vistas (últimas semanas). Elige el que mejor funcione y REPLÍCALO: mismo tipo "
