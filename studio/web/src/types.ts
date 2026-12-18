@@ -42,6 +42,8 @@ export interface StudioStatus {
   error?: boolean;
   alive?: boolean;
   current?: string | null;
+  progress_pct?: number;
+  active_worker?: { name: string; model?: string; pid: number; cpu: number; elapsed: string } | null;
   steps: StepStatus[];
   eta?: string | null;
   remaining?: number;

@@ -161,3 +161,14 @@ def test_failover_agy_to_claude_for_agent_cli(tmp_path, monkeypatch):
         _, txt, used = pr.run_agent_cli("animador", settings, prompt="anima", cwd=tmp_path)
     assert used == "claude_code"
     assert "Animación lista" in txt
+
+
+def test_run_subprocess_heartbeat_emits_log_and_returns_output(caplog):
+    import sys
+
+    caplog.set_level("INFO", logger="trendverso.router")
+    cmd = [sys.executable, "-c", "import time, sys; time.sleep(0.25); sys.stdout.write('hecho')"]
+    res = pr._run_subprocess_heartbeat(cmd, label="test-agent (agy)", timeout=5, heartbeat_s=0.1)
+    assert res.returncode == 0
+    assert res.stdout == "hecho"
+    assert "▶ test-agent (agy): ejecutando" in caplog.text

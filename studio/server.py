@@ -427,6 +427,103 @@ def _best_video(run: Path) -> Path | None:
     return max(finals or vids, key=lambda p: p.stat().st_mtime)
 
 
+def _active_worker(procs: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Identifica el subproceso activo (agy, claude, blender, ffmpeg, remotion...) del pipeline actual."""
+    if not procs:
+        return None
+    roots = {int(p["pid"]) for p in procs if p.get("pid")}
+    if not roots:
+        return None
+    try:
+        out = subprocess.run(["ps", "-Ao", "pid=,ppid=,%cpu=,etime=,command="], capture_output=True, text=True, timeout=2).stdout
+    except Exception:
+        return None
+
+    children: dict[int, list[dict[str, Any]]] = {}
+    for raw in out.splitlines():
+        m = re.match(r"^\s*(\d+)\s+(\d+)\s+([\d.]+)\s+(\S+)\s+(.*)$", raw)
+        if not m:
+            continue
+        pid, ppid, cpu, elapsed, cmd = int(m[1]), int(m[2]), float(m[3]), m[4], m[5]
+        if "Redes Sociales" in cmd:
+            continue
+        children.setdefault(ppid, []).append({"pid": pid, "ppid": ppid, "cpu": cpu, "elapsed": elapsed, "cmd": cmd})
+
+    descendants: list[dict[str, Any]] = []
+    queue_pids = list(roots)
+    seen = set(roots)
+    while queue_pids:
+        cur = queue_pids.pop(0)
+        for ch in children.get(cur, []):
+            cpid = ch["pid"]
+            if cpid not in seen:
+                seen.add(cpid)
+                descendants.append(ch)
+                queue_pids.append(cpid)
+
+    markers = (
+        ("/agy ", "agy"),
+        ("agy -p", "agy"),
+        ("/claude ", "claude"),
+        ("claude -p", "claude"),
+        ("blender", "blender"),
+        ("remotion", "remotion"),
+        ("ffmpeg", "ffmpeg"),
+        ("yt_dlp", "yt-dlp"),
+        ("node ", "node"),
+    )
+    for item in reversed(descendants):
+        cmd = item["cmd"]
+        if "caffeinate" in cmd or cmd.startswith("bash "):
+            continue
+        for token, name in markers:
+            if token in cmd:
+                mm = re.search(r"--model\s+([^\s]+)", cmd)
+                return {
+                    "name": name,
+                    "model": mm.group(1) if mm else "",
+                    "pid": item["pid"],
+                    "cpu": item["cpu"],
+                    "elapsed": item["elapsed"],
+                }
+    return None
+
+
+def _topic_title_from_procs(procs: list[dict[str, Any]]) -> str:
+    """Extrae el título del tema desde TV_NICHO_FILE en los procesos activos si aún no existe pick.json."""
+    root_resolved = ROOT.resolve()
+    for p in procs:
+        cmd = str(p.get("cmd") or "")
+        m = re.search(r"TV_NICHO_FILE=([^\s]+)", cmd)
+        if not m:
+            continue
+        raw_path = m.group(1).strip().strip('"').strip("'")
+        cand = Path(raw_path)
+        if not cand.is_absolute():
+            cand = (root_resolved / cand).resolve()
+        else:
+            cand = cand.resolve()
+        if root_resolved not in cand.parents or not cand.exists():
+            continue
+        txt = cand.read_text(encoding="utf-8", errors="ignore")
+        tm = re.search(r"TEMA FIJO:\s*(.+)", txt, re.I)
+        if tm:
+            return tm.group(1).strip().rstrip(".")
+        for line in txt.splitlines():
+            clean = re.sub(r"^\[(YOUTUBE|FACEBOOK|INSTAGRAM|TIKTOK)\]\s*", "", line.strip(), flags=re.I)
+            if clean:
+                return clean[:120]
+    return ""
+
+
+def _platform_from_procs(procs: list[dict[str, Any]]) -> str:
+    for p in procs:
+        m = re.search(r"TV_PLATAFORMA=([a-zA-Z0-9_-]+)", str(p.get("cmd") or ""))
+        if m:
+            return m.group(1).lower()
+    return ""
+
+
 def _compute_status() -> dict[str, Any]:
     procs = _trendverso_processes()
     paused = PAUSA_FILE.exists()
@@ -448,6 +545,8 @@ def _compute_status() -> dict[str, Any]:
                 "rehacer": len(queue_data["rehacer"]),
                 "rerender": len(queue_data["rerender"]),
             },
+            "progress_pct": 0,
+            "active_worker": _active_worker(procs),
             "steps": [
                 {"key": k, "label": NAMES[k], "state": "manual" if k == "publish" else "pendiente", "avg": avg["corto"][k]}
                 for k in ORDER
@@ -500,6 +599,25 @@ def _compute_status() -> dict[str, Any]:
             remaining += max(30, s["avg"] - s.get("secs", 0))
     eta = (now + timedelta(seconds=remaining)) if (current and alive) else None
 
+    total_steps = max(1, sum(1 for s in steps if s["key"] != "publish"))
+    if finished:
+        progress_pct = 100
+    else:
+        units = 0.0
+        has_active = False
+        for s in steps:
+            if s["key"] == "publish":
+                continue
+            if s["state"] == "listo":
+                units += 1.0
+            elif s["state"] == "en_curso":
+                has_active = True
+                frac = float(s.get("secs") or 0) / max(30.0, float(s.get("avg") or 60))
+                units += min(0.92, max(0.08, frac))
+        progress_pct = round((units / total_steps) * 100)
+        if has_active:
+            progress_pct = min(99, max(1, progress_pct))
+
     info: dict[str, Any] = {}
     if run:
         pick, story, plan, review = (_jload(run / n) for n in ("pick.json", "story.json", "plan.json", "review.json"))
@@ -520,6 +638,15 @@ def _compute_status() -> dict[str, Any]:
             info["video"] = f"/media/local/{urllib.parse.quote(run.name)}/{urllib.parse.quote(vid.name)}"
         if (run / "plataforma.txt").exists():
             info["platform"] = (run / "plataforma.txt").read_text(encoding="utf-8", errors="ignore").strip()
+
+    if not info.get("title"):
+        proc_title = _topic_title_from_procs(procs)
+        if proc_title:
+            info["title"] = proc_title
+    if not info.get("platform"):
+        proc_plat = _platform_from_procs(procs)
+        if proc_plat:
+            info["platform"] = proc_plat
 
     recs = []
     if paused:
@@ -545,6 +672,8 @@ def _compute_status() -> dict[str, Any]:
         "error": error,
         "alive": alive,
         "current": current,
+        "progress_pct": progress_pct,
+        "active_worker": _active_worker(procs),
         "steps": steps,
         "eta": eta.isoformat() if eta else None,
         "remaining": round(remaining),

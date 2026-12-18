@@ -454,6 +454,59 @@ def build_agy_agent_cmd(
     return cmd
 
 
+def _run_subprocess_heartbeat(
+    cmd: list[str],
+    *,
+    label: str,
+    timeout: int,
+    input_text: str | None = None,
+    cwd: str | Path | None = None,
+    env: dict[str, str] | None = None,
+    heartbeat_s: int = 30,
+) -> subprocess.CompletedProcess[str]:
+    """Ejecuta `cmd` emitiendo un heartbeat periódico al log para procesos largos."""
+    log.info("▶ %s: ejecutando…", label)
+    if getattr(subprocess.run, "__module__", "") != "subprocess":
+        kwargs: dict[str, Any] = {"capture_output": True, "text": True, "cwd": cwd, "timeout": timeout}
+        if input_text is not None:
+            kwargs["input"] = input_text
+        if env is not None:
+            kwargs["env"] = env
+        return subprocess.run(cmd, **kwargs)
+
+    proc = subprocess.Popen(
+        cmd,
+        stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        cwd=cwd,
+        env=env,
+    )
+    t0 = time.monotonic()
+    first = True
+    hb = max(1, int(heartbeat_s))
+    while True:
+        elapsed = time.monotonic() - t0
+        remaining = timeout - elapsed
+        if remaining <= 0:
+            proc.kill()
+            proc.communicate()
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        step = min(hb, remaining)
+        try:
+            stdout, stderr = proc.communicate(input=input_text if first else None, timeout=step)
+            return subprocess.CompletedProcess(cmd, proc.returncode, stdout=stdout or "", stderr=stderr or "")
+        except subprocess.TimeoutExpired:
+            first = False
+            elapsed_now = int(time.monotonic() - t0)
+            if elapsed_now >= timeout:
+                proc.kill()
+                proc.communicate()
+                raise
+            log.info("⏳ %s sigue trabajando (%d s)…", label, elapsed_now)
+
+
 def _run_json_provider(
     provider: str,
     model: str,
@@ -465,11 +518,14 @@ def _run_json_provider(
     schema: dict[str, Any],
     max_tokens: int,
     tools: str,
+    role: str = "",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     if provider == "api":
         from .llm import _ask_api
 
         return _ask_api(settings, system=system, prompt=prompt, schema=schema, effort=effort, max_tokens=max_tokens), {}
+
+    label = f"{role or 'agente'} ({provider} · {model})"
 
     if provider == "claude_code":
         exe = find_claude()
@@ -480,7 +536,7 @@ def _run_json_provider(
             proc = None
             for attempt, limit in enumerate((settings.claude_code_timeout, settings.claude_code_timeout * 2)):
                 try:
-                    proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=workdir, timeout=limit)
+                    proc = _run_subprocess_heartbeat(cmd, label=label, timeout=limit, input_text=prompt, cwd=workdir)
                     break
                 except subprocess.TimeoutExpired as e:
                     if attempt:
@@ -525,7 +581,7 @@ def _run_json_provider(
         with tempfile.TemporaryDirectory() as workdir:
             cwd = str(ROOT) if need_files else workdir
             try:
-                proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=limit + 30)
+                proc = _run_subprocess_heartbeat(cmd, label=label, timeout=limit + 30, cwd=cwd)
             except subprocess.TimeoutExpired as e:
                 raise RouterError(f"Antigravity (`agy`) tardó más de {limit} s.") from e
         raw_err = (proc.stderr or "").strip()
@@ -566,6 +622,7 @@ def ask_json_routed(
             schema=schema,
             max_tokens=max_tokens,
             tools=tools,
+            role=route.role,
         )
         record_telemetry(
             role=route.role,
@@ -619,6 +676,7 @@ def ask_json_routed(
                 schema=schema,
                 max_tokens=max_tokens,
                 tools=tools,
+                role=route.role,
             )
             record_telemetry(
                 role=route.role,

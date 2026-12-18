@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -35,12 +35,33 @@ const STEP_PROVIDER_ROLE: Record<string, string> = {
   evaluador: "revisor_visual",
 };
 
+const fmtSecs = (total: number): string => {
+  const s = Math.max(0, Math.round(total));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}m ${r.toString().padStart(2, "0")}s`;
+};
+
 export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotify }) => {
   const [liveLines, setLiveLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [quickPlatform, setQuickPlatform] = useState("facebook");
   const [randomTopic, setRandomTopic] = useState<RandomTopic | null>(null);
   const [rolling, setRolling] = useState(false);
+  const [elapsedOffset, setElapsedOffset] = useState(0);
+  const logEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setElapsedOffset(0);
+    if (!status?.running) return;
+    const id = setInterval(() => setElapsedOffset((x) => x + 1), 1000);
+    return () => clearInterval(id);
+  }, [status]);
+
+  useEffect(() => {
+    logEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [liveLines, status?.activity]);
 
   useEffect(() => {
     const es = new EventSource("/api/logs/stream");
@@ -141,7 +162,8 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
   const steps = status?.steps || [];
   const doneCount = steps.filter((s) => s.state === "listo").length;
   const totalCount = Math.max(1, steps.filter((s) => s.key !== "publish").length);
-  const pct = status?.finished ? 100 : Math.round((doneCount / totalCount) * 100);
+  const fallbackPct = status?.finished ? 100 : Math.round((doneCount / totalCount) * 100);
+  const pct = status?.progress_pct ?? fallbackPct;
 
   return (
     <div className="space-y-5">
@@ -163,6 +185,14 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
             {status?.info?.platform && (
               <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300">
                 Red: {status.info.platform}
+              </span>
+            )}
+            {status?.active_worker && (
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                {status.active_worker.name}
+                {status.active_worker.model ? ` · ${status.active_worker.model}` : ""} · CPU {status.active_worker.cpu.toFixed(1)}% ·{" "}
+                {status.active_worker.elapsed}
               </span>
             )}
             <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-400 flex items-center gap-1">
@@ -366,8 +396,31 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
               ) : (
                 <span className="text-[10px] font-mono text-zinc-500">local / manual</span>
               )}
-              <div className="text-[11px] font-mono text-zinc-400">
-                {s.secs != null ? `${s.secs}s` : s.avg ? `~${Math.round(s.avg / 60)}m` : s.state}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-mono text-zinc-400 flex items-center justify-between">
+                  <span>
+                    {s.state === "en_curso"
+                      ? fmtSecs((s.secs || 0) + elapsedOffset)
+                      : s.secs != null
+                      ? fmtSecs(s.secs)
+                      : s.avg
+                      ? `~${Math.round(s.avg / 60)}m`
+                      : s.state}
+                  </span>
+                  {s.state === "en_curso" && s.avg ? (
+                    <span className="text-[10px] text-orange-300/80">~{Math.round(s.avg / 60)}m est.</span>
+                  ) : null}
+                </div>
+                {s.state === "en_curso" && s.avg ? (
+                  <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-orange-400 to-violet-400 rounded-full transition-all duration-700"
+                      style={{
+                        width: `${Math.min(95, Math.max(8, Math.round((((s.secs || 0) + elapsedOffset) / Math.max(30, s.avg)) * 100)))}%`,
+                      }}
+                    />
+                  </div>
+                ) : null}
               </div>
             </div>
           );
@@ -378,9 +431,15 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <div className="xl:col-span-2 glass-card rounded-2xl p-4 flex flex-col h-[420px]">
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
-            <div className="flex items-center gap-2 text-sm font-semibold">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               <Terminal className="w-4 h-4 text-violet-400" />
               Consola en vivo {status?.log ? <span className="font-mono text-xs text-zinc-400">({status.log})</span> : null}
+              {status?.active_worker ? (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                  ● {status.active_worker.name}
+                  {status.active_worker.model ? ` (${status.active_worker.model})` : ""} activo
+                </span>
+              ) : null}
             </div>
             <button onClick={onRefresh} className="text-xs text-zinc-400 hover:text-white flex items-center gap-1">
               <RefreshCw className="w-3.5 h-3.5" /> Actualizar
@@ -409,6 +468,7 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
             {liveLines.length === 0 && (status?.activity || []).length === 0 && (
               <div className="text-zinc-500 py-8 text-center">Sin logs todavía. Lanza una prueba Mock o inicia la cola.</div>
             )}
+            <div ref={logEndRef} />
           </div>
         </div>
 

@@ -205,3 +205,40 @@ def test_latest_log_filter_and_queue_start_guards(tmp_path, monkeypatch):
     assert body["unpaused"] is True
     assert body["pid"] == 47763
     assert not (logs_dir / "PAUSA").exists()
+
+
+def test_compute_status_partial_progress_and_topic_from_proc(tmp_path, monkeypatch):
+    logs_dir = tmp_path / "logs"
+    nichos_dir = logs_dir / "nichos"
+    local_out = tmp_path / "output" / "20261218-133232-live"
+    for d in (logs_dir, nichos_dir, local_out):
+        d.mkdir(parents=True, exist_ok=True)
+    (local_out / "plataforma.txt").write_text("facebook", encoding="utf-8")
+
+    nicho_file = nichos_dir / "001-fb-test.txt"
+    nicho_file.write_text("[FACEBOOK] TEMA FIJO: Cobertura cambiaria y activos dolarizados.\n", encoding="utf-8")
+
+    corto_log = logs_dir / "corto-2026-12-18-133232.log"
+    corto_log.write_text(
+        "13:32:32 trendverso Modo live → /tmp/output/20261218-133232-live\n"
+        "13:32:44 trendverso.investigador Investigador: buscando nicho viral…\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    monkeypatch.setattr(server, "LOGS", logs_dir)
+    monkeypatch.setattr(server, "LOCAL_OUT", tmp_path / "output")
+    monkeypatch.setattr(server, "TEMAS_DIR", logs_dir / "temas")
+    monkeypatch.setattr(server, "REHACER_DIR", logs_dir / "rehacer")
+    monkeypatch.setattr(server, "RERENDER_DIR", logs_dir / "rerender")
+    monkeypatch.setattr(server, "PAUSA_FILE", logs_dir / "PAUSA")
+    monkeypatch.setattr(server, "_trendverso_processes", lambda: [
+        {"pid": 55555, "ppid": 1, "cmd": f"bash -c env TV_PLATAFORMA=facebook TV_NICHO_FILE=logs/nichos/001-fb-test.txt", "meta": {}}
+    ])
+    monkeypatch.setattr(server, "_active_worker", lambda procs: {"name": "agy", "model": "gemini-4-carbon-medium", "pid": 55556, "cpu": 1.5, "elapsed": "02:10"})
+
+    st = server._compute_status()
+    assert st["running"] is True
+    assert st["progress_pct"] >= 1
+    assert st["info"]["title"] == "Cobertura cambiaria y activos dolarizados"
+    assert st["active_worker"]["name"] == "agy"
