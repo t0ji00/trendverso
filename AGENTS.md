@@ -19,7 +19,7 @@ Este proyecto genera videos verticales (9:16) y horizontales (16:9) con un pipel
 - `trendverso/google_media.py`: video (Gemini Omni/Veo), imágenes (Nano Banana) y música (Lyria) por la API de Gemini, con interruptores `GOOGLE_VEO`, `GOOGLE_IMAGENES`, `GOOGLE_MUSICA` (manual/auto/off) y topes diarios en `.env`. Gasto en `logs/gasto_google.json`.
 - `trendverso/veo.py`: después de las tomas 3D y antes del animador. Manual: deja `output/<video>/veo/referencia_N.png` + `prompts.md`. Auto: genera, revisa (revisor_visual) y reemplaza la toma de Blender; puede sumar una toma extra con imagen + video.
 - `trendverso/musica_gemini.py`: en el diseñador de sonido. Manual: `musica_prompt.txt` para Flow Music. Auto: pista propia `musica/<energía>/cine-gem-*.mp3`.
-- Investigador y verificador en Antigravity: deben usar la búsqueda en Google antes de afirmar un dato.
+- Investigador en Antigravity (Gemini) y Verificador en Claude: ambos deben buscar en la web y abrir las páginas antes de afirmar un dato.
 - Nunca: personas reales, logos, personajes con derechos, texto dentro de clips o imágenes generadas.
 
 

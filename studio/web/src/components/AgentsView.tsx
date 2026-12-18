@@ -38,8 +38,8 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
     const next = { ...prev, ...patch };
     if (patch.provider && patch.provider !== prev.provider) {
       next.model = patch.provider === "agy" ? "gemini-4-carbon-high" : "sonnet";
-      next.fallback_provider = patch.provider === "agy" ? "claude_code" : "agy";
-      next.fallback_model = next.fallback_provider === "agy" ? "gemini-4-neon-high" : "sonnet";
+      next.fallback_provider = "claude_code";
+      next.fallback_model = "sonnet";
     }
     setConfig({ ...config, roles: { ...config.roles, [key]: next } });
     setDirty(true);
@@ -47,15 +47,18 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
 
   const applyPreset = (preset: "hybrid" | "all_claude" | "all_agy") => {
     if (!config) return;
+    const opusRoles = ["revisor_guion", "director_arte", "director_escenas", "toma3d", "animador", "corrector_animacion"];
+    const haikuRoles = ["verificador", "pronunciacion", "revisor_visual"];
     const nextRoles: Record<string, AgentRoleConfig> = {};
     for (const [k, r] of Object.entries(config.roles)) {
       if (preset === "all_claude") {
+        const m = opusRoles.includes(k) ? "opus" : haikuRoles.includes(k) ? "haiku" : "sonnet";
         nextRoles[k] = {
           ...r,
           provider: "claude_code",
-          model: ["revisor_guion", "toma3d", "animador"].includes(k) ? "opus" : "sonnet",
-          fallback_provider: "agy",
-          fallback_model: "gemini-4-neon-high",
+          model: m,
+          fallback_provider: "claude_code",
+          fallback_model: m,
         };
       } else if (preset === "all_agy") {
         nextRoles[k] = {
@@ -68,13 +71,15 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
           fallback_model: "sonnet",
         };
       } else {
-        const useAgy = ["investigador", "productor", "verificador", "pronunciacion", "descripciones", "director_arte", "corrector_animacion", "revisor_visual"].includes(k);
+        // Regla Freddy (18 dic 2026): Gemini SOLO investiga; todo lo demás en Claude sin respaldo en Gemini.
+        const useAgy = k === "investigador";
+        const claudeModel = opusRoles.includes(k) ? "opus" : haikuRoles.includes(k) ? "haiku" : "sonnet";
         nextRoles[k] = {
           ...r,
           provider: useAgy ? "agy" : "claude_code",
-          model: useAgy ? "gemini-4-carbon-high" : ["revisor_guion", "toma3d", "animador"].includes(k) ? "opus" : "sonnet",
-          fallback_provider: useAgy ? "claude_code" : "agy",
-          fallback_model: useAgy ? "sonnet" : "gemini-4-neon-high",
+          model: useAgy ? "gemini-4-carbon-high" : claudeModel,
+          fallback_provider: "claude_code",
+          fallback_model: useAgy ? "sonnet" : claudeModel,
         };
       }
     }
@@ -86,7 +91,7 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
     if (!config) return;
     await api.saveAgents(config);
     setDirty(false);
-    onNotify("Configuración de los 14 agentes guardada");
+    onNotify("Configuración de los 15 agentes guardada");
   };
 
   const runTest = async (provider: "claude_code" | "agy", model: string) => {
@@ -184,7 +189,7 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
             onClick={() => applyPreset("hybrid")}
             className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium flex items-center gap-1"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Híbrido recomendado
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Recomendado (Gemini investiga · resto Claude)
           </button>
           <button
             onClick={() => applyPreset("all_claude")}

@@ -71,6 +71,7 @@ def test_extract_json_payload_variants():
 def test_quota_detection():
     assert pr.is_quota_error("You've hit your limit · resets 2:30am")
     assert pr.is_quota_error("HTTP 429 RESOURCE_EXHAUSTED")
+    assert pr.is_quota_error("Individual quota reached. Please upgrade your subscription to increase your limits.")
     assert not pr.is_quota_error("SyntaxError on line 4")
 
 

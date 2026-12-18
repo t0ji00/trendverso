@@ -31,7 +31,7 @@ TELEMETRY_PATH = ROOT / "logs" / "telemetry.jsonl"
 _TELEMETRY_LOCK = threading.Lock()
 
 QUOTA_PATTERN = re.compile(
-    r"hit your .{0,25}limit|usage limit|rate limit|quota exceeded|resource_exhausted|"
+    r"hit your .{0,25}limit|usage limit|rate limit|quota exceeded|quota reached|individual quota|resource_exhausted|"
     r"too many requests|429|capacity|insufficient_quota|resets \d{1,2}(?::\d{2})?\s*[ap]m",
     re.I,
 )
