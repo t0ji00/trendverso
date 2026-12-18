@@ -10,11 +10,16 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   health: () => req<import("./types").HealthData>("/api/health"),
   status: () => req<import("./types").StudioStatus>("/api/status"),
-  startPipeline: (mode: "mock" | "single" | "queue", platform = "", until = "evaluador") =>
-    req<{ ok: boolean; pid: number; log: string }>("/api/pipeline/start", {
+  startPipeline: (
+    mode: "mock" | "single" | "queue",
+    platform = "",
+    until = "evaluador",
+    options?: { topic_title?: string; topic_prompt?: string; topic_cierre?: string; random_topic?: boolean }
+  ) =>
+    req<{ ok: boolean; pid: number; log: string; topic?: Partial<import("./types").RandomTopic> }>("/api/pipeline/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, platform, until }),
+      body: JSON.stringify({ mode, platform, until, ...(options || {}) }),
     }),
   stopPipeline: () => req<{ ok: boolean; stopped_pids: number[] }>("/api/pipeline/stop", { method: "POST" }),
   pausePipeline: (paused: boolean) =>
@@ -30,6 +35,10 @@ export const api = {
       body: JSON.stringify({ run, start, until }),
     }),
   queue: () => req<import("./types").QueueData>("/api/queue"),
+  randomTopic: (platform: string, exclude = "") =>
+    req<import("./types").RandomTopic>(
+      `/api/topics/random?platform=${encodeURIComponent(platform)}&exclude=${encodeURIComponent(exclude)}`
+    ),
   addTopic: (payload: { platform: string; title: string; prompt: string; animation: string; cierre: string; voice_mode: string }) =>
     req<{ ok: boolean; name: string; queue: import("./types").QueueData }>("/api/queue/topics", {
       method: "POST",

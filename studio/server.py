@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from studio.random_topics import load_niche_template_text, pick_random_topic  # noqa: E402
 from trendverso.config import load_settings  # noqa: E402
 from trendverso.providers_router import (  # noqa: E402
     TELEMETRY_PATH,
@@ -602,6 +603,10 @@ class PipelineStartReq(BaseModel):
     mode: str = Field(default="mock", pattern="^(mock|single|queue)$")
     platform: str = ""
     until: str = "evaluador"
+    topic_title: str = ""
+    topic_prompt: str = ""
+    topic_cierre: str = ""
+    random_topic: bool = False
 
 
 class ResumeReq(BaseModel):
@@ -768,10 +773,16 @@ async def api_logs_stream(request: Request):
 
 
 # ───────────────────────── Endpoints: Control del Pipeline ─────────────────────────
+@app.get("/api/topics/random")
+def api_topics_random(platform: str = "facebook", exclude: str = ""):
+    return pick_random_topic(platform=platform, root=ROOT, exclude=exclude, legacy_output=_legacy_output_dir())
+
+
 @app.post("/api/pipeline/start")
 def api_pipeline_start(req: PipelineStartReq):
     LOGS.mkdir(parents=True, exist_ok=True)
     py = str(ROOT / ".venv" / "bin" / "python")
+    chosen_topic: dict[str, Any] | None = None
     if req.mode == "queue":
         cmd = ["bash", str(ROOT / "scripts" / "_Video con tema.command")]
         log_file = LOGS / f"studio-queue-{datetime.now():%Y-%m-%d-%H%M%S}.log"
@@ -784,14 +795,57 @@ def api_pipeline_start(req: PipelineStartReq):
             cmd.insert(3, "--live")
         else:
             env["TRENDVERSO_MODE"] = "mock"
-        if req.platform:
-            env["TV_PLATAFORMA"] = req.platform.lower()
+        plat = (req.platform or "").strip().lower()
+        if req.random_topic or req.topic_title.strip():
+            plat = plat or "facebook"
+            if req.topic_title.strip():
+                chosen_topic = {
+                    "platform": plat,
+                    "title": req.topic_title.strip(),
+                    "prompt": req.topic_prompt.strip(),
+                    "cierre": req.topic_cierre.strip(),
+                }
+            else:
+                chosen_topic = pick_random_topic(plat, ROOT, legacy_output=_legacy_output_dir())
+
+            nichos_dir = LOGS / "nichos"
+            nichos_dir.mkdir(parents=True, exist_ok=True)
+            nicho_file = nichos_dir / f"live-{datetime.now():%Y%m%d-%H%M%S}-{plat}.txt"
+            parts = [f"[{plat.upper()}] TEMA FIJO: {chosen_topic['title']}."]
+            if chosen_topic.get("prompt"):
+                parts.append(str(chosen_topic["prompt"]))
+            if chosen_topic.get("cierre"):
+                parts.append(f"CIERRE: {chosen_topic['cierre']}")
+            tpl_text = load_niche_template_text(ROOT, plat)
+            if tpl_text:
+                parts.append(tpl_text)
+            nicho_file.write_text("\n".join(parts) + "\n", encoding="utf-8")
+            env["TV_NICHO_FILE"] = str(nicho_file)
+
+        if plat:
+            env["TV_PLATAFORMA"] = plat
+            if plat == "youtube":
+                env.setdefault("TARGET_SECONDS", "140")
+                env.setdefault("TV_RANGO", "110-160")
+                env.setdefault("TV_PAUSA_GANCHO", "5.0")
+                env.setdefault("TV_INTRO_TRAILER", "1")
+            elif plat in ("facebook", "instagram", "tiktok"):
+                env.setdefault("TARGET_SECONDS", "80" if plat == "facebook" else "65")
+                env.setdefault("TV_PAUSA_GANCHO", "5.0")
+                env.setdefault("TV_INTRO_TRAILER", "1")
+                if not (LOGS / "VOZ_NORMAL").exists():
+                    env.setdefault("TV_POCA_VOZ", "1")
+                    env.setdefault("SCENE_PAUSE", "3.0")
+
     with open(log_file, "ab") as fh:
         proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
     pids = [x for x in _read_pids() if _pid_alive(int(x.get("pid", 0)))]
     pids.append({"pid": proc.pid, "mode": req.mode, "started": datetime.now().isoformat(), "log": log_file.name})
     _write_pids(pids)
-    return {"ok": True, "pid": proc.pid, "log": log_file.name}
+    resp: dict[str, Any] = {"ok": True, "pid": proc.pid, "log": log_file.name}
+    if chosen_topic is not None:
+        resp["topic"] = chosen_topic
+    return resp
 
 
 @app.post("/api/pipeline/resume")

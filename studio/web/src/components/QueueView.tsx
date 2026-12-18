@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Dices, Pause, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { api } from "../api";
 import type { QueueData } from "../types";
 
@@ -16,6 +16,8 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
   const [animation, setAnimation] = useState("");
   const [cierre, setCierre] = useState("");
   const [voiceMode, setVoiceMode] = useState("default");
+  const [rolling, setRolling] = useState(false);
+  const [nicheHint, setNicheHint] = useState("");
 
   const load = async () => {
     try {
@@ -41,6 +43,45 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
       onNotify(`Tema encolado: ${res.name}`);
     } catch (err: any) {
       onNotify(`Error: ${err.message}`);
+    }
+  };
+
+  const handleRollRandom = async () => {
+    setRolling(true);
+    try {
+      const res = await api.randomTopic(platform, title);
+      setTitle(res.title);
+      setPrompt(res.prompt || "");
+      setCierre(res.cierre || "");
+      setVoiceMode(res.voice_mode || "default");
+      setNicheHint(`${res.niche} · ${res.available_count}/${res.pool_size} sin usar`);
+      onNotify(`Tema random cargado (${res.niche})`);
+    } catch (err: any) {
+      onNotify(`Error generando tema random: ${err.message}`);
+    } finally {
+      setRolling(false);
+    }
+  };
+
+  const handleEnqueueRandomDirect = async () => {
+    setRolling(true);
+    try {
+      const picked = await api.randomTopic(platform, title);
+      const res = await api.addTopic({
+        platform,
+        title: picked.title,
+        prompt: picked.prompt || "",
+        animation,
+        cierre: picked.cierre || "",
+        voice_mode: picked.voice_mode || voiceMode,
+      });
+      setQueue(res.queue);
+      setNicheHint(`${picked.niche} · ${picked.available_count}/${picked.pool_size} sin usar`);
+      onNotify(`Tema random encolado: ${picked.title}`);
+    } catch (err: any) {
+      onNotify(`Error encolando tema random: ${err.message}`);
+    } finally {
+      setRolling(false);
     }
   };
 
@@ -92,7 +133,10 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
           <label className="block text-xs text-zinc-400 mb-1">Plataforma / Nicho</label>
           <select
             value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
+            onChange={(e) => {
+              setPlatform(e.target.value);
+              setNicheHint("");
+            }}
             className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
           >
             <option value="facebook">Facebook (Finanzas Profesionales · 65-90s)</option>
@@ -100,6 +144,25 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
             <option value="instagram">Instagram (Acción / Marvel / GTA · 50s)</option>
             <option value="tiktok">TikTok (Resumen / Tendencia)</option>
           </select>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={rolling}
+              onClick={handleRollRandom}
+              className="px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Dices className="w-3.5 h-3.5" /> {rolling ? "Eligiendo..." : "Tema random"}
+            </button>
+            <button
+              type="button"
+              disabled={rolling}
+              onClick={handleEnqueueRandomDirect}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Encolar random
+            </button>
+            {nicheHint && <span className="text-[11px] font-mono text-zinc-400">{nicheHint}</span>}
+          </div>
         </div>
 
         <div>

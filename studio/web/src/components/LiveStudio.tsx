@@ -5,15 +5,18 @@ import {
   BatteryCharging,
   CheckCircle2,
   Clock,
+  Dices,
   Pause,
   Play,
+  Plus,
   RefreshCw,
+  Sparkles,
   Square,
   Terminal,
   Zap,
 } from "lucide-react";
 import { api } from "../api";
-import type { HealthData, StudioStatus } from "../types";
+import type { HealthData, RandomTopic, StudioStatus } from "../types";
 
 interface Props {
   status: StudioStatus | null;
@@ -35,6 +38,9 @@ const STEP_PROVIDER_ROLE: Record<string, string> = {
 export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotify }) => {
   const [liveLines, setLiveLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [quickPlatform, setQuickPlatform] = useState("facebook");
+  const [randomTopic, setRandomTopic] = useState<RandomTopic | null>(null);
+  const [rolling, setRolling] = useState(false);
 
   useEffect(() => {
     const es = new EventSource("/api/logs/stream");
@@ -59,6 +65,74 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
       onRefresh();
     } catch (e: any) {
       onNotify(`Error: ${e.message || e}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRollTopic = async () => {
+    setRolling(true);
+    try {
+      const picked = await api.randomTopic(quickPlatform, randomTopic?.title || "");
+      setRandomTopic(picked);
+      onNotify(`Tema random listo (${picked.niche})`);
+    } catch (e: any) {
+      onNotify(`Error eligiendo tema random: ${e.message || e}`);
+    } finally {
+      setRolling(false);
+    }
+  };
+
+  const handleProduceRandomNow = async () => {
+    setBusy(true);
+    try {
+      const opts = randomTopic
+        ? {
+            topic_title: randomTopic.title,
+            topic_prompt: randomTopic.prompt,
+            topic_cierre: randomTopic.cierre,
+          }
+        : { random_topic: true };
+      const res = await api.startPipeline("single", quickPlatform, "evaluador", opts);
+      if (!randomTopic && res.topic?.title) {
+        setRandomTopic({
+          ok: true,
+          platform: quickPlatform,
+          niche: res.topic.niche || quickPlatform,
+          title: res.topic.title,
+          prompt: res.topic.prompt || "",
+          cierre: res.topic.cierre || "",
+          voice_mode: res.topic.voice_mode || "default",
+          pool_size: res.topic.pool_size || 0,
+          available_count: res.topic.available_count || 0,
+        });
+      }
+      onNotify(`Producción iniciada (${quickPlatform}): ${res.topic?.title || randomTopic?.title || "tema random"}`);
+      onRefresh();
+    } catch (e: any) {
+      onNotify(`Error iniciando producción: ${e.message || e}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSendRandomToQueue = async () => {
+    setBusy(true);
+    try {
+      const picked = randomTopic || (await api.randomTopic(quickPlatform, ""));
+      if (!randomTopic) setRandomTopic(picked);
+      await api.addTopic({
+        platform: quickPlatform,
+        title: picked.title,
+        prompt: picked.prompt || "",
+        animation: "",
+        cierre: picked.cierre || "",
+        voice_mode: picked.voice_mode || "default",
+      });
+      onNotify(`Tema random enviado a la cola: ${picked.title}`);
+      onRefresh();
+    } catch (e: any) {
+      onNotify(`Error enviando a cola: ${e.message || e}`);
     } finally {
       setBusy(false);
     }
@@ -174,6 +248,86 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
             )}
           </div>
         </div>
+      </div>
+
+      {/* Lanzamiento rápido · Tema random del nicho */}
+      <div className="glass-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-sm font-bold text-white">
+              <Sparkles className="w-4 h-4 text-violet-400" />
+              Lanzamiento rápido · Tema random del nicho
+            </div>
+            <p className="text-xs text-zinc-400">
+              Elige una plataforma y sortea un tema alineado a su nicho sin repetir videos previos ni gastar tokens.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={quickPlatform}
+              onChange={(e) => {
+                setQuickPlatform(e.target.value);
+                setRandomTopic(null);
+              }}
+              className="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs font-medium text-white"
+            >
+              <option value="facebook">Facebook (Finanzas Profesionales · 65-90s)</option>
+              <option value="youtube">YouTube (Recomendación Película/Serie · 110-170s)</option>
+              <option value="instagram">Instagram (Marvel / GTA 6 · 50-65s)</option>
+              <option value="tiktok">TikTok (Tendencia / Resumen)</option>
+            </select>
+
+            <button
+              type="button"
+              disabled={rolling || busy}
+              onClick={handleRollTopic}
+              className="px-3.5 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Dices className="w-4 h-4" /> {rolling ? "Sorteando..." : "Tema random"}
+            </button>
+
+            <button
+              type="button"
+              disabled={busy || rolling}
+              onClick={handleProduceRandomNow}
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-violet-600 hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Play className="w-3.5 h-3.5" /> Producir ahora
+            </button>
+
+            <button
+              type="button"
+              disabled={busy || rolling}
+              onClick={handleSendRandomToQueue}
+              className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-zinc-200 text-xs font-medium flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Plus className="w-3.5 h-3.5" /> Enviar a cola
+            </button>
+          </div>
+        </div>
+
+        {randomTopic && (
+          <div className="bg-black/40 border border-white/10 rounded-xl p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <span className="px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/30">
+                {randomTopic.niche}
+              </span>
+              <span className="text-zinc-400">
+                Disponibles sin usar: {randomTopic.available_count}/{randomTopic.pool_size}
+              </span>
+            </div>
+            <input
+              value={randomTopic.title}
+              onChange={(e) => setRandomTopic({ ...randomTopic, title: e.target.value })}
+              className="w-full bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-sm font-semibold text-white"
+            />
+            {randomTopic.prompt && <p className="text-xs text-zinc-300 leading-relaxed">{randomTopic.prompt}</p>}
+            {randomTopic.cierre && (
+              <p className="text-xs text-emerald-300/90 font-mono">Cierre sugerido: {randomTopic.cierre}</p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Pipeline 6 Teams Flow */}

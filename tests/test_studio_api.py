@@ -100,3 +100,65 @@ def test_studio_api_endpoints(tmp_path, monkeypatch):
     assert client.get("/api/brand/files").status_code == 200
     assert client.put("/api/brand/file/pipeline", json={"content": "# Actualizado\n"}).status_code == 200
     assert brand_pipeline.with_suffix(".md.bak").exists()
+
+
+def test_random_topic_and_pipeline_start(tmp_path, monkeypatch):
+    local_out = tmp_path / "output"
+    archive_out = tmp_path / "legacy_output"
+    logs_dir = tmp_path / "logs"
+    plantillas = tmp_path / "marca" / "plantillas_temas"
+    for d in (local_out, archive_out, logs_dir / "temas", plantillas):
+        d.mkdir(parents=True, exist_ok=True)
+    (plantillas / "3-facebook.txt").write_text("[FACEBOOK] FINANZAS PROFESIONALES\n", encoding="utf-8")
+
+    cfg_file = tmp_path / "agents_config.json"
+    cfg_file.write_text(json.dumps({"legacy_output_dir": str(archive_out), "roles": {}}), encoding="utf-8")
+
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    monkeypatch.setattr(server, "LOCAL_OUT", local_out)
+    monkeypatch.setattr(server, "LOGS", logs_dir)
+    monkeypatch.setattr(server, "TEMAS_DIR", logs_dir / "temas")
+    monkeypatch.setattr(server, "PIDS_FILE", logs_dir / "studio_pids.json")
+    import trendverso.providers_router as pr
+    monkeypatch.setattr(pr, "CONFIG_PATH", cfg_file)
+
+    client = TestClient(server.app)
+
+    for plat in ("facebook", "youtube", "instagram", "tiktok"):
+        r = client.get(f"/api/topics/random?platform={plat}")
+        assert r.status_code == 200
+        data = r.json()
+        assert data["ok"] is True
+        assert data["platform"] == plat
+        assert data["title"]
+
+    first = client.get("/api/topics/random?platform=facebook").json()["title"]
+    second = client.get("/api/topics/random", params={"platform": "facebook", "exclude": first}).json()["title"]
+    assert second != first
+
+    captured = {}
+
+    class DummyProc:
+        pid = 99999
+
+    def fake_popen(cmd, **kwargs):
+        captured["cmd"] = cmd
+        captured["env"] = kwargs.get("env", {})
+        return DummyProc()
+
+    monkeypatch.setattr(server.subprocess, "Popen", fake_popen)
+
+    start_res = client.post(
+        "/api/pipeline/start",
+        json={"mode": "mock", "platform": "facebook", "until": "evaluador", "random_topic": True},
+    )
+    assert start_res.status_code == 200
+    body = start_res.json()
+    assert body["ok"] is True
+    assert body["topic"]["title"]
+    assert captured["env"]["TV_PLATAFORMA"] == "facebook"
+    nicho_file = Path(captured["env"]["TV_NICHO_FILE"])
+    assert nicho_file.exists()
+    content = nicho_file.read_text(encoding="utf-8")
+    assert "[FACEBOOK] TEMA FIJO:" in content
+    assert "FINANZAS PROFESIONALES" in content

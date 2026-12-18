@@ -77,6 +77,18 @@ export interface QueueData {
   rerender: QueueItem[];
 }
 
+export interface RandomTopic {
+  ok: boolean;
+  platform: string;
+  niche: string;
+  title: string;
+  prompt: string;
+  cierre: string;
+  voice_mode: string;
+  pool_size: number;
+  available_count: number;
+}
+
 export interface AgentRoleConfig {
   label: string;
   team: string;
