@@ -20,6 +20,7 @@ Mapa corto y actualizado del sistema: marca/ESTADO_ACTUAL.md.
 | 6 | Miniatura | Sonnet + Blender | miniaturas/miniatura_youtube|tiktok|facebook|instagram.png |
 | 7 | Evaluador | Sin IA (local) | evaluacion.json + viralidad.json: notas de los correctores, chequeo técnico (si falla → retenido), índice de viralidad 0-100 |
 
+- MODELOS (Freddy, 18 dic 2026, 17:05): GEMINI SOLO PARA INVESTIGAR Y GENERAR. El Investigador trabaja con Gemini (Antigravity, búsqueda en Google; si falla, Claude Sonnet). Las imágenes, los videos (Veo/Omni) y la música (Lyria) se generan con Google (trendverso/google_media.py). TODO lo demás —productor, guion, verificación, pronunciación, descripciones, corrección, dirección, tomas 3D, animación, miniaturas y revisiones— va en Claude, sin respaldo en Gemini. Se configura en Trendverso Studio (studio/agents_config.json).
 - Las correcciones se hacen ANTES de gastar (Freddy, 10 dic 2026): el guion antes de la voz y la animación antes del render. Al final no se re-evalúa con IA: Freddy revisa el video terminado.
 - Si un agente falla, el video se detiene (no sigue con menos detalle).
 - Guion nuevo ⇒ las tomas 3D anteriores se apartan y el Editor las rediseña.
@@ -400,6 +401,25 @@ Voz
 - Nunca se publica el video largo de Welopoai.
 - Desde el 21 dic Instagram publica los videos en español de YouTube y Facebook (ver arriba). Sin marcas de agua de otras apps. Nada se programa solo (logs/no_programar.flag).
 
+
+## Herramientas de Google (18 dic 2026, Freddy)
+
+- INVESTIGAR (único trabajo de texto en Gemini): el Investigador busca en Google; el Verificador (Claude) también busca en la web y abren las páginas antes de afirmar un dato (cifras, fechas,
+  estrenos y en qué plataforma se ve en Latinoamérica). Si no se confirma, no se dice.
+- VIDEO (Veo / Gemini Omni, trendverso/veo.py): después de las tomas 3D y antes del animador. El agente «Director de tomas IA»
+  escribe en inglés el prompt de cada toma: una sola acción al ritmo de la voz, un movimiento de cámara, sin texto, sin brillos,
+  sin objetos nuevos, sin personas reales ni personajes con derechos.
+  · Manual (GOOGLE_VEO=manual, por defecto): deja output/<video>/veo/referencia_N.png (primer cuadro limpio) + prompts.md;
+    Freddy genera en Flow o en la app de Gemini y sube el clip desde el Studio (o scripts/veo_montar.py).
+  · Auto (GOOGLE_VEO=auto + GEMINI_API_KEY): genera, el Revisor visual lo aprueba y reemplaza a la toma de Blender; con
+    GOOGLE_IMAGENES=auto puede sumar UNA toma extra (imagen Nano Banana + video) en el gancho o el giro. Tope diario VEO_MAX_DIA.
+  · Si Google falla o el revisor rechaza, el video sigue con Blender (la cola nunca se frena por Google).
+- IMÁGENES (Nano Banana): para la toma extra y como proveedor de imágenes (IMAGE_PROVIDER=gemini); 9:16, sin texto ni logos.
+- MÚSICA (Lyria, trendverso/musica_gemini.py): manual deja output/<video>/musica_prompt.txt para Flow Music (guardarla como
+  musica/<energía>/cine-gem-*.mp3); auto genera una pista instrumental propia por video. Pistas propias: sin créditos CC BY.
+- GASTO: nada de pago sin el sí de Freddy; topes por día en .env y registro en logs/gasto_google.json.
+- PUBLICACIÓN: UNO por día por red (Facebook, YouTube, Instagram) hasta que Freddy avise de volver a dos. Programación
+  automática del Studio en prueba (PUBLISH_DRY_RUN=true) hasta que Freddy la apruebe.
 
 ## Nombre de la cuenta
 

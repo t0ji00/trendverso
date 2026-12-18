@@ -1,7 +1,7 @@
 {
   "auto_failover": true,
   "default_primary": "claude_code",
-  "default_fallback": "agy",
+  "default_fallback": "claude_code",
   "legacy_output_dir": "../Redes Sociales/output",
   "roles": {
     "investigador": {
@@ -12,13 +12,13 @@
       "effort": "medium",
       "fallback_provider": "claude_code",
       "fallback_model": "sonnet",
-      "description": "Busca nichos virales, tendencias de la semana y datos verificados."
+      "description": "Busca nichos virales, tendencias y datos con Gemini (búsqueda en Google). Único agente de texto en Gemini (18 dic 2026)."
     },
     "productor": {
       "label": "Productor",
       "team": "2 · Producción",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
+      "provider": "claude_code",
+      "model": "sonnet",
       "effort": "high",
       "fallback_provider": "claude_code",
       "fallback_model": "sonnet",
@@ -30,35 +30,35 @@
       "provider": "claude_code",
       "model": "sonnet",
       "effort": "medium",
-      "fallback_provider": "agy",
-      "fallback_model": "gemini-4-neon-high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
       "description": "Escribe el guion cercano al público con gancho, giro y cierre."
     },
     "verificador": {
       "label": "Verificador de datos",
       "team": "3 · Guion",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
-      "effort": "medium",
+      "provider": "claude_code",
+      "model": "haiku",
+      "effort": "high",
       "fallback_provider": "claude_code",
-      "fallback_model": "sonnet",
+      "fallback_model": "haiku",
       "description": "Comprueba cada cifra, fecha y hecho del guion con fuentes."
     },
     "pronunciacion": {
       "label": "Pronunciación",
       "team": "3 · Guion",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
-      "effort": "medium",
+      "provider": "claude_code",
+      "model": "haiku",
+      "effort": "high",
       "fallback_provider": "claude_code",
-      "fallback_model": "sonnet",
+      "fallback_model": "haiku",
       "description": "Adapta nombres en inglés [[en:...]], números y siglas para la voz."
     },
     "descripciones": {
       "label": "Descripciones y Meme",
       "team": "3 · Guion",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
+      "provider": "claude_code",
+      "model": "sonnet",
       "effort": "low",
       "fallback_provider": "claude_code",
       "fallback_model": "sonnet",
@@ -70,28 +70,28 @@
       "provider": "claude_code",
       "model": "opus",
       "effort": "high",
-      "fallback_provider": "agy",
-      "fallback_model": "gemini-4-neon-high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
       "description": "Audita y corrige el guion antes de grabar la voz."
     },
     "director_arte": {
       "label": "Director de arte",
       "team": "5 · Edición",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
+      "provider": "claude_code",
+      "model": "opus",
       "effort": "medium",
       "fallback_provider": "claude_code",
-      "fallback_model": "sonnet",
+      "fallback_model": "opus",
       "description": "Elige paleta, look, acento, marca de agua y apariciones de mascota."
     },
     "director_escenas": {
       "label": "Director de escenas",
       "team": "5 · Edición",
       "provider": "claude_code",
-      "model": "sonnet",
+      "model": "opus",
       "effort": "medium",
-      "fallback_provider": "agy",
-      "fallback_model": "gemini-4-neon-high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
       "description": "Diseña storyboard con tiempos exactos, efectos de sonido y música."
     },
     "toma3d": {
@@ -100,8 +100,8 @@
       "provider": "claude_code",
       "model": "opus",
       "effort": "high",
-      "fallback_provider": "agy",
-      "fallback_model": "gemini-4-neon-high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
       "description": "Escribe scripts de Blender 3D y renderiza escenas clave."
     },
     "animador": {
@@ -110,18 +110,18 @@
       "provider": "claude_code",
       "model": "opus",
       "effort": "high",
-      "fallback_provider": "agy",
-      "fallback_model": "gemini-4-neon-high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
       "description": "Programa la animación completa en React/Remotion y verifica cuadros."
     },
     "corrector_animacion": {
       "label": "Corrector de animación",
       "team": "5 · Edición",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
+      "provider": "claude_code",
+      "model": "opus",
       "effort": "high",
       "fallback_provider": "claude_code",
-      "fallback_model": "sonnet",
+      "fallback_model": "opus",
       "description": "Revisa cuadros previos al render final para detectar fallos visuales."
     },
     "miniatura": {
@@ -130,29 +130,30 @@
       "provider": "claude_code",
       "model": "sonnet",
       "effort": "high",
-      "fallback_provider": "agy",
-      "fallback_model": "gemini-4-neon-high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
       "description": "Diseña y renderiza en Blender las miniaturas por red."
     },
     "revisor_visual": {
       "label": "Revisor visual / Calidad",
       "team": "6 · Miniatura",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
-      "effort": "medium",
+      "provider": "claude_code",
+      "model": "haiku",
+      "effort": "high",
       "fallback_provider": "claude_code",
-      "fallback_model": "sonnet",
+      "fallback_model": "haiku",
       "description": "Evalúa hoja de contacto, calidad final y genera lecciones."
     },
     "veo_director": {
       "label": "Director de tomas IA (Veo)",
       "team": "5 · Edición",
-      "provider": "agy",
-      "model": "gemini-4-carbon-high",
+      "provider": "claude_code",
+      "model": "sonnet",
       "effort": "medium",
       "fallback_provider": "claude_code",
       "fallback_model": "sonnet",
       "description": "Escribe en inglés los prompts de video de cada toma (y propone una toma extra con imagen) para Google Veo/Omni."
     }
-  }
+  },
+  "nota": "18 dic 2026 (Freddy): Gemini solo se usa para INVESTIGAR (investigador) y para GENERAR imágenes, video y música (trendverso/google_media.py). Todo lo demás va en Claude, sin respaldo en Gemini."
 }

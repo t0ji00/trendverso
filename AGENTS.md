@@ -1,6 +1,6 @@
 # Trendverso Studio — Instrucciones compartidas para agentes (Claude Code & Antigravity)
 
-Este proyecto genera videos verticales (9:16) y horizontales (16:9) con un pipeline multiagente híbrido (Claude Code + Antigravity `agy`).
+Este proyecto genera videos verticales (9:16) y horizontales (16:9) con un pipeline multiagente: Claude Code hace casi todo y Gemini (Antigravity `agy` y la API de Gemini) solo investiga y genera imágenes, video y música.
 
 ## Fuentes de verdad obligatorias
 1. **Reglas del pipeline y nichos por red**: lee `marca/pipeline.md`.
@@ -32,3 +32,9 @@ Este proyecto genera videos verticales (9:16) y horizontales (16:9) con un pipel
   2. Si tocaste `studio/web/`, compila con `npm --prefix studio/web run build`.
   3. Verifica `git status` y `git diff --cached`: **NUNCA** incluyas `.env`, `credentials/`, tokens, `logs/`, `output/`, `.venv*`, ni `node_modules/`.
 - **Sincroniza documentación:** si agregas variables en `.env` o un agente/herramienta nueva, actualiza `.env.example` y `README.md` en el mismo commit.
+
+## Reparto Claude / Gemini (Freddy, 18 dic 2026, 17:05)
+- Gemini SOLO para: **investigar** (rol `investigador`, con búsqueda en Google), **generar imágenes** (Nano Banana), **generar videos** (Veo/Omni) y **generar música** (Lyria).
+- Todo lo demás en Claude: productor, guionista, verificador, pronunciación, descripciones, corrector de guion, director de arte, director de escenas, tomas 3D (Blender), animador, corrector de animación, miniaturas, revisor visual y el director de tomas IA (escribe los prompts de Veo).
+- Los roles de Claude no tienen respaldo en Gemini: si Claude llega a su límite, el tema vuelve a la cola (no se anima a medias con otro modelo).
+- Configuración: `studio/agents_config.json` (también desde Trendverso Studio → Agentes). No cambiar este reparto sin que Freddy lo pida.
