@@ -29,9 +29,19 @@ def test_build_claude_and_agy_commands():
     assert "--output-format" in ac and "json" in ac
     assert "--json-schema" in ac
     assert "--model" in ac and "gemini-4-neon-high" in ac
-    assert "--effort" in ac and "xhigh" in ac
+    assert "--effort" not in ac
     assert "--sandbox" in ac
     assert "--dangerously-skip-permissions" not in ac
+
+    ac_no_suffix = pr.build_agy_json_cmd(
+        "/Users/test/.local/bin/agy",
+        prompt_text="hola",
+        schema=schema,
+        model="gemini-4-neon",
+        effort="xhigh",
+        timeout_s=120,
+    )
+    assert "--effort" in ac_no_suffix and "xhigh" in ac_no_suffix
 
 
 def test_extract_json_payload_variants():

@@ -353,6 +353,11 @@ def build_claude_json_cmd(
     return cmd
 
 
+def _agy_model_has_effort(model: str) -> bool:
+    """Devuelve True si el nombre del modelo ya incluye sufijo de esfuerzo (-low/-medium/-high/-xhigh)."""
+    return bool(re.search(r"-(low|medium|high|xhigh)$", (model or "").strip().lower()))
+
+
 def build_agy_json_cmd(
     exe: str,
     *,
@@ -373,13 +378,13 @@ def build_agy_json_cmd(
         json.dumps(schema),
         "--model",
         model,
-        "--effort",
-        normalize_effort(effort, "agy"),
         "--sandbox",
         "--disable-slash-commands",
         "--print-timeout",
         f"{max(30, int(timeout_s))}s",
     ]
+    if not _agy_model_has_effort(model):
+        cmd += ["--effort", normalize_effort(effort, "agy")]
     for d in add_dirs or []:
         cmd += ["--add-dir", str(d)]
     return cmd
@@ -436,14 +441,14 @@ def build_agy_agent_cmd(
         output_format,
         "--model",
         model,
-        "--effort",
-        normalize_effort(effort, "agy"),
         "--mode",
         "accept-edits",
         "--dangerously-skip-permissions",
         "--print-timeout",
         f"{max(60, int(timeout_s))}s",
     ]
+    if not _agy_model_has_effort(model):
+        cmd += ["--effort", normalize_effort(effort, "agy")]
     for d in add_dirs or []:
         cmd += ["--add-dir", str(d)]
     return cmd

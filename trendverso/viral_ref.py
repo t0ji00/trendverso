@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -16,36 +17,70 @@ _FALLOS: list[str] = []
 
 
 def _avisar(run_dir: Path) -> None:
-    """Freddy (10 dic 2026): si yt-dlp falla, avisarle. Notificación del Mac + logs/avisos_ytdlp.md."""
+    """Freddy (10 dic 2026): si yt-dlp falla, anota en logs/avisos_ytdlp.md (popup Mac opcional vía TV_AVISAR_YTDLP=1)."""
     from datetime import datetime
+    LOGS_DIR = ROOT / "logs"
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
     txt = f"## {datetime.now():%Y-%m-%d %H:%M} — {run_dir.name}\n" + "\n".join(f"- {x}" for x in _FALLOS) + "\n\n"
-    with open(ROOT / "logs" / "avisos_ytdlp.md", "a", encoding="utf-8") as fh:
+    with open(LOGS_DIR / "avisos_ytdlp.md", "a", encoding="utf-8") as fh:
         fh.write(txt)
-    try:
-        subprocess.run(["osascript", "-e", 'display notification "No pude descargar el video viral de referencia; el video sigue con la descripción." with title "Trendverso: yt-dlp falló"'],
-                       timeout=10, capture_output=True)
-    except Exception:
-        pass
+    if os.getenv("TV_AVISAR_YTDLP", "0").strip().lower() in ("1", "true", "yes", "on"):
+        try:
+            subprocess.run(
+                [
+                    "osascript",
+                    "-e",
+                    'display notification "No pude descargar el video viral de referencia; el video sigue con la descripción." with title "Trendverso: yt-dlp falló"',
+                ],
+                timeout=10,
+                capture_output=True,
+            )
+        except Exception:
+            pass
 
 
 def _descargar(url: str, dest: Path) -> Path | None:
     py = ROOT / ".venv-voz" / "bin" / "python"
     from .agents.crew import _ensure
     _ensure(py, ["yt-dlp"])
+    for old in dest.glob("ref.*"):
+        try:
+            old.unlink()
+        except Exception:
+            pass
     out = dest / "ref.%(ext)s"
     # 16 dic 2026: YouTube exige un intérprete de JavaScript (deno) para yt-dlp; sin él faltan los formatos y falla.
     import shutil as _sh
     deno = next((d for d in (_sh.which("deno"), str(Path.home() / ".deno/bin/deno"), "/opt/homebrew/bin/deno", "/usr/local/bin/deno") if d and Path(d).exists()), None)
     js = ["--js-runtimes", f"deno:{deno}", "--remote-components", "ejs:github"] if deno else []
-    r = subprocess.run([str(py), "-m", "yt_dlp", "-q", "--no-playlist", "--max-filesize", "150M", *js,
-                        "-f", "bv*[height<=720]+ba/b[height<=720]/b", "--merge-output-format", "mp4",
-                        "--match-filter", "duration < 240", "-o", str(out), url],
-                       capture_output=True, text=True, timeout=300)
-    f = next(iter(sorted(dest.glob("ref.*"))), None)
+    cmd = [
+        str(py),
+        "-m",
+        "yt_dlp",
+        "--no-warnings",
+        "--no-progress",
+        "--no-playlist",
+        "--max-filesize",
+        "150M",
+        *js,
+        "--download-sections",
+        "*0:00-01:30",
+        "-f",
+        "bv*[height<=720]+ba/b[height<=720]/b",
+        "--merge-output-format",
+        "mp4",
+        "-o",
+        str(out),
+        url,
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    f = next((p for p in sorted(dest.glob("ref.*")) if not p.name.endswith(".part")), None)
     if r.returncode != 0 or f is None:
-        err = [l for l in (r.stderr or "").splitlines() if l.startswith("ERROR")] or [(r.stderr or "sin salida").strip()[-200:]]
-        log.warning("yt-dlp FALLÓ con %s (%s)%s", url, err[-1][:240], "" if deno else " [sin deno: ejecuta scripts/_Instalar deno.command]")
-        _FALLOS.append(f"{url}: {(r.stderr or 'sin salida').strip()[-200:]}")
+        raw_err = ((r.stderr or "") + "\n" + (r.stdout or "")).strip()
+        err_lines = [l for l in raw_err.splitlines() if "ERROR" in l]
+        detail = (err_lines[-1] if err_lines else (raw_err[-240:] if raw_err else "sin salida"))[:240]
+        log.warning("yt-dlp FALLÓ con %s (%s)%s", url, detail, "" if deno else " [sin deno: ejecuta scripts/_Instalar deno.command]")
+        _FALLOS.append(f"{url}: {detail}")
         return None
     return f
 
@@ -67,6 +102,9 @@ def _duracion(f: Path) -> float:
 
 def analizar(run_dir: Path, urls: list[str]) -> str:
     """Devuelve una línea «Desglose del video viral (MEDIDO…)» para el resumen del investigador, o "" si no se pudo."""
+    if os.getenv("TV_DESCARGAR_VIRAL", "1").strip().lower() in ("0", "false", "no", "off"):
+        log.info("Video viral: descarga desactivada por TV_DESCARGAR_VIRAL=0.")
+        return ""
     dest = run_dir / "viral_ref"
     dest.mkdir(exist_ok=True)
     _FALLOS.clear()
