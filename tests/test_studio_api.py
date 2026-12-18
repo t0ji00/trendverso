@@ -162,3 +162,46 @@ def test_random_topic_and_pipeline_start(tmp_path, monkeypatch):
     content = nicho_file.read_text(encoding="utf-8")
     assert "[FACEBOOK] TEMA FIJO:" in content
     assert "FINANZAS PROFESIONALES" in content
+
+
+def test_latest_log_filter_and_queue_start_guards(tmp_path, monkeypatch):
+    logs_dir = tmp_path / "logs"
+    temas_dir = logs_dir / "temas"
+    rehacer_dir = logs_dir / "rehacer"
+    rerender_dir = logs_dir / "rerender"
+    for d in (logs_dir, temas_dir, rehacer_dir, rerender_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    corto_log = logs_dir / "corto-2026-12-18-132303.log"
+    corto_log.write_text("13:23:03 trendverso Inicio real\n", encoding="utf-8")
+    queue_log = logs_dir / "studio-queue-2026-12-18-132416.log"
+    queue_log.write_text("Cola en pausa (logs/PAUSA).\n", encoding="utf-8")
+    (logs_dir / "studio.log").write_text("Uvicorn running\n", encoding="utf-8")
+
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    monkeypatch.setattr(server, "LOGS", logs_dir)
+    monkeypatch.setattr(server, "TEMAS_DIR", temas_dir)
+    monkeypatch.setattr(server, "REHACER_DIR", rehacer_dir)
+    monkeypatch.setattr(server, "RERENDER_DIR", rerender_dir)
+    monkeypatch.setattr(server, "PAUSA_FILE", logs_dir / "PAUSA")
+    monkeypatch.setattr(server, "PIDS_FILE", logs_dir / "studio_pids.json")
+
+    assert server._latest_log().name == "corto-2026-12-18-132303.log"
+
+    client = TestClient(server.app)
+
+    # Cola vacía -> HTTP 400
+    monkeypatch.setattr(server, "_trendverso_processes", lambda: [])
+    empty_res = client.post("/api/pipeline/start", json={"mode": "queue"})
+    assert empty_res.status_code == 400
+
+    # Si hay PAUSA y ya hay un proceso corriendo -> quita PAUSA y reporta already_running
+    (logs_dir / "PAUSA").write_text("pausa\n", encoding="utf-8")
+    monkeypatch.setattr(server, "_trendverso_processes", lambda: [{"pid": 47763, "ppid": 1, "cmd": "python -m trendverso", "meta": {}}])
+    running_res = client.post("/api/pipeline/start", json={"mode": "queue"})
+    assert running_res.status_code == 200
+    body = running_res.json()
+    assert body["already_running"] is True
+    assert body["unpaused"] is True
+    assert body["pid"] == 47763
+    assert not (logs_dir / "PAUSA").exists()

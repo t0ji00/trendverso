@@ -211,27 +211,53 @@ def _pid_alive(pid: int) -> bool:
         return False
 
 
+def _pid_cwd(pid: int) -> str:
+    """Devuelve el directorio de trabajo actual de `pid` usando `lsof` (o cadena vacía)."""
+    try:
+        out = subprocess.run(
+            ["lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        ).stdout
+        for line in out.splitlines():
+            if line.startswith("n"):
+                return line[1:].strip()
+    except Exception:
+        pass
+    return ""
+
+
 def _trendverso_processes() -> list[dict[str, Any]]:
     """Lista únicamente procesos pertenecientes a THIS workspace (`/Users/freddy/Documents/trendverso`)."""
     tracked = {int(x["pid"]): x for x in _read_pids() if isinstance(x, dict) and x.get("pid")}
     active: list[dict[str, Any]] = []
-    root_str = str(ROOT.resolve())
+    root_resolved = ROOT.resolve()
+    root_str = str(root_resolved)
     try:
         out = subprocess.run(["ps", "-Ao", "pid=,ppid=,command="], capture_output=True, text=True, timeout=3).stdout
     except Exception:
         out = ""
-    seen_pids: set[int] = set()
     for raw in out.splitlines():
         m = re.match(r"^\s*(\d+)\s+(\d+)\s+(.*)$", raw)
         if not m:
             continue
         pid, ppid, cmd = int(m[1]), int(m[2]), m[3]
-        if "Redes Sociales" in cmd:
+        if "Redes Sociales" in cmd or "studio/server.py" in cmd:
             continue
-        is_this_root = root_str in cmd or pid in tracked
-        is_pipeline = (" -m trendverso" in cmd or "studio/server.py" in cmd)
-        if is_this_root and is_pipeline and "studio/server.py" not in cmd:
-            seen_pids.add(pid)
+        is_pipeline = " -m trendverso" in cmd or "rerender_libre.py" in cmd
+        if not is_pipeline:
+            continue
+        is_this_root = (root_str in cmd) or (pid in tracked)
+        if not is_this_root:
+            cwd = _pid_cwd(pid)
+            if not cwd or "Redes Sociales" in cwd:
+                continue
+            try:
+                is_this_root = Path(cwd).resolve() == root_resolved
+            except Exception:
+                is_this_root = cwd == root_str
+        if is_this_root:
             active.append({
                 "pid": pid,
                 "ppid": ppid,
@@ -346,12 +372,19 @@ def _parse_log(path: Path) -> list[dict[str, Any]]:
 def _latest_log() -> Path | None:
     if not LOGS.exists():
         return None
-    logs = sorted(
-        (p for p in LOGS.glob("*.log") if p.stat().st_size > 0 and p.name != "studio.log"),
+    ignored = {"studio.log"}
+    all_logs = sorted(
+        (
+            p
+            for p in LOGS.glob("*.log")
+            if p.stat().st_size > 0 and p.name not in ignored and not p.name.startswith("studio-queue-")
+        ),
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
-    return logs[0] if logs else None
+    preferred_prefixes = ("corto-", "largo-", "rehacer-", "rerender-")
+    preferred = [p for p in all_logs if p.name.startswith(preferred_prefixes)]
+    return (preferred or all_logs)[0] if (preferred or all_logs) else None
 
 
 def _averages() -> dict[str, Any]:
@@ -752,7 +785,7 @@ async def api_logs_stream(request: Request):
                     txt = log.read_text(encoding="utf-8", errors="replace")
                     lines = txt.splitlines()[-80:]
                     last_pos = log.stat().st_size
-                    payload = json.dumps({"log": log.name, "lines": lines}, ensure_ascii=False)
+                    payload = json.dumps({"log": log.name, "lines": lines, "reset": True}, ensure_ascii=False)
                     yield f"data: {payload}\n\n"
                 else:
                     size = log.stat().st_size
@@ -783,7 +816,26 @@ def api_pipeline_start(req: PipelineStartReq):
     LOGS.mkdir(parents=True, exist_ok=True)
     py = str(ROOT / ".venv" / "bin" / "python")
     chosen_topic: dict[str, Any] | None = None
+    unpaused = False
     if req.mode == "queue":
+        if PAUSA_FILE.exists():
+            PAUSA_FILE.unlink()
+            unpaused = True
+        procs = _trendverso_processes()
+        if procs:
+            latest = _latest_log()
+            pid = int(procs[0]["pid"])
+            return {
+                "ok": True,
+                "already_running": True,
+                "unpaused": unpaused,
+                "pid": pid,
+                "log": latest.name if latest else "",
+                "detail": f"Ya hay un video produciéndose ahora (PID {pid}). La cola continuará automáticamente al terminar.",
+            }
+        q = _list_queue()
+        if not (q["temas"] or q["rehacer"] or q["rerender"]):
+            raise HTTPException(400, "La cola está vacía. Agrega al menos un tema o usa 'Encolar random'.")
         cmd = ["bash", str(ROOT / "scripts" / "_Video con tema.command")]
         log_file = LOGS / f"studio-queue-{datetime.now():%Y-%m-%d-%H%M%S}.log"
         env = dict(os.environ)
@@ -842,7 +894,9 @@ def api_pipeline_start(req: PipelineStartReq):
     pids = [x for x in _read_pids() if _pid_alive(int(x.get("pid", 0)))]
     pids.append({"pid": proc.pid, "mode": req.mode, "started": datetime.now().isoformat(), "log": log_file.name})
     _write_pids(pids)
-    resp: dict[str, Any] = {"ok": True, "pid": proc.pid, "log": log_file.name}
+    resp: dict[str, Any] = {"ok": True, "pid": proc.pid, "log": log_file.name, "unpaused": unpaused}
+    if req.mode == "queue":
+        resp["detail"] = "Cola iniciada en Trendverso" + (" (pausa desactivada)" if unpaused else "")
     if chosen_topic is not None:
         resp["topic"] = chosen_topic
     return resp

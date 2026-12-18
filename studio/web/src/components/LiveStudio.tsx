@@ -48,7 +48,7 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
       try {
         const data = JSON.parse(ev.data);
         if (Array.isArray(data.lines)) {
-          setLiveLines((prev) => [...prev, ...data.lines].slice(-120));
+          setLiveLines((prev) => (data.reset ? data.lines : [...prev, ...data.lines]).slice(-120));
         }
       } catch {
         // ignorar
@@ -57,11 +57,11 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
     return () => es.close();
   }, []);
 
-  const handleAction = async (fn: () => Promise<unknown>, msg: string) => {
+  const handleAction = async (fn: () => Promise<any>, msg: string) => {
     setBusy(true);
     try {
-      await fn();
-      onNotify(msg);
+      const res = await fn();
+      onNotify(res?.detail || msg);
       onRefresh();
     } catch (e: any) {
       onNotify(`Error: ${e.message || e}`);

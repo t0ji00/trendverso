@@ -16,7 +16,15 @@ export const api = {
     until = "evaluador",
     options?: { topic_title?: string; topic_prompt?: string; topic_cierre?: string; random_topic?: boolean }
   ) =>
-    req<{ ok: boolean; pid: number; log: string; topic?: Partial<import("./types").RandomTopic> }>("/api/pipeline/start", {
+    req<{
+      ok: boolean;
+      pid: number;
+      log: string;
+      already_running?: boolean;
+      unpaused?: boolean;
+      detail?: string;
+      topic?: Partial<import("./types").RandomTopic>;
+    }>("/api/pipeline/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode, platform, until, ...(options || {}) }),
