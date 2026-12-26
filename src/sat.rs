@@ -1,7 +1,8 @@
-//! My Marble World: videos de canicas. Una canción, un mundo nuevo que dibuja `sat.c` y tres clips cortos.
+//! My Marble World: videos de canicas. Una canción, un mundo nuevo y tres clips cortos.
+//! `sat.c` calcula piezas, canicas y cámara; `herramientas/canicas` lo dibuja con Three.js.
 use crate::config::*;
 use crate::ia::Agente;
-use crate::media::{dur, ff, ffmpeg};
+use crate::media::{dur, ff};
 use crate::procesos::{abrir_studio, yo};
 use crate::sat_musica::{self as musica, Partitura};
 use crate::textos::{dumps, dumps_in, format as formato};
@@ -12,9 +13,6 @@ use chrono::Local;
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 const TAGS: [&str; 5] = ["satisfying", "oddlysatisfying", "marblerun", "asmr", "animation"];
 const PREGUNTAS: [&str; 4] = [
@@ -26,6 +24,9 @@ const PREGUNTAS: [&str; 4] = [
 
 fn aqui() -> PathBuf {
     root("trendverso/satisfactorio")
+}
+fn taller() -> PathBuf {
+    root("herramientas/canicas")
 }
 fn estado_dir() -> PathBuf {
     logs().join("satisfactorio")
@@ -117,24 +118,25 @@ fn lugares() -> Vec<String> {
     viejos.chain(mundos().iter().map(|e| gs(&e.ficha, "lugar"))).filter(|l| !l.is_empty()).collect()
 }
 
-/// Escribe el archivo que junta todas las escenas para el motor.
-fn unir(destino: &Path, extra: Option<(&Path, i64)>) -> Result<()> {
-    let (mut l, mut casos) = (String::new(), String::new());
-    for e in escenas() {
-        l += &format!("#include \"{}\"\n", ps(&e.archivo));
-        casos += &format!("if(e.k=={0})esc_{0}(e,t,s,todo,u);else ", e.k);
-    }
-    if let Some((f, k)) = extra {
-        l += &format!("#include \"{}\"\n", ps(f));
-        casos += &format!("if(e.k=={k})esc_nueva(e,t,s,todo,u);else ");
-    }
-    write_atomic(destino, format!("{l}static void nueva(Esc e,float t,int s,int todo,float u){{{casos}(void)0;}}\n").as_bytes())
+/// Mete un mundo en el motor: sus saltos siguen la melodía y cada voz de la partitura tiene su canica.
+fn envolver(escena: &Path, destino: &Path) -> Result<()> {
+    let m = ps(&taller().join("motor"));
+    let cambios = ["hop", "spr", "gl", "alto"];
+    let pone: String = cambios.iter().map(|x| format!("#define {x} ml_{x}\n")).collect();
+    let quita: String = cambios.iter().map(|x| format!("#undef {x}\n")).collect();
+    let t = format!(
+        "static float datos[32];\n#include \"{m}/melodia.h\"\n{pone}#include \"{}\"\n{quita}#include \"{m}/voces_mundo.h\"\n\
+         static void nueva(Esc e,float t,int s,int todo,float u){{vm_mundo(e,t,s,todo,u);}}\n",
+        ps(&resolve(escena))
+    );
+    write_atomic(destino, t.as_bytes())
 }
 
-fn compilar(nuevas: &Path, salida: &Path, op: &[String]) -> Result<Out> {
+/// Compila `sat.c` (medidas) o un programa de `herramientas/canicas/motor` con el mundo ya envuelto.
+fn compilar(fuente: &Path, nuevas: &Path, salida: &Path, op: &[String]) -> Result<Out> {
     let cc = find_bin("clang").or(find_bin("gcc")).unwrap_or("cc".into());
     let mut a = op.to_vec();
-    a.extend(sv!["-w", format!("-DNUEVAS=\"{}\"", ps(nuevas)), ps(&aqui().join("sat.c")), "-o", ps(salida), "-lm"]);
+    a.extend(sv!["-w", format!("-I{}", ps(&aqui())), format!("-DNUEVAS=\"{}\"", ps(nuevas)), ps(fuente), "-o", ps(salida), "-lm"]);
     run(&mut args(&cc, &a), None, 180)
 }
 
@@ -142,20 +144,58 @@ fn rapido() -> Vec<String> {
     sv!["-O3", "-ffast-math", if cfg!(target_os = "macos") { "-mcpu=native" } else { "-march=native" }]
 }
 
-/// Pasa los cuadros crudos del motor a ffmpeg.
-fn dibujar(motor: &Path, a: &[String], cwd: &Path, tam: &str, fps: &str, salida: &[String]) -> Result<()> {
-    let mut m = Command::new(motor).args(a).current_dir(cwd).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
-    let cuadros = m.stdout.take().context("El motor no dio imagen")?;
-    let e = Command::new(ffmpeg())
-        .args(["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", tam, "-r", fps, "-i", "-"])
-        .args(salida)
-        .current_dir(cwd)
-        .stdin(cuadros)
-        .output()?;
-    if !m.wait()?.success() || !e.status.success() {
-        bail!("El motor no pudo dibujar: {}", tail(&String::from_utf8_lossy(&e.stderr), 300));
+/// Compila el exportador de un mundo: escribe lo que Three.js necesita de cada cuadro.
+fn exportador(nuevas: &Path, salida: &Path) -> Result<()> {
+    let r = compilar(&taller().join("motor/exporta.c"), nuevas, salida, &rapido())?;
+    if !r.ok {
+        bail!("No compila el motor de canicas: {}", tail(&r.stderr, 600));
     }
     Ok(())
+}
+
+fn remotion(a: &[String], secs: u64) -> Result<Out> {
+    let mut v = sv!["remotion"];
+    v.extend_from_slice(a);
+    let npx = find_bin("npx").unwrap_or("/opt/homebrew/bin/npx".into());
+    run(args(&npx, &v).current_dir(taller()), None, secs)
+}
+
+/// El programa de dibujo empaquetado; se rehace solo si cambió su código.
+fn paquete() -> Result<PathBuf> {
+    let (d, listo) = (taller().join("salidas/bundle"), taller().join("salidas/bundle/index.html"));
+    let nuevo = ls(&taller().join("src")).iter().map(|f| mtime(f)).fold(0.0, f64::max);
+    if !listo.is_file() || mtime(&listo) < nuevo {
+        if !taller().join("node_modules/remotion").exists() {
+            bail!("Falta instalar el dibujo de canicas: npm ci en herramientas/canicas.");
+        }
+        let vacio = taller().join("salidas/vacio");
+        std::fs::create_dir_all(&vacio)?;
+        let o = remotion(
+            &sv!["bundle", "src/index.tsx", format!("--public-dir={}", ps(&vacio)), format!("--out-dir={}", ps(&d)), "--log=error"],
+            600,
+        )?;
+        if !o.ok || !listo.is_file() {
+            bail!("No se pudo preparar el dibujo de canicas: {}", tail(&o.fallo(), 400));
+        }
+        std::fs::create_dir_all(d.join("public"))?;
+    }
+    Ok(d)
+}
+
+/// Dibuja con Three.js los cuadros exportados en `cuadros` (con su `mundo.glsl`).
+fn dibujar(cuadros: &Path, salida: &Path, mut props: Value, op: &[String]) -> Result<Out> {
+    let b = paquete()?;
+    let nombre = format!("v{}", std::process::id());
+    let enlace = b.join("public").join(&nombre);
+    let _ = std::fs::remove_file(&enlace);
+    std::os::unix::fs::symlink(resolve(cuadros), &enlace)?;
+    props["carpeta"] = json!(nombre);
+    props["detalle"] = json!(1);
+    let mut a = sv!["render", ps(&b), "Canicas", ps(salida), "--gl=angle", "--timeout=240000", "--log=error", format!("--props={}", dumps(&props))];
+    a.extend_from_slice(op);
+    let r = remotion(&a, 7200);
+    let _ = std::fs::remove_file(&enlace);
+    r
 }
 
 // --- Mundos nuevos ----------------------------------------------------------------
@@ -194,7 +234,7 @@ impl Medidas {
         (1..self.m.len()).fold(1, |a, b| if self.m[b][i] > self.m[a][i] { b } else { a })
     }
 
-    fn todas(&self, notas: &[f64]) -> Value {
+    fn todas(&self, notas: &[f64], voces: &[f64]) -> Value {
         let (f, m, n) = (&self.f, &self.m, self.f.len());
         let max = |i: usize| f.iter().map(|x| x[i]).fold(0.0, f64::max);
         let nuevas: Vec<i64> = (0..ETAPAS).map(|e| m.iter().filter(|r| r[0] as usize == e).map(|r| r[1]).sum::<f64>() as i64).collect();
@@ -210,25 +250,27 @@ impl Medidas {
             "alejarse_al_final": round(m[n - 1][6] / parte(m.iter().map(|x| x[6]), 0.4).max(0.01), 2),
             "puntos": (max(1) / 4.0 + movidas + 10.0 * parte(f.iter().map(|x| x[4]), 0.9)).round_ties_even() as i64,
         });
-        for (k, v) in self.sincronia(notas).as_object().unwrap() {
+        for (k, v) in self.sincronia(notas, voces).as_object().unwrap() {
             r[k] = v.clone();
         }
         r
     }
 
-    /// Cuántos rebotes de la canica principal caen en una nota, y al revés.
-    fn sincronia(&self, notas: &[f64]) -> Value {
+    /// Cuántos rebotes de la canica principal caen en una nota, y cuántas notas toca alguna canica (`voces`: golpes de las otras dos).
+    fn sincronia(&self, notas: &[f64], voces: &[f64]) -> Value {
         let v: Vec<[f64; 3]> = self.m.windows(2).map(|w| [8, 9, 10].map(|k| w[1][k] - w[0][k])).collect();
         let mut q = vec![0.0];
         q.extend(v.windows(2).map(|w| (0..3).map(|k| (w[1][k] - w[0][k]).powi(2)).sum::<f64>().sqrt()));
-        let lim = (5.0 * parte(q.iter().copied(), 0.5)).max(0.055);
+        // El golpe se reparte en los cuadros que dura el hundimiento: basta con el doble y medio de lo normal en el aire
+        let lim = (2.5 * parte(q.iter().copied(), 0.5)).max(0.02);
         let golpes: Vec<f64> = (2..q.len() - 2)
             .filter(|i| q[*i] > lim && q[*i] >= q[i - 2..=i + 2].iter().copied().fold(0.0, f64::max))
             .map(|i| i as f64 / 60.0)
             .collect();
-        let cerca = |t: f64, l: &[f64]| l.iter().any(|x| (t - x).abs() <= 0.034);
-        let (bien, mal): (Vec<f64>, Vec<f64>) = golpes.iter().copied().partition(|t| cerca(*t, notas));
-        let oidas = notas.iter().filter(|x| cerca(**x, &golpes)).count();
+        // La canica toca en la nota y se hunde hasta 0.1 s con la pieza: el cambio de dirección se ve un poco después
+        let va = |golpe: f64, nota: f64| (-0.034..=0.1).contains(&(golpe - nota));
+        let (bien, mal): (Vec<f64>, Vec<f64>) = golpes.iter().copied().partition(|g| notas.iter().any(|n| va(*g, *n)));
+        let oidas = notas.iter().filter(|n| golpes.iter().any(|g| va(*g, **n)) || voces.iter().any(|g| (g - **n).abs() <= 0.034)).count();
         json!({
             "rebotes": golpes.len(), "rebotes_en_nota": round(bien.len() as f64 / golpes.len().max(1) as f64, 3),
             "notas_con_rebote": round(oidas as f64 / notas.len().max(1) as f64, 3),
@@ -261,6 +303,10 @@ fn revisar_ficha(d: &Path) -> std::result::Result<Value, String> {
 fn probar(d: &Path) -> Result<(Vec<String>, Value)> {
     let malo = |t: String| Ok((vec![t], json!({})));
     let f = d.join("escena_nueva.h");
+    let glsl = read_lossy(&d.join("escena_nueva.glsl")).unwrap_or_default();
+    if !glsl.contains("vec3 piso(") || !glsl.contains("vec3 cielo(") {
+        return malo("Falta escena_nueva.glsl con las funciones piso y cielo.".into());
+    }
     let Some(t) = read_lossy(&f) else { return malo("Falta escena_nueva.h".into()) };
     let t = re!(r"(?s)/\*.*?\*/").replace_all(&t, "").into_owned();
     let t = re!(r"//.*").replace_all(&t, "").into_owned();
@@ -275,7 +321,7 @@ fn probar(d: &Path) -> Result<(Vec<String>, Value)> {
         Err(e) => return malo(e),
     };
     let nuevas = d.join("nuevas.h");
-    unir(&nuevas, Some((&f, 99)))?;
+    envolver(&f, &nuevas)?;
     let cab = read_json(&d.join("cancion.json")).context("Falta cancion.json")?;
     let notas = std::fs::read_to_string(d.join("notas.txt"))?;
     let (total, sem) = (gf(&cab, "total"), gi(&cab, "semilla"));
@@ -288,7 +334,7 @@ fn probar(d: &Path) -> Result<(Vec<String>, Value)> {
         ("motor_seguro", sv!["-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]),
         ("motor", rapido()),
     ] {
-        let r = compilar(&nuevas, &d.join(sale), &op)?;
+        let r = compilar(&aqui().join("sat.c"), &nuevas, &d.join(sale), &op)?;
         if !r.ok && sale == "motor_seguro" && r.stderr.contains("clang_rt") {
             seguro = false;
         } else if !r.ok {
@@ -310,7 +356,17 @@ fn probar(d: &Path) -> Result<(Vec<String>, Value)> {
             return malo(format!("Error de memoria o de cálculo al correrla con {que}:\n{}", cut(&r.stderr, 1500)));
         }
     }
-    let m = Medidas::leer(&info("motor", "p.txt", 1080, 1920, n)?.text())?.todas(&musica::segundos(&notas));
+    let r = compilar(&taller().join("motor/comprueba_voces.c"), &nuevas, &d.join("voces"), &rapido())?;
+    if !r.ok {
+        return malo(format!("No compila la prueba de las canicas:\n{}", tail(&r.stderr, 1200)));
+    }
+    let o = run(args(&ps(&d.join("voces")), &sv!["p.txt", sem]).current_dir(d), None, 900)?;
+    if !o.ok {
+        return malo("La prueba de las canicas se cortó: revisa posiciones y tamaños de arreglos.".into());
+    }
+    let voces = o.text();
+    let golpes: Vec<f64> = voces.lines().filter_map(|l| l.strip_prefix("GOLPES ")).flat_map(|l| l.split(' ')).filter_map(|x| x.parse().ok()).collect();
+    let m = Medidas::leer(&info("motor", "p.txt", 1080, 1920, n)?.text())?.todas(&musica::segundos(&notas), &golpes);
     let pct = |k: &str| format!("{:.0}%", gf(&m, k) * 100.0);
     let v = |k: &str| gf(&m, k);
     let mut prob = vec![];
@@ -335,23 +391,11 @@ fn probar(d: &Path) -> Result<(Vec<String>, Value)> {
     si(!flojas.is_empty(), tx!("creador.probar.t5"; dumps(&json!(flojas))));
     si(v("alejarse_al_final") < 1.6, tx!("creador.probar.t6"; v("alejarse_al_final")));
     si(v("puntos") < meta_puntos() as f64, tx!("creador.probar.t7"; v("puntos"), meta_puntos()));
+    prob.extend(voces.lines().filter_map(|l| l.strip_prefix("FALLA: ")).map(|l| format!("Canicas: {}.", l.trim())));
+    if voces.contains("CANICAS: hay que corregir") && !voces.contains("FALLA: ") {
+        prob.push("Las canicas no pasan la prueba: revisa choques y encuadre.".into());
+    }
     // Dos hojas para que el agente y el revisor vean el resultado
-    let hoja = |nombre: &str, cuadros: Vec<i64>, col: usize| -> Result<()> {
-        let t = tempfile::tempdir()?;
-        for (i, c) in cuadros.iter().enumerate() {
-            let c = (*c).clamp(0, n - 1);
-            dibujar(
-                &d.join("motor"),
-                &sv!["p.txt", 270, 480, c, c + 1, 60, sem],
-                d,
-                "270x480",
-                "60",
-                &sv!["-frames:v", "1", ps(&t.path().join(format!("c{i:02}.png")))],
-            )?;
-        }
-        let malla = format!("tile={col}x{}", cuadros.len().div_ceil(col));
-        ff(&sv!["-i", ps(&t.path().join("c%02d.png")), "-frames:v", "1", "-vf", malla, ps(&d.join(nombre))])
-    };
     let leer = |c: char| notas.lines().filter(move |l| l.starts_with(c)).filter_map(|l| l[2..].trim().parse::<f64>().ok()).collect::<Vec<_>>();
     let (et, fin) = (leer('S'), leer('F').first().copied().unwrap_or(total));
     if et.len() < 4 {
@@ -360,9 +404,49 @@ fn probar(d: &Path) -> Result<(Vec<String>, Value)> {
     let mut seg: Vec<f64> = et.windows(2).flat_map(|w| [0.25, 0.75].map(|x| w[0] + (w[1] - w[0]) * x)).collect();
     let u = et[et.len() - 1];
     seg.extend([u + (fin - u) * 0.5, (fin + 2.0).min(total - 0.1)]);
-    hoja("hoja.png", seg.iter().map(|t| (t * 60.0) as i64).collect(), 7)?;
+    let mut cuadros: Vec<i64> = seg.iter().map(|t| (t * 60.0) as i64).collect();
+    let primeros = cuadros.len();
     let (a, b) = ((et[3] * 60.0) as i64 - 60, (fin * 60.0) as i64 - 120);
-    hoja("movimiento.png", (0..5).map(|i| a + 24 * i).chain((0..5).map(|i| b + 48 * i)).collect(), 5)?;
+    cuadros.extend((0..5).map(|i| a + 24 * i).chain((0..5).map(|i| b + 48 * i)));
+    cuadros.iter_mut().for_each(|c| *c = (*c).clamp(0, n - 1));
+    let t = tempfile::tempdir()?;
+    let (exp, bin, fotos) = (t.path().join("exporta"), t.path().join("cuadros"), t.path().join("fotos"));
+    exportador(&nuevas, &exp)?;
+    std::fs::create_dir_all(&bin)?;
+    std::fs::write(bin.join("mundo.glsl"), &glsl)?;
+    for c in &cuadros {
+        let o = run(args(&ps(&exp), &sv!["p.txt", c, c + 1, 60, sem, ps(&bin)]).current_dir(d), None, 120)?;
+        if !o.ok {
+            return malo(format!("El motor no pudo calcular el cuadro {c}."));
+        }
+    }
+    let o = dibujar(
+        &bin,
+        &fotos,
+        json!({"muestras": 4, "desde": 0, "cuadros": cuadros.len(), "lista": cuadros}),
+        &sv!["--sequence", "--image-format=png", "--concurrency=1", "--scale=0.25"],
+    )?;
+    if !o.ok {
+        let e = format!("{}\n{}", o.stderr, o.text());
+        let l: Vec<String> = re!(r"ERROR: 0:(\d+)([^\n]{0,200})").captures_iter(&e).take(3).map(|c| format!("línea {}{}", &c[1], &c[2])).collect();
+        if l.is_empty() {
+            bail!("No se pudo dibujar la prueba: {}", tail(&e, 500));
+        }
+        prob.push(format!("escena_nueva.glsl no compila: {}", l.join(" | ")));
+        return Ok((prob, m));
+    }
+    let fotos: Vec<PathBuf> = ls(&fotos).into_iter().filter(|f| ext(f) == "png").collect();
+    if fotos.len() != cuadros.len() {
+        bail!("La prueba dio {} fotos de {}.", fotos.len(), cuadros.len());
+    }
+    for (nombre, v, col) in [("hoja.png", &fotos[..primeros], 7), ("movimiento.png", &fotos[primeros..], 5)] {
+        let c = t.path().join(nombre.trim_end_matches(".png"));
+        std::fs::create_dir_all(&c)?;
+        for (i, f) in v.iter().enumerate() {
+            std::fs::rename(f, c.join(format!("c{i:02}.png")))?;
+        }
+        ff(&sv!["-i", ps(&c.join("c%02d.png")), "-frames:v", "1", "-vf", format!("tile={col}x{}", v.len().div_ceil(col)), ps(&d.join(nombre))])?;
+    }
     Ok((prob, m))
 }
 
@@ -377,14 +461,26 @@ pub fn main_probar() -> Result<()> {
     Ok(())
 }
 
-const PIEZAS_MUNDO: [&str; 4] = ["escena_nueva.h", "escena.json", "hoja.png", "movimiento.png"];
+const PIEZAS_MUNDO: [&str; 5] = ["escena_nueva.h", "escena_nueva.glsl", "escena.json", "hoja.png", "movimiento.png"];
+
+/// Lo aprendido: las reglas fijas de los videos anteriores y lo que le faltó al último.
+fn lecciones(ultimo: Option<&Value>) -> String {
+    let mut t = read_lossy(&root("marca/satisfactorio_lecciones.md")).unwrap_or_default().trim().to_string();
+    if let Some(f) = ultimo {
+        if gb(f, "mejora") {
+            t += &format!("\n- El último video estrenó: {}. La tuya tiene que ser otra.", gs(f, "mejora"));
+        }
+        strs(f, "por_mejorar").iter().for_each(|q| t += &format!("\n- Al último le faltó: {q}"));
+    }
+    if t.is_empty() { "(todavía no hay)".into() } else { t }
+}
 
 /// Un agente inventa un lugar nuevo; se queda la mejor de hasta tres versiones.
 fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
     let k = escenas().iter().map(|e| e.k).max().unwrap_or(0).max(6) + 1;
     let d = estado_dir().join(format!("mundo-{k:02}"));
     std::fs::create_dir_all(&d)?;
-    for f in ["mundos.h", "mundo_ejemplo.h"] {
+    for f in ["mundos.h", "mundo_ejemplo.h", "mundo_ejemplo.glsl"] {
         std::fs::copy(aqui().join(f), d.join(f))?;
     }
     std::fs::copy(aqui().join("sat.c"), d.join("motor.c"))?;
@@ -393,6 +489,7 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
     let ant = mundos().pop();
     if let Some(a) = &ant {
         std::fs::copy(&a.archivo, d.join("ejemplo_ultimo.h"))?;
+        let _ = std::fs::copy(a.archivo.with_extension("glsl"), d.join("ejemplo_ultimo.glsl"));
     }
     if let Some(img) = ant.as_ref().map(|a| a.archivo.clone()).or(escenas().pop().map(|e| e.archivo)).map(|f| f.with_extension("png")) {
         let _ = std::fs::copy(img, d.join("anterior.png"));
@@ -400,8 +497,9 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
     let prueba = format!("{} probar-mundo", ps(&yo()));
     let permitido = format!("Read,Write,Edit,Glob,Grep,Bash({prueba}),Bash(ls:*)");
     let lug = lugares().join(", ");
+    let lec = lecciones(ant.as_ref().map(|a| &a.ficha));
     let mut fallas: Vec<String> = vec![];
-    let mut mejor: Option<(f64, Value, Vec<Vec<u8>>)> = None;
+    let mut mejor: Option<(f64, Value, Vec<String>, Vec<Vec<u8>>)> = None;
     for ronda in 1..=2 {
         log!("satisfactorio", "Escena nueva {k}, ronda {ronda}: el agente diseña el mundo y lo prueba (40-90 min)…");
         let corrige = if fallas.is_empty() {
@@ -414,6 +512,7 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
             tx!("creador.encargo"),
             &[
                 ("lugares", &lug),
+                ("lecciones", &lec),
                 ("total", &format!("{:.0}", total.round_ties_even())),
                 ("probar", &prueba),
                 ("puntos", &meta_puntos().to_string()),
@@ -447,39 +546,38 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
         log!("satisfactorio", "Escena nueva {k}: nota {nota}, {} puntos. {}", gi(&m, "puntos"), cut(&quejas.join("; "), 200));
         if mejor.as_ref().is_none_or(|x| nota > x.0) {
             let b = PIEZAS_MUNDO.iter().map(|n| std::fs::read(d.join(n))).collect::<std::io::Result<_>>()?;
-            mejor = Some((nota, m, b));
+            mejor = Some((nota, m, quejas.clone(), b));
         }
         if nota >= 7.0 {
             break;
         }
         fallas = if quejas.is_empty() { sv!["Hazlo más vistoso y mejor encuadrado."] } else { quejas };
     }
-    let Some((nota, m, b)) = mejor.filter(|x| x.0 >= 6.0) else {
+    let Some((nota, m, quejas, b)) = mejor.filter(|x| x.0 >= 6.0) else {
         bail!("No salió un mundo mejor que el anterior: {}", cut(fallas.first().map_or("", |x| x), 120));
     };
     for (n, b) in PIEZAS_MUNDO.iter().zip(b) {
         write_atomic(&d.join(n), &b)?;
     }
     log!("satisfactorio", "Me quedo con la mejor versión: nota {nota}.");
-    guardar(&d, k, &m)?;
+    guardar(&d, k, &m, &quejas)?;
     Ok(k)
 }
 
-fn guardar(d: &Path, k: i64, m: &Value) -> Result<()> {
+fn guardar(d: &Path, k: i64, m: &Value, quejas: &[String]) -> Result<()> {
     let f = read_json(&d.join("escena.json")).context("Falta escena.json")?;
     let base = aqui().join("escenas").join(format!("e{k:02}_{}", cut(&clave(&gs(&f, "nombre")), 24)));
-    let t = std::fs::read_to_string(d.join("escena_nueva.h"))?;
-    let t = re!(r"\ben_").replace_all(&t, format!("e{k}_").as_str()).into_owned();
-    let t = re!(r"\besc_nueva\b").replace_all(&t, format!("esc_{k}").as_str()).into_owned();
     let clips: Vec<Value> = arr(&f, "clips").iter().map(|c| json!({"etapa": gi(c, "etapa"), "titulo": cut(&gs(c, "titulo"), 80)})).collect();
     let ficha = json!({
         "mundo": true, "nombre": f["nombre"], "lugar": cut(&gs(&f, "lugar"), 80), "paleta": gi(&f, "paleta"),
         "titulo": cut(&gs(&f, "titulo"), 80), "clips": clips, "puntos": m["puntos"],
+        "mejora": cut(&gs(&f, "mejora"), 300), "por_mejorar": quejas.iter().take(5).map(|x| cut(x, 200)).collect::<Vec<_>>(),
     });
+    std::fs::copy(d.join("escena_nueva.glsl"), base.with_extension("glsl"))?;
     std::fs::copy(d.join("hoja.png"), base.with_extension("png"))?;
     write_atomic(&base.with_extension("json"), dumps(&ficha).as_bytes())?;
     // La escena va al final: solo cuenta cuando su ficha ya está
-    write_atomic(&base.with_extension("h"), t.as_bytes())
+    write_atomic(&base.with_extension("h"), &std::fs::read(d.join("escena_nueva.h"))?)
 }
 
 // --- El video -----------------------------------------------------------------------
@@ -522,59 +620,49 @@ fn carpeta(nombre: &str, titulo: &str, texto: &str, redes: Value, extra: &[(&str
     Ok(d)
 }
 
+/// Tamaño del dibujo: 1080x1920 a 60 cuadros por segundo; la prueba va a un tercio y con menos muestras.
 struct Tam {
-    w: u32,
-    h: u32,
-    fps: u32,
+    escala: f64,
+    muestras: u32,
 }
 
 fn tamano(prueba: bool) -> Tam {
-    let v: Vec<u32> = env("TV_SAT_TAM").split('x').filter_map(|x| x.parse().ok()).collect();
-    match (v.as_slice(), prueba) {
-        ([w, h, fps], _) => Tam { w: *w, h: *h, fps: *fps },
-        (_, true) => Tam { w: 360, h: 640, fps: 30 },
-        _ => Tam { w: 1080, h: 1920, fps: 60 },
-    }
+    if prueba { Tam { escala: 1.0 / 3.0, muestras: 4 } } else { Tam { escala: 1.0, muestras: env_num("TV_SAT_MUESTRAS", 16) as u32 } }
 }
 
-/// Dibuja el video por trozos de 120 cuadros, varios a la vez; los ya hechos se conservan si se corta.
+/// Dibuja el video por trozos de 600 cuadros; los ya hechos se conservan si se corta.
 fn imagen(trab: &Path, t: &Tam, total: f64, semilla: i64) -> Result<Vec<PathBuf>> {
-    let n = (total * t.fps as f64) as usize;
-    let trozos: Vec<usize> = (0..n).step_by(120).collect();
-    let hilos = env_num("TV_SAT_HILOS", std::thread::available_parallelism().map_or(4, |x| x.get()).saturating_sub(2).max(2));
-    let (sig, hechos, fallo) = (AtomicUsize::new(0), AtomicUsize::new(0), Mutex::new(None::<anyhow::Error>));
-    let uno = |a: usize| -> Result<()> {
+    let n = (total * 60.0) as usize;
+    let cuadros = trab.join("cuadros");
+    let mut partes = vec![];
+    for a in (0..n).step_by(600) {
+        let b = (a + 600).min(n);
         let dst = trab.join(format!("t{a:06}.mp4"));
         if !dst.is_file() {
-            let tmp = trab.join(format!("t{a:06}.tmp.mp4"));
-            let op = sv![
-                "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
-                "-threads", "2", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-video_track_timescale",
-                "60000", ps(&tmp),
-            ];
-            let a = sv!["partitura.txt", t.w, t.h, a, (a + 120).min(n), t.fps, semilla % 9973];
-            dibujar(&trab.join("motor"), &a, trab, &format!("{}x{}", t.w, t.h), &t.fps.to_string(), &op)?;
+            rm(&cuadros);
+            std::fs::create_dir_all(&cuadros)?;
+            std::fs::copy(trab.join("mundo.glsl"), cuadros.join("mundo.glsl"))?;
+            let o = run(args(&ps(&trab.join("exporta")), &sv!["partitura.txt", a, b, 60, semilla % 9973, "cuadros"]).current_dir(trab), None, 1800)?;
+            if !o.ok {
+                bail!("El motor no pudo calcular el trozo {a}: {}", tail(&o.stderr, 300));
+            }
+            let tmp = trab.join("trozo.tmp.mp4");
+            let o = dibujar(
+                &cuadros,
+                &tmp,
+                json!({"muestras": t.muestras, "desde": a, "cuadros": b - a}),
+                &sv!["--concurrency=2", "--crf=17", "--color-space=bt709", format!("--scale={}", t.escala)],
+            )?;
+            if !o.ok || !tmp.is_file() {
+                bail!("Falló el trozo {a}: {}", tail(&format!("{}\n{}", o.stderr, o.text()), 500));
+            }
             std::fs::rename(&tmp, &dst)?;
         }
-        log!("satisfactorio", "Imagen: {} de {} partes", hechos.fetch_add(1, Ordering::SeqCst) + 1, trozos.len());
-        Ok(())
-    };
-    let falla = || fallo.lock().unwrap_or_else(|e| e.into_inner());
-    std::thread::scope(|s| {
-        for _ in 0..hilos.max(1) {
-            s.spawn(|| {
-                while let Some(a) = trozos.get(sig.fetch_add(1, Ordering::SeqCst)).filter(|_| falla().is_none()) {
-                    if let Err(e) = uno(*a) {
-                        falla().get_or_insert(e.context(format!("Falló el trozo {a}")));
-                    }
-                }
-            });
-        }
-    });
-    if let Some(e) = falla().take() {
-        return Err(e);
+        log!("satisfactorio", "Imagen: {b} de {n} cuadros");
+        partes.push(dst);
     }
-    Ok(trozos.iter().map(|a| trab.join(format!("t{a:06}.mp4"))).collect())
+    rm(&cuadros);
+    Ok(partes)
 }
 
 /// `trendverso partitura <canción o melodía> [salida.wav]`: lo que oye el motor, para probar una canción antes de usarla.
@@ -633,7 +721,7 @@ fn hacer() -> Result<()> {
             let h = Sha1::digest(mus.clave.as_bytes());
             let semilla = (h[0] as i64) << 16 | (h[1] as i64) << 8 | h[2] as i64;
             let usados: Vec<i64> = historial().iter().flat_map(|x| arr(x, "escenas").to_vec()).filter_map(|x| x.as_i64()).collect();
-            let k = match mundos().iter().find(|m| !usados.contains(&m.k)) {
+            let k = match mundos().iter().find(|m| !usados.contains(&m.k) && m.archivo.with_extension("glsl").is_file()) {
                 Some(m) => m.k,
                 None => match medida::etapa(&medido, "crear el mundo", || crear(&s, &notas, total, semilla % 9973)) {
                     Ok(k) => k,
@@ -646,9 +734,9 @@ fn hacer() -> Result<()> {
             (semilla, k)
         }
     };
-    let mundo = mundos().into_iter().find(|m| m.k == k).ok_or_else(|| anyhow!("No encuentro el mundo {k}"))?.ficha;
+    let Escena { archivo, ficha: mundo, .. } = mundos().into_iter().find(|m| m.k == k).ok_or_else(|| anyhow!("No encuentro el mundo {k}"))?;
     let (lugar, paleta) = (gs(&mundo, "lugar"), gi(&mundo, "paleta"));
-    let trab = estado_dir().join(format!("{}-{semilla}-{}-m{k}", mus.clave, t.w));
+    let trab = estado_dir().join(format!("{}-{semilla}-{}-m{k}", mus.clave, if prueba { "prueba" } else { "three" }));
     std::fs::create_dir_all(&trab)?;
     write_atomic(&trab.join("partitura.txt"), format!("E {k} 0 {total:.4} {paleta}\n{notas}").as_bytes())?;
     log!("satisfactorio", "Música: {} · {total:.1} s · un solo escenario: {lugar}", mus.titulo);
@@ -660,11 +748,9 @@ fn hacer() -> Result<()> {
         }
     }
     log!("satisfactorio", "Música lista.");
-    unir(&trab.join("nuevas.h"), None)?;
-    let r = compilar(&trab.join("nuevas.h"), &trab.join("motor"), &rapido())?;
-    if !r.ok {
-        bail!("No compila el motor de canicas: {}", tail(&r.stderr, 600));
-    }
+    std::fs::copy(archivo.with_extension("glsl"), trab.join("mundo.glsl")).context("Ese mundo es del motor anterior y no trae su piso y cielo")?;
+    envolver(&archivo, &trab.join("nuevas.h"))?;
+    exportador(&trab.join("nuevas.h"), &trab.join("exporta"))?;
     let partes = medida::etapa(&medido, "dibujar", || imagen(&trab, &t, total, semilla))?;
     let lista: String = partes.iter().map(|p| format!("file '{}'\n", fname(p))).collect();
     write_atomic(&trab.join("lista.txt"), lista.as_bytes())?;

@@ -1,0 +1,3 @@
+{"name": "canicas-three", "private": true, "version": "1.0.0", "description": "Dibuja con Three.js los mundos de canicas",
+ "dependencies": {"@remotion/cli": "4.0.548", "remotion": "4.0.548", "react": "18.3.1", "react-dom": "18.3.1", "three": "0.188.0"},
+ "devDependencies": {"@types/react": "^18", "@types/three": "0.188.0", "typescript": "^5"}}

@@ -63,6 +63,7 @@ npm --prefix studio/web install --no-audit --no-fund && npm --prefix studio/web 
 
 echo "== 4/7 Animador Remotion"
 (cd animador-remotion && npm install --no-audit --no-fund)
+for d in herramientas/three herramientas/canicas; do (cd "$d" && npm ci --no-audit --no-fund); done
 
 echo "== 5/7 Biblioteca de estilos de animación (repos públicos, solo archivos de texto y código)"
 mkdir -p herramientas/animacion

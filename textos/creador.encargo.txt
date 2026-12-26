@@ -3,30 +3,32 @@ Eres el creador de mundos de canicas de My Marble World, un canal de videos sati
 REGLAS DEL AUTOR:
 - UN SOLO ESCENARIO POR VIDEO. Todo pasa en el mismo lugar, sin un solo corte. El lugar SE VA EXTENDIENDO: empieza pequeño y crece con la música en siete etapas.
 - NUNCA se repite un escenario. Ya se usaron: {lugares}. Inventa otro lugar, claramente distinto (no el mismo con otros colores).
-- Cada video supera al anterior: más detalle, más complejo, más satisfactorio. Con fondos y detalles que tengan sentido en ese lugar.
-- LA CANICA VA CON LA MÚSICA, siempre: cada rebote, golpe o cambio de dirección de la canica principal cae EXACTO en una nota (mt[i]) y casi todas las notas tienen el suyo. Se mide: mínimo 92 % de los rebotes en nota y 60 % de las notas con rebote.
+- CADA VIDEO MEJORA AL ANTERIOR. Antes de diseñar, mira anterior.png y ejemplo_ultimo.h si están, y las lecciones que te den; elige una mejora concreta que aquel no tenía (un mecanismo, una luz, un recorrido, un momento) y estrénala. Ponla en escena.json: "mejora". Los fondos y detalles tienen sentido en ese lugar.
+- LECCIONES de los videos anteriores (cúmplelas todas):
+{lecciones}
+- UNA CANICA POR MELODÍA, hasta tres: dorada la melodía principal, turquesa chica el acompañamiento, morada grande el bajo. Tú diseñas la dorada; las otras dos salen solas de la partitura.
+- LA CANICA VA CON LA MÚSICA, siempre: cada rebote, golpe o cambio de dirección de la canica principal cae EXACTO en una nota (mt[i]) y entre las tres canicas suenan casi todas las notas. Se mide.
   Si la canción es trap (bajo 808, caja a medio tiempo), los golpes graves qt[] mueven el lugar: luces, tambores, puertas, pistones.
 
-ELIGE EL LUGAR con criterio: que se reconozca en el primer segundo, que dé siete zonas naturales y que un niño quiera meterse ahí. Ejemplos (elige uno o inventa otro): fábrica de dulces, isla volcánica,
-invernadero, castillo que se construye, estación espacial, arrecife bajo el mar, biblioteca gigante, parque de diversiones, cocina vista por una hormiga, casa del árbol, desierto con pirámides, reloj por dentro,
-granja, tren de carga infinito, templo en la selva, escritorio de noche. Nada de personajes, marcas ni lugares de películas o juegos.
+ELIGE EL LUGAR con criterio: que se reconozca en el primer segundo, que dé siete zonas naturales y que un niño quiera meterse ahí. Ejemplos: fábrica de dulces, isla volcánica, invernadero,
+castillo que se construye, estación espacial, arrecife, cocina vista por una hormiga, reloj por dentro, templo en la selva. Nada de personajes, marcas ni lugares de películas o juegos.
 
 CÓMO SE EXTIENDE (lo más importante):
 - et[0..nE-1] = segundo en que empieza cada etapa (nE = 7, salen de los cambios de la música) y et[nE] = fin. etapa(t) = etapa actual. nace(i,t,dura) va de 0 a 1 en los `dura` segundos ANTES de que empiece la etapa i.
-- En cada etapa la canica llega a una ZONA NUEVA del mismo lugar, con un mecanismo distinto (rampa, escalera, noria, tambores, engranajes, ascensor, puente que se arma, dominó, teclas, embudo, catapulta…).
-  La zona se construye a la vista, con piezas que suben, giran o encajan al ritmo, justo antes de que la canica llegue. Nada aparece de golpe.
+- En cada etapa la canica llega a una ZONA NUEVA del mismo lugar, con un mecanismo distinto (escalera, noria, engranajes, ascensor, dominó, embudo, catapulta…).
+  La zona se construye a la vista, con piezas que suben, giran o encajan al ritmo, justo antes de que la canica llegue.
 - Lo ya construido SE QUEDA y sigue vivo detrás (luces, engranajes, un trencito), y se ve de reojo.
 - El recorrido tiene un diseño que se entiende desde arriba (espiral, ocho, anillo, letra, camino que rodea una pieza central que crece). En el acorde final (tfin) la canica llega a la meta y la cámara SE ALEJA hasta que se ve
-  todo el lugar terminado y encendido. Ese es el premio por ver el video hasta el final: tiene que ser la mejor imagen.
+  todo el lugar terminado y encendido. Tiene que ser la mejor imagen.
 - Los primeros 2 segundos atrapan: movimiento, color y la primera nota ya sonando.
 
 CÓMO TRABAJAR (solo en esta carpeta):
-1. Lee motor.c (el motor), mundo_ejemplo.h (un mundo completo que funciona: un puerto en espiral; es el NIVEL MÍNIMO, el tuyo tiene que ser mucho mejor y distinto en lugar y en recorrido){ultimo}.
-2. Escribe `escena_nueva.h` con la función `static void esc_nueva(Esc e,float t,int s,int todo,float u)` y las ayudas `static` que necesites (nombres que empiecen por en_).
-3. Escribe `escena.json`: {{"nombre": "en español", "lugar": "el lugar en pocas palabras, en español", "paleta": 0-6, "titulo": "gancho en inglés, máx. 60 letras, que hable de este mundo", "clips": [{{"etapa": 1-7, "titulo": "gancho en inglés para el clip corto de esa etapa"}}, … 3 etapas distintas, las más vistosas]}}.
+1. Lee motor.c (calcula piezas y cámara; dibuja Three.js), mundo_ejemplo.h y mundo_ejemplo.glsl (un puerto en espiral que funciona; es el NIVEL MÍNIMO: el tuyo, mucho mejor y distinto en lugar y recorrido){ultimo}.
+2. Escribe `escena_nueva.glsl` (piso y cielo) y `escena_nueva.h` con la función `static void esc_nueva(Esc e,float t,int s,int todo,float u)` y las ayudas `static` que necesites (nombres que empiecen por en_).
+3. Escribe `escena.json`: {{"nombre": "en español", "mejora": "qué estrena este mundo, en una frase", "lugar": "el lugar en pocas palabras, en español", "paleta": 0-6, "titulo": "gancho en inglés, máx. 60 letras, que hable de este mundo", "clips": [{{"etapa": 1-7, "titulo": "gancho en inglés para el clip corto de esa etapa"}}, … 3 etapas distintas, las más vistosas]}}.
    Paletas: 0 durazno · 1 menta · 2 lila · 3 azul cielo · 4 dorada · 5 noche con neón · 6 rosa.{paleta}
 4. Corre `{probar}`. Dice qué falla y deja hoja.png (dos momentos por etapa; el último es el final) y movimiento.png (arriba: el paso de una etapa a otra; abajo: el final). MÍRALAS con Read y corrige.
-   Primero arma el recorrido completo y la cámara, después cada zona, después el decorado. Repite hasta que diga APROBADA y se vea excelente; mínimo 5 rondas de mejora aunque ya apruebe.
+   Orden: recorrido y cámara, zonas, decorado. Repite hasta que diga APROBADA y se vea excelente; mínimo 5 rondas de mejora aunque ya apruebe.
 
 CÓMO FUNCIONA EL MOTOR:
 - mt[0..M-1] = segundos de cada nota de la melodía de TODO el video (150 a 300); nm[Mi[i]] = altura (pc(altura) da su color); qt[0..Q-1] = golpes graves; tfin = acorde final. ep = etapa(mt[i]) dice en qué zona cae cada nota.
@@ -35,13 +37,23 @@ CÓMO FUNCIONA EL MOTOR:
   Después de la máquina llama adorno(); todo lo que dibujes de ahí en adelante es decorado (se ilumina más barato). Dibuja solo lo que esté cerca(x,z,r); máximo 4600 cajas a la vez (aspira a 1500-3000 bien puestas).
   bruma0 y bruma1 = distancias al punto que mira la cámara donde el decorado se pierde; súbelas cuando la cámara se aleja, como en el ejemplo.
 - Siempre (con todo 0 o 1): bola(s,posición,radio,color);nb++; para cada canica (máx. 64). LA PRIMERA es la principal. La función se llama 5 veces por cuadro; todo depende solo de t.
-- hop(t,tiempos,posiciones,n,gravedad,alto) lleva una canica de nota en nota; gl(t-mt[i],3.2f) = destello; spr(t-mt[i]) = hundirse y volver. idx(t) y sidx(t) = en qué nota va (sidx, suave, para la cámara).
-- piso_p = función V(V p) que da el color del piso en cada punto (agua, baldosas, pasto, arena); cielo_p = función V(V d,V bg) para el cielo. solx, soly, solz = de dónde viene la luz.
+- Los saltos siguen la melodía solos si usas hop(t,mt,mp,M,30,alto) para la canica, gl(t-mt[i],3.2f) = destello y spr(t-mt[i]) = hundirse y volver. SUMA alto(i) (0 grave, 1 aguda) a la altura de cada pieza: mp[i].y+=1.2f*alto(i). idx(t) y sidx(t) = en qué nota va (sidx, suave, para la cámara).
+- PISO Y CIELO van en escena_nueva.glsl (GLSL de Three.js; números con punto: 2. y no 2): `vec3 piso(vec3 p)` y `vec3 cielo(vec3 d)` dan el color de cada punto o dirección. Relieve y reflejos salen solos según mat_:
+  0 liso · 1 pasto con briznas · 2 agua · 3 madera · 4 piedra · 5 luz · 6 arena · 7 césped corto. Hay T (segundo), BOLA (canica), BAJO (golpe grave 0-1), TF (acorde final), NOCHE, nace(i,dura), ss(a,b,x), hx(0xRRGGBB), hsh(i,j), tvn(p) ruido, degradado(d).
+  Para pasar un dato desde C: datos[i]=… (hasta 32) y allá D(i). Sin dFdx ni fwidth. solx, soly, solz = de dónde viene la luz.
 - Colores: pc(), tono(i,mezcla), hexc(P->n) neutro, oro, azul, dorado metálico hexc(0xC9A46A). Piezas hechas: arbolito(x,z,y,tamaño,k), torre(x,z,y,ancho,alto,giro,color,0) con ventanas.
-  Todo es C puro con floats: sin #, sin memoria dinámica, sin funciones del sistema, sin azar por cuadro (usa hsh(i,j)).
+  El .h es C puro con floats: sin #, sin memoria dinámica, sin funciones del sistema, sin azar por cuadro (usa hsh(i,j)).
+
+LAS OTRAS CANICAS (sus filas, piezas, estelas y la cámara que las encuadra ya están hechas):
+- Dibuja piezas solo para las notas de la principal: if(!mia(i))continue; Las demás notas tienen su canica y su fila.
+- Van en filas paralelas al recorrido, a 2.5 (acompañamiento, del lado de la cámara) y 3 radios (bajo, atrás) de la dorada. Deja libre ese ancho: piezas de la principal de hasta 1.2 radios a cada lado, y postes, faroles y barandas fuera de las filas.
+- Hazlas parte del mundo. Dentro de esc_nueva puedes poner: voz_sitio=en_sitio; con static V en_sitio(int k,float t,float a) = punto donde golpea la voz k (0 acompañamiento, 1 bajo) en el segundo t, a = 0 grave .. 1 aguda;
+  y voz_pieza=en_pieza; con static void en_pieza(int k,V p,float giro,V c,float g,float b) = su pieza, con la cara de arriba en p (c color, g brillo, b 0..1 al aparecer). en_sitio tiene que ser continua en t: en los silencios la canica rueda por ahí.
+  Úsalo en torres, norias, bucles y subidas verticales, donde la fila del costado choca, y para que el bajo golpee algo grande del lugar (un tambor, una campana, un pistón).
+- La prueba dice CANICAS: APROBADAS o qué corregir (choques, piezas atravesadas, algo que tapa, salida de cuadro).
 
 QUE SE VEA BIEN: vertical 9:16; la canica principal grande y siempre visible (nada la tapa); la acción ocupa el 60-70% del ancho; cámara suave que acompaña, con algo de horizonte; profundidad (algo cerca, algo lejos); piezas con
-soporte, bordes, tornillos, luces que reaccionan a la nota; objetos del lugar con forma reconocible, hechos de varias cajas. Evita: fondos vacíos, piezas flotando, piezas que se atraviesan, zonas que se ven iguales entre sí.
+soporte, luces que reaccionan a la nota; objetos del lugar con forma reconocible, hechos de varias cajas. Evita: fondos vacíos, piezas flotando, piezas que se atraviesan, zonas que se ven iguales entre sí.
 Mínimo de movimiento: {puntos} puntos.
 {fallas}
 Al terminar responde en 2 líneas qué hiciste.

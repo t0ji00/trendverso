@@ -47,7 +47,7 @@ Studio solo escucha en esta Mac. Para abrirlo desde tu teléfono se usa [Tailsca
 - **Animación en código** con Remotion, con voz, subtítulos y sonido sincronizados.
 - **Video completo en 3D** (`herramientas/blender/video3d/` y `herramientas/three/`): personajes de palitos, mundos y lugares propios, dibujo con Three.js, detección de choques y una sola revisión antes de dibujar.
 - **Resúmenes de películas y series** en dos partes.
-- **Videos satisfactorios de canicas** en 3D (`trendverso/satisfactorio/`).
+- **Videos satisfactorios de canicas** en 3D: `trendverso/satisfactorio/` calcula el recorrido, con una canica por melodía, y `herramientas/canicas/` lo dibuja con Three.js.
 
 ## Cómo está organizado
 
@@ -56,6 +56,7 @@ Studio solo escucha en esta Mac. Para abrirlo desde tu teléfono se usa [Tailsca
 | `src/` | El programa, en Rust: agentes, voz, sonido, montaje, publicaciones y servidor del Studio |
 | `textos/` y `datos/` | Instrucciones de los agentes y tablas; se incluyen al compilar |
 | `trendverso/satisfactorio/` | Motor en C de los videos de canicas |
+| `herramientas/canicas/` | Dibujo de las canicas con Three.js |
 | `studio/` | Página del Studio (React), que se abre en `http://127.0.0.1:8766`, y su configuración |
 | `animador-remotion/` | Animación en React/Remotion |
 | `herramientas/` | Motor de video 3D (Blender y Three.js), mundos, personajes y manos |
