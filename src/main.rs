@@ -8,6 +8,7 @@ mod config;
 mod crew;
 mod cuentas;
 mod dif;
+mod duracion;
 mod draw;
 mod equipo;
 mod estado;
@@ -22,6 +23,7 @@ mod ideas;
 mod imagenes;
 mod instagram;
 mod media;
+mod medida;
 mod meta;
 mod modelos;
 mod montaje;
@@ -60,7 +62,6 @@ fn main() {
         Some("partitura") => salida(sat::main_partitura(resto)),
         Some("probar-mundo") => salida(sat::main_probar()),
         Some("studio") => salida(studio::main(resto)),
-        Some("mcp") => salida(studio::mcp()),
         Some("conectar") => salida(conexiones::main(resto)),
         Some("frase") => salida(arreglos::main_frase(resto)),
         Some("cambiar") => salida(arreglos::main_cambiar(resto)),

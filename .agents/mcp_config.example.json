@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "trendverso-studio": {
-      "command": "target/release/trendverso",
-      "args": ["mcp"]
-    }
-  }
-}

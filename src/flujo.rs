@@ -3,7 +3,7 @@ use crate::config::*;
 use crate::modelos::*;
 use crate::procesos::*;
 use crate::util::*;
-use crate::{crew, equipo, log, montaje, partes, publicar, re, sv, tx};
+use crate::{crew, equipo, log, medida, montaje, partes, publicar, re, sv, tx};
 use anyhow::{Result, anyhow, bail};
 use chrono::{Duration, Local, Timelike};
 use std::path::{Path, PathBuf};
@@ -40,9 +40,11 @@ fn horizontal(s: &mut Settings) {
 }
 
 fn correr(ctx: &mut Ctx, s: &Settings, desde: usize, hasta: usize, sello: Option<&str>) -> Result<()> {
+    medida::empezar(&medida::sello(&ctx.dir));
     for (n, f) in &PASOS[desde..=hasta.max(desde)] {
         let t = std::time::Instant::now();
-        f(ctx, s)?;
+        let d = ctx.dir.clone();
+        medida::etapa(&d, n, || f(ctx, s))?;
         log!("", "✓ {n} ({:.1} s)", t.elapsed().as_secs_f64());
         if matches!(*n, "guionista" | "revisor_guion") {
             if let (Some(t), Some(st)) = (partes::titular(&ctx.dir)?, &mut ctx.story) {
@@ -106,7 +108,9 @@ fn retomar(s: &mut Settings, d: &Path, desde: &str, hasta: &str) -> Result<Ctx> 
     }
     if desde == "montaje" {
         log!("", "Retomo solo la animación y el montaje.");
-        montaje::editar(&mut ctx, s)?;
+        medida::empezar(&medida::sello(&ctx.dir));
+        let d = ctx.dir.clone();
+        medida::etapa(&d, "montar", || montaje::editar(&mut ctx, s))?;
         desde = "miniatura";
     }
     correr(&mut ctx, s, indice(desde)?, hasta, None)?;
@@ -353,6 +357,9 @@ pub fn main(a: &[String]) -> i32 {
         }
     }
     limpiar(&ctx.dir);
+    if !s.is_mock() {
+        medida::resumen(&ctx.dir, &medida::sello(&ctx.dir));
+    }
     println!("\nResultado en: {}", ps(&ctx.dir));
     if let Some(v) = &ctx.video {
         println!("Video: {}", ps(v));

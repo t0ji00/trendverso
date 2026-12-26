@@ -344,6 +344,20 @@ pub fn args(bin: &str, a: &[String]) -> Command {
     c
 }
 
+/// Lo mismo que `args`, pero en los núcleos de bajo consumo de la Mac (el autor, 26 dic 2026).
+/// Para trabajo largo que nadie espera. BAJO_CONSUMO=0 lo apaga; sin taskpolicy (Linux) corre normal.
+pub fn args_bajo(bin: &str, a: &[String]) -> Command {
+    let apagado = matches!(crate::config::env("BAJO_CONSUMO").to_lowercase().as_str(), "0" | "no" | "false" | "off");
+    if apagado || !Path::new(TASKPOLICY).exists() {
+        return args(bin, a);
+    }
+    let mut c = Command::new(TASKPOLICY);
+    c.args(["-b", bin]).args(a);
+    c
+}
+
+const TASKPOLICY: &str = "/usr/sbin/taskpolicy";
+
 /// Lista de argumentos mezclando textos y rutas.
 #[macro_export]
 macro_rules! sv {
@@ -363,6 +377,13 @@ mod tests {
         assert!(o.stdout.is_empty());
     }
     use serde_json::json;
+
+    #[test]
+    fn el_bajo_consumo_no_cambia_lo_que_se_ejecuta() {
+        let o = run(&mut args_bajo("/bin/echo", &sv!["hola", "a b"]), None, 20).unwrap();
+        assert!(o.ok);
+        assert_eq!(o.text().trim(), "hola a b");
+    }
 
     #[test]
     fn redondeo_como_python() {

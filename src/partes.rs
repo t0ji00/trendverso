@@ -261,8 +261,10 @@ pub fn regla_palitos() -> String {
     read_lossy(&root("marca/palitos/LEEME.md")).unwrap_or_default().trim().to_string()
 }
 
-pub fn miniaturas_palitos(run: &Path) -> bool {
+/// Las miniaturas de las cuatro redes salen de la portada del video.
+pub fn miniaturas(run: &Path) -> bool {
     let (base, d) = (run.join("miniatura_palitos.png"), run.join("miniaturas"));
+    let base = if base.exists() { base } else { run.join("miniatura.png") };
     if !base.exists() || std::fs::create_dir_all(&d).is_err() {
         return false;
     }

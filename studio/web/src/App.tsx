@@ -67,26 +67,30 @@ export default function App() {
     <div className="min-h-screen flex flex-col">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07070b]/85 backdrop-blur-xl">
-        <div className="max-w-[1440px] mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 md:px-6 py-2 md:py-3 flex flex-wrap items-center justify-between gap-2 md:gap-4">
           <div className="flex items-center gap-3">
             <img src={icono} alt="" className="w-9 h-9 rounded-xl shadow-[0_0_24px_rgba(167,139,250,0.4)]" />
             <div>
               <div className="font-extrabold tracking-tight text-lg leading-none">TRENDVERSO STUDIO</div>
-              <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest mt-0.5">
+              <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest mt-0.5 hidden sm:block">
                 Claude Code + Antigravity · Puerto {health?.port || 8766}
               </div>
             </div>
           </div>
 
-          <nav className="flex flex-wrap gap-1.5">
+          <nav className="flex md:flex-wrap gap-1.5 overflow-x-auto min-w-0 w-[calc(100%+2rem)] md:w-auto -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map((t) => {
               const Icon = t.icon;
               const active = tab === t.id;
               return (
                 <button
                   key={t.id}
-                  onClick={() => openTab(t.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                  aria-current={active ? "page" : undefined}
+                  onClick={(e) => {
+                    e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
+                    openTab(t.id);
+                  }}
+                  className={`shrink-0 whitespace-nowrap px-3.5 py-2.5 md:py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
                     active
                       ? "bg-white/15 text-white border border-white/20"
                       : "text-zinc-400 hover:text-white hover:bg-white/5"
@@ -177,7 +181,7 @@ export default function App() {
       </main>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-zinc-900/95 border border-violet-400/40 shadow-2xl text-sm text-white">
+        <div className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 px-4 py-3 rounded-xl bg-zinc-900/95 border border-violet-400/40 shadow-2xl text-sm text-white">
           {toast}
         </div>
       )}

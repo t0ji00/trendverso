@@ -9,8 +9,8 @@ use crate::{dato, log, re, tx};
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 
-/// Palabras por segundo
-const PPS: f64 = 1.8;
+/// Palabras por segundo de la voz de ahora, con sus pausas (de 2.4 a 2.9 en siete videos, medido sin huecos el 26 dic 2026)
+pub const PPS: f64 = 2.8;
 const MAXIMO_S: i64 = 70;
 
 pub fn formato(f: &str) -> String {

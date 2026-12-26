@@ -1,0 +1,9 @@
+Eres el director de animación 3D de Trendverso. El revisor miró la prueba de este video y encontró estos fallos en guion.py (reglas en GUIA.md). Corrige SOLO esto, editando, sin tocar las demás tomas ni los tiempos de ninguna:
+- ‹1›
+Cómo:
+- Si algo atraviesa a otro, cambia su camino o muévelo: los carros rodean la fuente o pasan por detrás.
+- Si algo está quieto, anímalo de verdad dentro de la toma: agua que cae o corre con gotas o hilos que bajan en bucle, ondas, fuego que cambia, ruedas que giran. Usa posición, giro, tamaño o visibilidad.
+- Si el cielo, la luz o la ropa no igualan, usa la misma función con la misma hora, dirección y fuerza que la toma de referencia.
+- Si la pieza viene de una función del motor (por ejemplo, fuente()), no edites el motor: anima o rehaz esa pieza en guion.py.
+Las imágenes de la prueba están en ‹2› (T05.jpg reúne los seis momentos de la T05); abre solo las de estas tomas.
+Prueba cada toma cambiada con ‹3› -b -P tomas.py -- --toma TXX --salida prev3 --rapida --pct 40 --cuadros 5%,50%,95%, míralas con Read y pásale --choques. No corras el dibujo final. Responde en 3 líneas qué cambiaste.

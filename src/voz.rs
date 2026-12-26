@@ -30,11 +30,12 @@ fn libre(pool: &[String], usadas: &HashSet<String>) -> String {
     pool.iter().find(|v| !usadas.contains(*v)).or(pool.first()).cloned().unwrap_or_default()
 }
 
-fn job_py(script: &str, job: &Value, secs: u64) -> Result<Out> {
+fn job_py(script: &str, job: &Value, secs: u64, bajo: bool) -> Result<Out> {
     use std::io::Write;
     let mut f = tempfile::Builder::new().suffix(".json").tempfile()?;
     f.write_all(dumps(job).as_bytes())?;
-    run(&mut args(&ps(&py_voz()), &sv![ps(&root(script)), ps(f.path())]), None, secs)
+    let a = sv![ps(&root(script)), ps(f.path())];
+    run(&mut if bajo { args_bajo(&ps(&py_voz()), &a) } else { args(&ps(&py_voz()), &a) }, None, secs)
 }
 
 fn edge(text: &str, voice: &str, out: &Path) -> Result<()> {
@@ -209,7 +210,7 @@ impl<'a> Voz<'a> {
             "sample": ps(&resolve(Path::new(&self.s.voice_sample))), "language": cut(&self.s.language, 2),
             "exaggeration": self.s.chatterbox_exaggeration, "cfg": self.s.chatterbox_cfg, "items": items,
         });
-        let o = job_py("scripts/voz_chatterbox.py", &job, 6 * 3600)?;
+        let o = job_py("scripts/voz_chatterbox.py", &job, 6 * 3600, false)?;
         if !o.ok {
             bail!("Chatterbox falló: {}", tail(&o.stderr, 400));
         }
@@ -452,7 +453,7 @@ pub fn similitud(oido: &str, refs: &[&str]) -> f64 {
 
 fn oido(job: Value) -> Result<Value> {
     asegurar(&["faster-whisper"])?;
-    let o = job_py("scripts/voz_oido.py", &job, 1800)?;
+    let o = job_py("scripts/voz_oido.py", &job, 5400, true)?;
     if !o.ok {
         bail!("{}", tail(&o.stderr, 400));
     }
@@ -499,7 +500,19 @@ fn sin_colas(p: &Path) -> PathBuf {
         return p.into();
     }
     let _ = sin_golpe(&out);
+    seguido(&out);
     out
+}
+
+/// Deja las frases seguidas: acorta los huecos que hace la voz al hablar (el autor, 26 dic 2026).
+/// Va después de sin_golpe(), que necesita esos huecos para encontrar el golpe.
+fn seguido(p: &Path) {
+    let tmp = p.with_file_name(format!("{}_seguido.wav", stem(p)));
+    if ff(&sv!["-i", ps(p), "-af", tx!("voice_generator.seguido.af"), ps(&tmp)]).is_ok() && dur(&tmp) > 0.3 {
+        let _ = std::fs::rename(&tmp, p);
+    } else {
+        let _ = std::fs::remove_file(&tmp);
+    }
 }
 
 fn sin_golpe(p: &Path) -> Result<()> {
@@ -669,7 +682,7 @@ pub fn regrabar(ctx: &Ctx, s: &Settings, escenas: &[i64]) -> Result<()> {
     }
     for e in el {
         let p = e.lines.iter().enumerate().map(|(n, l)| v.decir(&rom(l.voz()), &voz, &archivo(e, n))).collect::<Result<Vec<_>>>()?;
-        concat_audio(&p, &dir.join(format!("scene{:02}", e.index)), 0.25)?;
+        concat_audio(&p, &dir.join(format!("scene{:02}", e.index)), s.line_pause)?;
         log!("voice_generator", "Escena {} grabada de nuevo.", e.index);
     }
     Ok(())
@@ -760,6 +773,9 @@ fn frases(ctx: &Ctx, s: &Settings) -> Result<Vec<Frase>> {
             let b = dir.join(format!("scene{:02}_line{n:02}", e.index));
             let c = [b.with_extension("wav"), b.with_extension("mp3")];
             let Some(f) = c.into_iter().find(|p| p.exists()) else { continue };
+            // La misma toma recortada con la que se armó la pista
+            let rec = dir.join(format!("{}_rec.wav", stem(&f)));
+            let f = if rec.exists() && mtime(&rec) >= mtime(&f) { rec } else { f };
             let d = duration(&f)?;
             o.push(Frase { escena: e.index, n, f, t0: t, d, texto: l.text.clone() });
             t += d + s.line_pause;

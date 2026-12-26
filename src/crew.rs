@@ -551,6 +551,10 @@ pub fn descripciones(ctx: &mut Ctx, s: &Settings) -> Result<()> {
 
 /// Saca lecciones de cada video para el siguiente (marca/lecciones.md).
 pub fn mejora(ctx: &Ctx, s: &Settings) -> Result<()> {
+    // Con solo la voz no hay video que evaluar: no se tocan las lecciones
+    if crate::config::env_si("TV_SOLO_VOZ") {
+        return Ok(());
+    }
     if s.is_mock() {
         return Ok(());
     }
@@ -571,7 +575,7 @@ pub fn mejora(ctx: &Ctx, s: &Settings) -> Result<()> {
         "lecciones_previas": tail(&leer("lecciones.md"), 6000), "feedback_autor": tail(&leer("feedback.txt"), 3000),
         "revisor": {"puntuacion": rev["quality_score"], "problemas": rev["issues"]}, "oido_mal_escuchado": mal,
     }));
-    let d = Pedido::new("revisor_visual", &sys, &p, dato!("crew", "LEARN_SCHEMA")).model(&s.model_editor).effort("low").json(s)?;
+    let d = Pedido::new("lecciones", &sys, &p, dato!("crew", "LEARN_SCHEMA")).model(&s.model_editor).effort("low").json(s)?;
     let mut md = String::from("# Lecciones de Trendverso (se actualizan solas después de cada video)\n");
     for (k, t) in [("animacion", "Animación y dibujo"), ("voz", "Voz y sonido"), ("guion", "Guion")] {
         md += &format!("\n## {t}\n");

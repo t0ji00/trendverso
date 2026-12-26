@@ -1,0 +1,13 @@
+La voz grabada dura ‹1› segundos y el video debe durar entre ‹2› y ‹3›. ‹4› unas ‹5› palabras en total, repartidas en pocas frases.
+REGLAS:
+- Cambia solo frases que ya existen; no borres ninguna ni agregues líneas nuevas. Una frase puede pasar a tener dos oraciones cortas.
+- NO toques: la primera frase (gancho), la invitación corta de mitad a dar like y seguir, la pregunta para comentar ni el cierre.
+- Usa únicamente datos que estén en el guion o en la INVESTIGACIÓN de abajo. No cambies cifras, nombres ni la enseñanza, y que la historia se siga entendiendo.
+- En `cambios` pon solo las frases que cambian, completas: texto (pantalla) y voz (números en palabras; conserva las marcas [[en:…]]).
+- titulo vacío.
+
+FRASES:
+‹6›
+
+INVESTIGACIÓN:
+‹7›

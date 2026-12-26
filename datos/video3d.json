@@ -1,0 +1,61 @@
+{
+ "REVISOR_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "nota",
+   "problemas"
+  ],
+  "properties": {
+   "nota": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 10
+   },
+   "problemas": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "toma",
+      "tipo",
+      "grave",
+      "que_pasa",
+      "arreglo"
+     ],
+     "properties": {
+      "toma": {
+       "type": "string"
+      },
+      "tipo": {
+       "type": "string",
+       "enum": [
+        "atraviesa",
+        "quieto",
+        "mancha",
+        "oscura",
+        "salto",
+        "continuidad",
+        "plano",
+        "lugar",
+        "ropa",
+        "datos",
+        "historia"
+       ]
+      },
+      "grave": {
+       "type": "boolean"
+      },
+      "que_pasa": {
+       "type": "string"
+      },
+      "arreglo": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

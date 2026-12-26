@@ -55,6 +55,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ paused }),
     }),
+  setDescanso: (minutos: number) =>
+    req<{ ok: boolean; descanso_min: number }>("/api/pipeline/descanso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ minutos }),
+    }),
   resumePipeline: (run: string, start = "editor", until = "evaluador") =>
     req<{ ok: boolean; pid: number; log: string }>("/api/pipeline/resume", {
       method: "POST",
@@ -107,7 +113,8 @@ export const api = {
   agents: () =>
     req<{
       config: import("./types").AgentsConfig;
-      catalogs: { claude_code: Array<{ id: string; label: string }>; agy: Array<{ id: string; label: string }> };
+      catalogs: { claude_code: import("./types").ModelOption[]; agy: import("./types").ModelOption[] };
+      recommended: Array<import("./types").AgentRoleConfig & { id: string }>;
       providers_health: import("./types").HealthData["providers"];
     }>("/api/agents"),
   saveAgents: (config: import("./types").AgentsConfig) =>

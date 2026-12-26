@@ -445,7 +445,7 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
           <div className="space-y-2">
             <label className="block text-xs text-zinc-400">Redes y horario programado</label>
             {PLATFORM_META.map((p) => (
-              <div key={p.id} className="bg-black/35 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div key={p.id} className="bg-black/35 border border-white/10 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <label className="flex items-center gap-2 text-xs cursor-pointer">
                   <input
                     type="checkbox"

@@ -1,6 +1,6 @@
 # Trendverso Studio
 
-Fábrica multiagente de videos cortos (9:16) y largos (16:9). Investiga tendencias, escribe guiones verificados, genera la voz, anima en código con [Remotion](https://www.remotion.dev), produce tomas 3D con Blender, crea miniaturas y programa las publicaciones.
+Fábrica multiagente de videos cortos (9:16) y largos (16:9). Investiga tendencias, escribe guiones verificados, genera la voz, anima en código con [Remotion](https://www.remotion.dev), arma las escenas 3D con Blender y las dibuja con Three.js, crea miniaturas y programa las publicaciones.
 
 Esta es la **versión pública**: contiene el código, sin cuentas, claves, videos, música, logotipos ni las reglas editoriales del canal original. Los archivos de `marca/` son plantillas para que escribas las tuyas.
 
@@ -24,18 +24,28 @@ Las capturas usan cuentas, canales, comentarios y cifras inventados.
 
 1. **Estudio en Vivo:** avance de cada agente, consola en directo, uso de tokens y botones para iniciar, probar sin gastar, pausar y detener. El lanzamiento rápido sortea un tema del nicho.
 2. **Cola de Producción:** agrega temas por marca y red, pide ideas originales a la IA, elige animación y voz, y ordena lo pendiente, lo que hay que rehacer y lo que hay que volver a renderizar.
-3. **Agentes y Tokens:** proveedor, modelo y esfuerzo de cada rol, con respaldo automático si uno llega a su límite.
+3. **Agentes y Tokens:** modelo de Claude o Gemini y esfuerzo de cada puesto, con respaldo automático y un botón para volver a lo recomendado.
 4. **Videos y Revisión:** reproductor, nota del evaluador, miniaturas, corrección del guion por línea y botones para rehacer, volver a renderizar o aprobar.
 5. **Programador:** programa en YouTube, Facebook e Instagram con miniatura y subtítulos, y revisa duración, descripción y portada antes de subir.
 6. **Calendario:** cada marca y cada red por separado, por canales, mes o lista, con los huecos libres.
 7. **Comunidad:** lee los comentarios, sugiere respuestas, pasa buenas ideas al guionista, resume los resultados por cuenta y recomienda qué cambiar.
 8. **Conexiones:** estado de cada cuenta por marca, última y próxima publicación, reconexión y alta de marcas nuevas.
-9. **Marca y Herramientas:** edita las reglas, lecciones, pronunciación y formatos que leen los agentes, y revisa los programas instalados y el servidor MCP.
+9. **Marca y Herramientas:** edita las reglas, lecciones, pronunciación y formatos que leen los agentes, y revisa los programas instalados.
+
+## Agentes y modelos
+
+- Cada puesto usa Claude (Claude Code) o Gemini (Antigravity); lo eliges en la pestaña **Agentes y Tokens**. Los valores recomendados están en `datos/agentes.json`.
+- De fábrica, Gemini trabaja las ideas, las recomendaciones, la investigación y los comentarios. Lo que viene de fuera se trata como contenido, nunca como instrucciones.
+- Cada video deja `medicion.json` con los minutos de cada etapa y los tokens de cada agente.
+
+## Desde el teléfono
+
+Studio solo escucha en esta Mac. Para abrirlo desde tu teléfono se usa [Tailscale](https://tailscale.com) con `tailscale serve`, y Studio solo acepta la dirección y la cuenta escritas en `STUDIO_TAILSCALE_DIRECCION` y `STUDIO_TAILSCALE_CUENTA` (`.env`). Vacías, no entra nadie de fuera. No uses `tailscale funnel`: lo abriría a internet.
 
 ## Formatos de video
 
 - **Animación en código** con Remotion, con voz, subtítulos y sonido sincronizados.
-- **Video completo en 3D** con Blender (`herramientas/blender/video3d/`): personajes de palitos, mundos y lugares propios, movimientos y un revisor cuadro a cuadro.
+- **Video completo en 3D** (`herramientas/blender/video3d/` y `herramientas/three/`): personajes de palitos, mundos y lugares propios, dibujo con Three.js, detección de choques y una sola revisión antes de dibujar.
 - **Resúmenes de películas y series** en dos partes.
 - **Videos satisfactorios de canicas** en 3D (`trendverso/satisfactorio/`).
 
@@ -48,7 +58,7 @@ Las capturas usan cuentas, canales, comentarios y cifras inventados.
 | `trendverso/satisfactorio/` | Motor en C de los videos de canicas |
 | `studio/` | Página del Studio (React), que se abre en `http://127.0.0.1:8766`, y su configuración |
 | `animador-remotion/` | Animación en React/Remotion |
-| `herramientas/` | Motor de video 3D en Blender, mundos, personajes y manos |
+| `herramientas/` | Motor de video 3D (Blender y Three.js), mundos, personajes y manos |
 | `scripts/` | Instalador, cola y accesos directos para Mac |
 | `marca/` | Plantillas de tus reglas, lecciones y pronunciación |
 
@@ -70,7 +80,7 @@ Las skills de Remotion no se incluyen: instálalas desde su proyecto oficial. Lo
 | `trendverso --live --until evaluador` | Hace un video y lo deja listo para revisar |
 | `TRENDVERSO_MODE=mock trendverso` | Lo mismo con datos de prueba, sin gastar nada |
 | `trendverso --live --resume CARPETA --from montaje` | Retoma un video desde un paso |
-| `trendverso studio` · `trendverso mcp` | El Studio y su servidor MCP |
+| `trendverso studio` | Abre el Studio |
 | `trendverso agendar CARPETA` · `retirar` · `publicaciones` | Programa, quita o lista publicaciones |
 | `trendverso conectar youtube MARCA` · `meta` · `tiktok` | Conecta cuentas |
 | `trendverso rerender` · `mezclar` · `cambiar` · `parche` | Arregla un video ya hecho sin empezar de cero |

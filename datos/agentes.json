@@ -1,0 +1,341 @@
+{
+ "CLAUDE": [
+  {
+   "id": "claude-opus-5-6",
+   "label": "Claude Opus 5.6",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  {
+   "id": "claude-sonnet-5-6",
+   "label": "Claude Sonnet 5.6",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  {
+   "id": "haiku",
+   "label": "Claude Haiku",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  {
+   "id": "claude-fable-5-2",
+   "label": "Claude Fable 5.2",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  {
+   "id": "opus",
+   "label": "Claude Opus (el más reciente)",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  {
+   "id": "sonnet",
+   "label": "Claude Sonnet (el más reciente)",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high"
+   ]
+  }
+ ],
+ "GEMINI": [
+  {
+   "id": "gemini-4-neon",
+   "label": "Gemini 4 Neon",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ]
+  },
+  {
+   "id": "gemini-4-hydrogen",
+   "label": "Gemini 4 Hydrogen",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ]
+  },
+  {
+   "id": "gemini-helium",
+   "label": "Gemini Helium",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ]
+  },
+  {
+   "id": "gemini-4-carbon",
+   "label": "Gemini 4 Carbon",
+   "esfuerzos": [
+    "low",
+    "medium",
+    "high"
+   ]
+  }
+ ],
+ "PUESTOS": [
+  {
+   "id": "generador_ideas",
+   "label": "Generador de ideas",
+   "team": "Ideas y comunidad",
+   "necesita": "web",
+   "description": "Inventa temas originales por red cuando lo pides en la cola. No corre solo.",
+   "provider": "agy",
+   "model": "gemini-4-neon-medium",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "recomendaciones",
+   "label": "Recomendaciones",
+   "team": "Ideas y comunidad",
+   "necesita": "",
+   "description": "Mira cómo van las cuentas y propone qué hacer en cada una.",
+   "provider": "agy",
+   "model": "gemini-4-neon-medium",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "comunidad",
+   "label": "Respuestas a comentarios",
+   "team": "Ideas y comunidad",
+   "necesita": "",
+   "description": "Escribe borradores de respuesta para los comentarios nuevos.",
+   "provider": "agy",
+   "model": "gemini-4-neon-low",
+   "effort": "low",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "investigador",
+   "label": "Investigador",
+   "team": "Investigación",
+   "necesita": "web",
+   "description": "Busca nichos virales, tendencias y datos con fuente.",
+   "provider": "agy",
+   "model": "gemini-4-neon-medium",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "productor",
+   "label": "Productor",
+   "team": "Producción",
+   "necesita": "",
+   "description": "Arma el plan: estructura, estilo de animación y miniatura.",
+   "provider": "claude_code",
+   "model": "claude-sonnet-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "guionista",
+   "label": "Guionista",
+   "team": "Guion",
+   "necesita": "",
+   "description": "Escribe el guion con gancho, giro y cierre.",
+   "provider": "claude_code",
+   "model": "claude-sonnet-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "verificador",
+   "label": "Verificador de datos",
+   "team": "Guion",
+   "necesita": "web",
+   "description": "Comprueba cada cifra, fecha y hecho del guion con fuentes.",
+   "provider": "claude_code",
+   "model": "haiku",
+   "effort": "high",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "pronunciacion",
+   "label": "Pronunciación",
+   "team": "Guion",
+   "necesita": "",
+   "description": "Adapta nombres en inglés, números y siglas para la voz.",
+   "provider": "claude_code",
+   "model": "haiku",
+   "effort": "low",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "descripciones",
+   "label": "Descripciones",
+   "team": "Guion",
+   "necesita": "",
+   "description": "Redacta los textos de YouTube, TikTok, Instagram y Facebook.",
+   "provider": "claude_code",
+   "model": "claude-sonnet-5-6",
+   "effort": "low",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "revisor_guion",
+   "label": "Revisor de guion",
+   "team": "Revisión",
+   "necesita": "",
+   "description": "Corrige el guion y su duración antes de grabar la voz.",
+   "provider": "claude_code",
+   "model": "claude-opus-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "opus"
+  },
+  {
+   "id": "director_arte",
+   "label": "Director de arte",
+   "team": "Edición",
+   "necesita": "",
+   "description": "Elige paleta, aspecto, acento y marca de agua.",
+   "provider": "claude_code",
+   "model": "claude-opus-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "opus"
+  },
+  {
+   "id": "director_escenas",
+   "label": "Director de escenas",
+   "team": "Edición",
+   "necesita": "",
+   "description": "Diseña las escenas con tiempos exactos, efectos de sonido y música.",
+   "provider": "claude_code",
+   "model": "claude-opus-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "opus"
+  },
+  {
+   "id": "toma3d",
+   "label": "Escenas 3D",
+   "team": "Edición",
+   "necesita": "archivos",
+   "description": "Escribe y prueba las escenas de los videos 3D.",
+   "provider": "claude_code",
+   "model": "claude-opus-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "opus"
+  },
+  {
+   "id": "corrector_animacion",
+   "label": "Revisor de video",
+   "team": "Edición",
+   "necesita": "imagenes",
+   "description": "Mira la prueba del video antes de dibujarlo completo y dice qué corregir.",
+   "provider": "claude_code",
+   "model": "claude-opus-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "opus"
+  },
+  {
+   "id": "animador",
+   "label": "Animador de videos sin 3D",
+   "team": "Edición",
+   "necesita": "archivos",
+   "description": "Programa la animación de los videos que no son 3D.",
+   "provider": "claude_code",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "fallback_provider": "claude_code",
+   "fallback_model": "opus"
+  },
+  {
+   "id": "veo_director",
+   "label": "Director de tomas con IA (Veo)",
+   "team": "Edición",
+   "necesita": "",
+   "description": "Escribe las indicaciones para generar tomas con Veo.",
+   "provider": "claude_code",
+   "model": "claude-sonnet-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "creador_satisfactorio",
+   "label": "Creador de My Marble World",
+   "team": "My Marble World",
+   "necesita": "archivos",
+   "description": "Diseña y prueba cada mundo de canicas.",
+   "provider": "claude_code",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "fallback_provider": "claude_code",
+   "fallback_model": "opus"
+  },
+  {
+   "id": "revisor_visual",
+   "label": "Revisor de My Marble World",
+   "team": "My Marble World",
+   "necesita": "imagenes",
+   "description": "Mira cada mundo nuevo y le pone nota. También revisa los videos sin 3D.",
+   "provider": "claude_code",
+   "model": "haiku",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "miniatura",
+   "label": "Miniaturas",
+   "team": "Miniatura y mejora",
+   "necesita": "",
+   "description": "Escribe el texto de la miniatura en los videos sin 3D.",
+   "provider": "claude_code",
+   "model": "claude-sonnet-5-6",
+   "effort": "medium",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  },
+  {
+   "id": "lecciones",
+   "label": "Resumen de lecciones",
+   "team": "Miniatura y mejora",
+   "necesita": "",
+   "description": "Anota lo aprendido de cada video para el siguiente.",
+   "provider": "claude_code",
+   "model": "haiku",
+   "effort": "low",
+   "fallback_provider": "claude_code",
+   "fallback_model": "sonnet"
+  }
+ ]
+}

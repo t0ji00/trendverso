@@ -1,0 +1,1 @@
+silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse,silenceremove=stop_periods=-1:stop_duration=0.18:stop_threshold=-33dB:stop_silence=0.12

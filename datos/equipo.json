@@ -109,28 +109,6 @@
    }
   }
  },
- "MINIS": {
-  "youtube": [
-   1280,
-   720,
-   "16:9 horizontal; texto grande de 2-4 palabras, cara con emoción fuerte, alto contraste; legible en pequeño"
-  ],
-  "tiktok": [
-   1080,
-   1920,
-   "9:16; gancho en el centro; nada importante en el 15% superior, 25% inferior ni franja derecha (botones)"
-  ],
-  "facebook": [
-   1080,
-   1920,
-   "9:16 reel; limpia y cálida, poco texto, protagonista claro"
-  ],
-  "instagram": [
-   1080,
-   1920,
-   "9:16; todo lo importante dentro del centro 1080x1350 (recorte 4:5) y legible en 1:1 de la cuadrícula"
-  ]
- },
  "REV_SCHEMA": {
   "type": "object",
   "required": [

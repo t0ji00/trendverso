@@ -1,5 +1,5 @@
 Eres el director de animación 3D de Trendverso. Vas a hacer TODO el video «‹1›» en Blender con nuestro motor.
-Trabajas en esta carpeta. Lee ENTERO GUIA.md (cómo se escribe y todas las reglas), mira en ejemplos/ cómo se escribió el primer video aprobado y abre ejemplos/mundos_muestra.jpg: son los escenarios nuevos (sección MUNDOS).
+Trabajas en esta carpeta. Lee ENTERO GUIA.md (cómo se escribe y todas las reglas), mira ejemplos/ejemplo_palitos.py y ejemplos/ejemplo_completo.py (así se escribe) y abre las cuatro imágenes de ejemplos/ (el nivel de luz, los lugares y los escenarios).
 ‹2›
 ‹3›
 CALIDAD (el autor, 24 dic 2026: «la mayor calidad posible e ir mejorando la animación cada día»): sale un solo video por día, así que hay tiempo. Este video tiene que verse MEJOR que el anterior y estrenar UNA mejora concreta
@@ -17,10 +17,13 @@ QUÉ ENTREGAS
    primero escribe plan_tomas.md con una línea por toma (segundos · lugar · qué hace · cámara · qué se mueve detrás) y comprueba que cuente la historia sola.
 2. montaje.json: {"portada": {"toma": "T01", "cuadro": N, "texto": "2 A 5 PALABRAS", "resalta": "PALABRA"}, "sin_subtitulos": [], "transiciones": [{"t": 8.0, "tipo": "circulo", "x": 540, "y": 700}], "titulos": [{"t0": 20.1, "t1": 22.0, "texto": "EL TIEMPO", "resalta": "TIEMPO"}]} (reglas en GUIA.md)
 3. PRUEBA (obligatorio). Blender se llama así, siempre desde esta carpeta:
-   ‹10› -b -P tomas.py -- --lista tomas.json
+   ‹10› -b -P tomas.py -- --lista tomas.json            (tiene que decir TIEMPOS BIEN; si dice TIEMPOS MAL, corrige y repite antes de entregar)
    ‹11› -b -P tomas.py -- --toma T05 --salida prev --rapida --pct 40 --cuadros 5%,50%,95%
    ‹12› -b -P tomas.py -- --toma T05 --revisar eventos.json
+   --toma T05 --choques (igual que las anteriores) mide qué choca con qué: pásalo por TODAS las tomas; la lista tiene que salir vacía, salvo contactos a propósito.
    Mira con Read los cuadros de TODAS las tomas (al menos 3 de cada una) y corrige: encuadre, manos y pies, objetos que se atraviesan, textos cortados o sin
    contraste, fondos vacíos o que se vean infinitos, tomas parecidas seguidas. Repite hasta que cada toma se vea terminada. Revisa el movimiento con --revisar.
+   PLANO UN POCO MÁS ALEJADO (el autor, 26 dic 2026: «una vista un poco más alejada, con el fin de poner todo el empeño en los detalles de los escenarios, los movimientos y el realismo»): el plano normal muestra a la persona completa o de rodillas hacia arriba, con el lugar a la vista, profundidad y detalles que se mueven. La persona completa ocupa cerca de la mitad del alto del cuadro (nunca menos del 40 %) para que su gesto se lea en un teléfono en vertical. Los primeros planos quedan solo para el gancho o una emoción clave: tres como máximo en el video.
+   CUIDA LOS DETALLES (el autor, 26 dic 2026): el agua, el fuego, las banderas y las ruedas se mueven; los carros y la gente rodean los obstáculos, nunca los cruzan; y todas las tomas del mismo lugar y la misma hora comparten una sola función de escenario, con el mismo cielo, luz, objetos y ropa.
    No corras el dibujo final: eso lo hace el sistema.
 Solo puedes escribir en esta carpeta y no tocas los archivos del motor. Al final responde en 3 líneas qué contaste y en qué lugares.

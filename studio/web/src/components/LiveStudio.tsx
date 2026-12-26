@@ -57,6 +57,10 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
   const [randomTopic, setRandomTopic] = useState<RandomTopic | null>(null);
   const [rolling, setRolling] = useState(false);
   const [elapsedOffset, setElapsedOffset] = useState(0);
+  // null = nadie lo está cambiando; así el refresco del estado no borra lo que se escribe
+  const [descansoEdit, setDescansoEdit] = useState<string | null>(null);
+  const descansoTxt = descansoEdit ?? String(status?.descanso_min ?? "");
+  const descansoOk = /^\d{1,3}$/.test(descansoTxt.trim()) && Number(descansoTxt) <= 240;
   const logContainerRef = useRef<HTMLDivElement | null>(null);
   const wasAtBottomRef = useRef(true);
   const lastLogSigRef = useRef("");
@@ -313,6 +317,41 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
               </button>
             )}
           </div>
+          <form
+            className="flex flex-wrap items-center gap-2 text-xs text-zinc-400"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!descansoOk) return;
+              const n = Number(descansoTxt);
+              handleAction(async () => {
+                await api.setDescanso(n);
+                setDescansoEdit(null);
+              }, n ? `Descanso entre videos: ${n} min` : "Sin descanso entre videos");
+            }}
+          >
+            <label htmlFor="descanso-min">Descanso entre videos (min)</label>
+            <input
+              id="descanso-min"
+              type="number"
+              min={0}
+              max={240}
+              step={1}
+              value={descansoTxt}
+              onChange={(e) => setDescansoEdit(e.target.value)}
+              aria-describedby="descanso-ayuda"
+              className="w-20 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-mono"
+            />
+            <button
+              type="submit"
+              disabled={busy || descansoEdit === null || !descansoOk}
+              className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium disabled:opacity-50"
+            >
+              Guardar
+            </button>
+            <span id="descanso-ayuda" className={descansoEdit !== null && !descansoOk ? "text-rose-300" : ""}>
+              {descansoEdit !== null && !descansoOk ? "Escribe un número de 0 a 240" : "0 = sin descanso"}
+            </span>
+          </form>
         </div>
       </div>
 

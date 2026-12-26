@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Calendar, Check, Edit3, Film, Lock, RefreshCw, RotateCcw, Upload } from "lucide-react";
 import { api } from "../api";
 import type { RunSummary } from "../types";
@@ -18,6 +18,7 @@ export const RunsView: React.FC<Props> = ({ onNotify, onScheduleRun }) => {
   const [veoToma, setVeoToma] = useState(1);
   const [veoPrueba, setVeoPrueba] = useState(true);
   const [redoing, setRedoing] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
 
   const loadRuns = async (src = source) => {
     const res = await api.runs(src);
@@ -123,13 +124,17 @@ export const RunsView: React.FC<Props> = ({ onNotify, onScheduleRun }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Lista izquierda */}
-        <div className="glass-card rounded-2xl p-3 space-y-2 max-h-[75vh] overflow-y-auto">
+        <div className="glass-card rounded-2xl p-3 space-y-2 max-h-[45vh] lg:max-h-[75vh] overflow-y-auto">
           {runs.map((r) => {
             const active = selected?.run === r.run && selected?.source === r.source;
             return (
               <button
                 key={`${r.source}-${r.run}`}
-                onClick={() => selectRun(r)}
+                onClick={() => {
+                  selectRun(r);
+                  // En el teléfono el detalle queda debajo de la lista
+                  if (window.innerWidth < 1024) panel.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
                 className={`w-full text-left p-3 rounded-xl border transition ${
                   active ? "bg-violet-500/15 border-violet-400/40" : "bg-black/30 border-white/5 hover:border-white/15"
                 }`}
@@ -153,7 +158,7 @@ export const RunsView: React.FC<Props> = ({ onNotify, onScheduleRun }) => {
         </div>
 
         {/* Inspector derecho */}
-        <div className="lg:col-span-2 glass-card rounded-2xl p-5 space-y-5 max-h-[75vh] overflow-y-auto">
+        <div ref={panel} className="lg:col-span-2 glass-card rounded-2xl p-4 md:p-5 space-y-5 min-w-0 scroll-mt-28 lg:max-h-[75vh] lg:overflow-y-auto">
           {!selected ? (
             <div className="text-center py-20 text-zinc-500 text-sm">Selecciona un video de la lista para revisarlo.</div>
           ) : (
@@ -218,7 +223,7 @@ export const RunsView: React.FC<Props> = ({ onNotify, onScheduleRun }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-black/60 rounded-2xl border border-white/10 overflow-hidden flex items-center justify-center min-h-[260px]">
                   {selected.video ? (
-                    <video key={selected.video} src={selected.video} controls className="max-h-[420px] w-full object-contain" />
+                    <video key={selected.video} src={selected.video} controls playsInline preload="metadata" className="max-h-[420px] w-full object-contain" />
                   ) : (
                     <div className="text-zinc-500 text-xs flex flex-col items-center gap-2">
                       <Film className="w-8 h-8" /> Sin video MP4 aún

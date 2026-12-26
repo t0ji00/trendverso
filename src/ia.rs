@@ -3,7 +3,7 @@
 use crate::config::*;
 use crate::textos::dumps;
 use crate::util::*;
-use crate::{http, log, re, sv, tx};
+use crate::{dato, http, log, re, sv, tx};
 use anyhow::{Result, anyhow, bail};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -71,7 +71,63 @@ pub fn load_agents_config() -> Value {
     } else if config_path().exists() {
         log!("router", "No pude leer {}; uso valores por defecto.", config_path().display());
     }
+    base["roles"] = puestos(&base["roles"]);
     base
+}
+
+/// Todos los puestos en orden: los textos salen de datos/agentes.json y lo elegido, de la configuración.
+fn puestos(elegido: &Value) -> Value {
+    let mut o = serde_json::Map::new();
+    for p in dato!("agentes", "PUESTOS").as_array().unwrap() {
+        let id = gs(p, "id");
+        let mut r = p.clone();
+        for k in ["provider", "model", "effort", "fallback_provider", "fallback_model"] {
+            if let Some(v) = elegido[&id].get(k) {
+                r[k] = v.clone();
+            }
+        }
+        o.insert(id, r);
+    }
+    Value::Object(o)
+}
+
+/// Gemini lleva el esfuerzo en el nombre del modelo: esta es su lista sin repetir.
+pub fn catalogo() -> Value {
+    json!({"claude_code": dato!("agentes", "CLAUDE"), "agy": dato!("agentes", "GEMINI")})
+}
+
+/// Comprueba que cada puesto quede con un modelo y un esfuerzo que existen y que sirven para lo que hace.
+pub fn revisar_puestos(roles: &Value) -> Result<(), String> {
+    let cat = catalogo();
+    for p in dato!("agentes", "PUESTOS").as_array().unwrap() {
+        let r = &roles[gs(p, "id")];
+        if !r.is_object() {
+            continue;
+        }
+        let nombre = gs(p, "label");
+        for (kp, km) in [("provider", "model"), ("fallback_provider", "fallback_model")] {
+            let (prov, m) = (gs(r, kp), gs(r, km));
+            if prov.is_empty() && kp == "fallback_provider" {
+                continue;
+            }
+            if prov == "agy" && gs(p, "necesita") == "archivos" {
+                return Err(format!("{nombre} escribe y prueba archivos: solo funciona con Claude."));
+            }
+            let vale = arr(&cat, &prov).iter().any(|x| {
+                let id = gs(x, "id");
+                let e = strs(x, "esfuerzos");
+                if prov == "agy" {
+                    e.iter().any(|e| format!("{id}-{e}") == m && (kp != "provider" || *e == gs(r, "effort")))
+                } else {
+                    id == m && (kp != "provider" || e.contains(&gs(r, "effort")))
+                }
+            });
+            if !vale {
+                return Err(format!("{nombre}: esa combinación de modelo y esfuerzo no existe ({m})."));
+            }
+        }
+    }
+    Ok(())
 }
 
 pub fn save_agents_config(cfg: &Value) -> Result<()> {
@@ -177,7 +233,7 @@ pub fn telemetria(t: Tele) {
     let nul = |s: String| if s.is_empty() { Value::Null } else { s.into() };
     let e = json!({
         "ts": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.6f+00:00").to_string(),
-        "role": if t.role.is_empty() { "default" } else { t.role },
+        "video": crate::medida::video(), "role": if t.role.is_empty() { "default" } else { t.role },
         "provider": t.provider, "model": t.model, "kind": t.kind, "duration_s": round(t.secs, 2), "status": t.status,
         "fallback_from": nul(t.fallback_from), "usage": if t.usage.is_null() { json!({}) } else { t.usage }, "error": nul(cut(t.error, 240)),
     });
@@ -245,10 +301,7 @@ pub fn claude_json_cmd(system: &str, schema: &Value, model: &str, effort: &str, 
         "-p", "--output-format", "json", "--json-schema", dumps(schema), "--system-prompt", system, "--model", model,
         "--effort", normalize_effort(effort, "claude_code"), "--tools", tools,
     ];
-    if !tools.split(',').any(|t| t.trim().starts_with("mcp__")) {
-        a.push("--strict-mcp-config".into());
-    }
-    a.push("--no-session-persistence".into());
+    a.extend(sv!["--strict-mcp-config", "--no-session-persistence"]);
     if !tools.is_empty() {
         a.extend(sv!["--allowedTools", tools]);
     }
@@ -261,14 +314,48 @@ fn agy_effort(a: &mut Vec<String>, model: &str, effort: &str) {
     }
 }
 
-pub fn agy_json_cmd(prompt: &str, schema: &Value, model: &str, effort: &str, secs: u64, dirs: &[PathBuf]) -> Vec<String> {
+/// Gemini no admite una opción vacía en una lista cerrada: se le explica con palabras.
+fn sin_opcion_vacia(v: &Value) -> Value {
+    match v {
+        Value::Array(l) => l.iter().map(sin_opcion_vacia).collect(),
+        Value::Object(o) => {
+            let mut n: serde_json::Map<String, Value> = o.iter().map(|(k, x)| (k.clone(), sin_opcion_vacia(x))).collect();
+            if let Some(l) = o.get("enum").and_then(Value::as_array).filter(|l| l.contains(&json!(""))) {
+                let op: Vec<&str> = l.iter().filter_map(Value::as_str).filter(|x| !x.is_empty()).collect();
+                n.remove("enum");
+                n.insert("description".into(), json!(format!("{} Una de estas opciones o vacío: {}", gs(v, "description"), op.join(", ")).trim()));
+            }
+            Value::Object(n)
+        }
+        _ => v.clone(),
+    }
+}
+
+pub fn agy_json_cmd(prompt: &str, schema: &Value, model: &str, effort: &str, secs: u64) -> Vec<String> {
     let mut a = sv![
-        "-p", prompt, "--output-format", "json", "--json-schema", dumps(schema), "--model", model, "--sandbox",
+        "-p", prompt, "--output-format", "json", "--json-schema", dumps(&sin_opcion_vacia(schema)), "--model", model, "--sandbox",
         "--disable-slash-commands", "--print-timeout", format!("{}s", secs.max(30)),
     ];
     agy_effort(&mut a, model, effort);
-    a.extend(dirs.iter().flat_map(|d| sv!["--add-dir", ps(d)]));
     a
+}
+
+/// Antigravity trae siempre todas sus herramientas (leer, escribir, ejecutar). En su carpeta de trabajo se deja un permiso
+/// que solo admite lo que el agente necesita: así un comentario del público no puede hacer que abra archivos ni ejecute nada.
+fn cerrar_agy(dir: &Path, tools: &str) -> Result<()> {
+    let pide = |l: &[&str]| tools.split(',').any(|t| l.contains(&t.trim()));
+    let mut n = vec!["finish"];
+    if pide(&["WebSearch", "WebFetch"]) {
+        n.extend(["search_web", "read_url_content"]);
+    }
+    let nombre = |x: &str| format!(r#""name": *"({x})"}}, *"transcriptPath""#);
+    let mut si = nombre(&n.join("|"));
+    if pide(&["Read"]) {
+        si = format!(r#"{si}|"toolCall": *\{{"args": *\{{[^{{}}]*\.(jpe?g|png|webp|md)"[^{{}}]*\}}.*{}"#, nombre("read_file|view_file"));
+    }
+    let c = format!("if grep -qE '{si}'; then echo '{{\"decision\":\"allow\"}}'; else echo '{{\"decision\":\"deny\",\"reason\":\"no permitido\"}}'; fi");
+    std::fs::create_dir_all(dir.join(".agents"))?;
+    write_json(&dir.join(".agents/hooks.json"), &json!({"solo": {"PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": c}]}]}}))
 }
 
 /// Ejecuta avisando cada 30 s de que sigue trabajando (así el Studio no lo da por colgado).
@@ -382,12 +469,11 @@ impl<'a> Pedido<'a> {
                 if self.tools.contains("WebSearch") || self.tools.contains("WebFetch") {
                     p.push_str(tx!("providers_router.run_json_provider.t"));
                 }
-                let files = self.tools.split(',').any(|t| matches!(t.trim(), "Read" | "Glob" | "Grep"));
-                let dirs = if files { vec![ROOT.clone()] } else { vec![] };
                 let lim = s.claude_code_timeout.max(120);
-                let a = agy_json_cmd(&p, self.schema, model, effort, lim, &dirs);
-                let cwd = if files { ROOT.as_path() } else { tmp.path() };
-                let o = con_latido(&exe, &a, &label, lim + 30, None, cwd)
+                let a = agy_json_cmd(&p, self.schema, model, effort, lim);
+                // Siempre en una carpeta vacía: dentro del proyecto cargaría sus instrucciones y gastaría más
+                cerrar_agy(tmp.path(), self.tools)?;
+                let o = con_latido(&exe, &a, &label, lim + 30, None, tmp.path())
                     .map_err(|e| if vencio(&e) { anyhow!("Antigravity (`agy`) tardó más de {lim} s.") } else { e })?;
                 (o, "Antigravity (`agy`)")
             }
@@ -451,9 +537,10 @@ impl<'a> Agente<'a> {
     /// Devuelve lo que contestó y qué proveedor lo hizo.
     pub fn run(&self, s: &Settings) -> Result<(String, String)> {
         let mut r = resolve_route(self.role, s, self.model, "high");
-        if r.provider == "api" {
-            r.provider = if find_claude().is_some() { "claude_code" } else { "agy" }.into();
-            r.model = modelo_por_defecto(&r.provider, s, self.model);
+        // Escribir y probar escenas con archivos y órdenes solo está comprobado con Claude Code
+        if r.provider != "claude_code" {
+            r.provider = "claude_code".into();
+            r.model = modelo_por_defecto("claude_code", s, self.model);
         }
         let tele = |p: &str, m: &str, t0: Instant, desde: String, res: &Result<(String, Value)>| {
             let (st, us, er) = match res {
@@ -470,7 +557,7 @@ impl<'a> Agente<'a> {
             Err(e) => e,
         };
         let txt = e.to_string();
-        if !(matches!(r.fb_provider.as_str(), "claude_code" | "agy") && debe_cambiar(&r, &txt)) {
+        if !(r.fb_provider == "claude_code" && debe_cambiar(&r, &txt)) {
             return Err(e);
         }
         log!("router", "Failover agente CLI ({}): {} [{}] falló ({}) → cambio a {} [{}]", r.role, r.provider, r.model, cut(&txt, 120), r.fb_provider, r.fb_model);
@@ -481,24 +568,14 @@ impl<'a> Agente<'a> {
     }
 
     fn cmd(&self, provider: &str, model: &str, effort: &str) -> Result<Command> {
-        let (exe, mut a) = match provider {
-            "claude_code" => (
-                find_claude().ok_or_else(|| anyhow!("No encuentro el comando `claude`."))?,
-                sv![
-                    "-p", self.prompt, "--output-format", "json", "--model", model, "--effort", normalize_effort(effort, "claude_code"),
-                    "--tools", self.tools, "--allowedTools", self.allowed, "--strict-mcp-config", "--no-session-persistence",
-                ],
-            ),
-            "agy" => {
-                let mut a = sv![
-                    "-p", self.prompt, "--output-format", "json", "--model", model, "--mode", "accept-edits",
-                    "--dangerously-skip-permissions", "--print-timeout", format!("{}s", self.timeout.max(60)),
-                ];
-                agy_effort(&mut a, model, effort);
-                (find_agy().ok_or_else(|| anyhow!("No encuentro el comando `agy`."))?, a)
-            }
-            p => bail!("El modo agente CLI no soporta el proveedor {p}."),
-        };
+        if provider != "claude_code" {
+            bail!("El modo agente no soporta el proveedor {provider}.");
+        }
+        let exe = find_claude().ok_or_else(|| anyhow!("No encuentro el comando `claude`."))?;
+        let mut a = sv![
+            "-p", self.prompt, "--output-format", "json", "--model", model, "--effort", normalize_effort(effort, "claude_code"),
+            "--tools", self.tools, "--allowedTools", self.allowed, "--strict-mcp-config", "--no-session-persistence",
+        ];
         a.extend(self.dirs.iter().flat_map(|d| sv!["--add-dir", ps(d)]));
         let mut c = args(&exe, &a);
         c.current_dir(self.cwd);
@@ -506,8 +583,7 @@ impl<'a> Agente<'a> {
     }
 
     fn una(&self, provider: &str, model: &str, effort: &str) -> Result<(String, Value)> {
-        let extra = if provider == "agy" { 30 } else { 0 };
-        let o = run(&mut self.cmd(provider, model, effort)?, None, self.timeout + extra)?;
+        let o = run(&mut self.cmd(provider, model, effort)?, None, self.timeout)?;
         salida_agente(provider, &o)
     }
 }
@@ -572,8 +648,43 @@ mod tests {
 
     #[test]
     fn ordenes() {
-        let a = claude_json_cmd("s", &json!({}), "opus", "xhigh", "mcp__x");
-        assert!(!a.contains(&"--strict-mcp-config".to_string()) && a.contains(&"high".to_string()));
-        assert!(!agy_json_cmd("p", &json!({}), "gemini-4-high", "low", 5, &[]).contains(&"--effort".to_string()));
+        let a = claude_json_cmd("s", &json!({}), "opus", "xhigh", "Read");
+        assert!(a.contains(&"--strict-mcp-config".to_string()) && a.contains(&"high".to_string()));
+        let c = agy_json_cmd("p", &json!({"properties": {"red": {"type": "string", "enum": ["", "youtube"]}}}), "m-low", "low", 5);
+        assert!(c.iter().any(|x| x.contains("vacío: youtube")) && !c.iter().any(|x| x.contains("enum")));
+        assert!(!agy_json_cmd("p", &json!({}), "gemini-4-high", "low", 5).contains(&"--effort".to_string()));
+    }
+
+    #[test]
+    fn los_puestos_de_fabrica_sirven() {
+        let mut r = puestos(&json!({}));
+        assert_eq!(revisar_puestos(&r), Ok(()));
+        r["toma3d"]["provider"] = json!("agy");
+        r["toma3d"]["model"] = json!("gemini-4-neon-high");
+        assert!(revisar_puestos(&r).is_err());
+        r = puestos(&json!({"comunidad": {"provider": "agy", "model": "gemini-4-carbon-xhigh", "effort": "xhigh"}}));
+        assert!(revisar_puestos(&r).is_err());
+    }
+
+    /// El permiso de Antigravity: se prueba la orden de verdad con lo que ese programa le manda.
+    #[test]
+    fn gemini_solo_usa_lo_permitido() {
+        let d = tempfile::tempdir().unwrap();
+        let pasa = |tools: &str, nombre: &str, args: &str| {
+            cerrar_agy(d.path(), tools).unwrap();
+            let c = gs(&read_json(&d.path().join(".agents/hooks.json")).unwrap()["solo"]["PreToolUse"][0]["hooks"][0], "command");
+            let e = format!(r#"{{"lastUserInput":"\"name\":\"finish\"}},\"transcriptPath\"","toolCall":{{"args":{args},"id":"c","name":"{nombre}"}},"transcriptPath":"/x"}}"#);
+            run(args_sh(&c), Some(&e), 20).unwrap().text().contains("allow")
+        };
+        fn args_sh(c: &str) -> &'static mut Command {
+            let mut x = Command::new("sh");
+            x.args(["-c", c]);
+            Box::leak(Box::new(x))
+        }
+        assert!(pasa("", "finish", "{}") && !pasa("", "search_web", r#"{"query":"x"}"#));
+        assert!(!pasa("", "read_file", r#"{"AbsolutePath":"/a/.env"}"#) && !pasa("", "run_command", r#"{"CommandLine":"cat .env"}"#));
+        assert!(pasa("WebSearch,WebFetch", "search_web", r#"{"query":"x"}"#) && !pasa("WebSearch", "write_file", r#"{"f":"a.jpg"}"#));
+        assert!(pasa("Read", "read_file", r#"{"AbsolutePath":"/a/b.jpg"}"#) && !pasa("Read", "read_file", r#"{"AbsolutePath":"/a/.env"}"#));
+        assert!(!pasa("Read", "run_command", r#"{"CommandLine":"cat /a/b.jpg"}"#));
     }
 }

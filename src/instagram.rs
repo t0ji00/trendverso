@@ -42,13 +42,24 @@ fn estado(cid: &str, tok: &str, segundos: f64, pausa: u64) -> String {
     }
 }
 
-fn copia_ligera(video: &Path, a: &Path, ancho: u32) -> Result<()> {
+/// Si no hay ninguna publicación en la próxima hora: el programador hace una cosa a la vez y no debe retrasarla.
+fn sin_prisa() -> bool {
+    let ahora = redes::ahora();
+    !redes::trabajos()
+        .iter()
+        .filter(|j| gs(j, "status") == "scheduled_local" && !gb(j, "dry_run"))
+        .filter_map(|j| redes::fecha(&gs(j, "scheduled_at")))
+        .any(|f| (f - ahora).num_seconds() < 3600)
+}
+
+fn copia_ligera(video: &Path, a: &Path, ancho: u32, bajo: bool) -> Result<()> {
     let (crf, tasa, bufer) = if ancho <= 720 { ("27", "1800k", "3600k") } else { ("22", "5M", "10M") };
-    media::ff(&sv![
+    let v = sv![
         "-i", ps(video), "-c:v", "libx264", "-preset", "medium", "-crf", crf, "-maxrate", tasa, "-bufsize", bufer, "-vf",
         format!("scale={ancho}:-2"), "-pix_fmt", "yuv420p", "-g", "60", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags",
         "+faststart", ps(a)
-    ])
+    ];
+    if bajo { media::ff_bajo(&v, 1800) } else { media::ff(&v) }
 }
 
 fn url_subida(cid: &str) -> String {
@@ -63,7 +74,7 @@ fn subir(ig: &str, tok: &str, p: &[(&str, &str)], video: &Path) -> Result<String
         let mut archivo = video.to_path_buf();
         if intento > 1 {
             archivo = tmp.path().join(format!("ligero{intento}.mp4"));
-            copia_ligera(video, &archivo, if intento == 2 { 1080 } else { 720 })?;
+            copia_ligera(video, &archivo, if intento == 2 { 1080 } else { 720 }, false)?;
         }
         let c = meta::post(&format!("{ig}/media"), tok, p)?;
         let cid = gs(&c, "id");
@@ -140,7 +151,7 @@ fn archivo_de(j: &Value, ancho: u32) -> Result<PathBuf> {
     let out = d.join(format!("{}-{ancho}.mp4", gs(j, "id")));
     if !out.is_file() {
         let tmp = d.join(format!("{}-{ancho}.tmp.mp4", gs(j, "id")));
-        copia_ligera(&video, &tmp, ancho)?;
+        copia_ligera(&video, &tmp, ancho, sin_prisa())?;
         std::fs::rename(tmp, &out)?;
     }
     Ok(out)

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, FileText, Save, Terminal, Wrench, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, Save, Wrench, XCircle } from "lucide-react";
 import { api } from "../api";
 import type { HealthData } from "../types";
 
@@ -59,7 +59,7 @@ export const BrandToolsView: React.FC<Props> = ({ health, onNotify }) => {
           }`}
         >
           <div className="font-semibold flex items-center gap-1.5">
-            <Wrench className="w-3.5 h-3.5 text-emerald-300" /> Herramientas & MCP
+            <Wrench className="w-3.5 h-3.5 text-emerald-300" /> Herramientas
           </div>
           <div className="text-[11px] text-zinc-400 mt-0.5">Estado de binarios, claves y Antigravity</div>
         </button>
@@ -68,7 +68,7 @@ export const BrandToolsView: React.FC<Props> = ({ health, onNotify }) => {
       <div className="lg:col-span-3 glass-card rounded-2xl p-5">
         {activeKey === "__tools__" ? (
           <div className="space-y-5">
-            <h3 className="text-lg font-bold">Diagnóstico del sistema & MCP</h3>
+            <h3 className="text-lg font-bold">Diagnóstico del sistema</h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
               {Object.entries(health?.tools || {}).map(([k, ok]) => (
                 <div key={k} className="bg-black/40 border border-white/10 rounded-xl p-3 flex items-center justify-between">
@@ -86,26 +86,6 @@ export const BrandToolsView: React.FC<Props> = ({ health, onNotify }) => {
                   )}
                 </div>
               ))}
-            </div>
-
-            <div className="bg-black/50 border border-white/10 rounded-2xl p-4 space-y-2 text-xs">
-              <div className="font-semibold flex items-center gap-2">
-                <Terminal className="w-4 h-4 text-emerald-300" /> Servidor MCP de Trendverso Studio
-              </div>
-              <p className="text-zinc-400">
-                Configurado en <code>.agents/mcp_config.json</code>. Permite controlar la cola, pausar, consultar estado y cambiar
-                el proveedor de cada agente conversando desde Antigravity o Claude Code.
-              </p>
-              <pre className="bg-black/70 p-3 rounded-xl font-mono text-[11px] text-emerald-200 overflow-x-auto">
-{`{
-  "mcpServers": {
-    "trendverso-studio": {
-      "command": "${health?.workspace || "/ruta/a/trendverso"}/target/release/trendverso",
-      "args": ["mcp"]
-    }
-  }
-}`}
-              </pre>
             </div>
           </div>
         ) : (

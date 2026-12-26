@@ -7,7 +7,7 @@ use crate::procesos::{lanzar, yo};
 use crate::textos::{dumps, dumps_in};
 use crate::util::*;
 use crate::{arreglos, comunidad, conexiones, cuentas, dato, ideas, re, redes, sv, tx};
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Result, anyhow};
 use chrono::Local;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -109,6 +109,32 @@ fn de_esta_mac(host: &str, origen: &str) -> bool {
     local(host) && (origen.is_empty() || local(origen))
 }
 
+/// El teléfono del autor por Tailscale: solo la dirección exacta y la cuenta de .env. `tailscale serve` pone la identidad
+/// y borra la que mande el visitante. Sin esas dos variables no entra nadie de fuera.
+fn de_mi_red(host: &str, origen: &str, cuenta: &str, dir: &str, dueno: &str) -> bool {
+    let (dir, dueno) = (dir.trim(), dueno.trim());
+    !dir.is_empty()
+        && !dueno.is_empty()
+        && host.eq_ignore_ascii_case(dir)
+        && (origen.is_empty() || origen.eq_ignore_ascii_case(&format!("https://{dir}")))
+        && cuenta.eq_ignore_ascii_case(dueno)
+}
+
+fn permitido(rq: &Request) -> bool {
+    let (host, origen) = (head(rq, "Host"), head(rq, "Origin"));
+    // Lo que llega reenviado nunca cuenta como local, aunque diga «localhost»
+    let fuera = rq.headers().iter().any(|h| {
+        let n = h.field.as_str().as_str().to_lowercase();
+        n.starts_with("tailscale-") || n.starts_with("x-forwarded-") || n == "forwarded"
+    });
+    if fuera {
+        // Funnel es internet abierto: nunca entra
+        return head(rq, "Tailscale-Funnel-Request").is_empty()
+            && de_mi_red(&host, &origen, &head(rq, "Tailscale-User-Login"), &env("STUDIO_TAILSCALE_DIRECCION"), &env("STUDIO_TAILSCALE_CUENTA"));
+    }
+    de_esta_mac(&host, &origen)
+}
+
 // --- Lo que mandan las páginas -----------------------------------------------------------------
 
 struct Pide {
@@ -121,7 +147,9 @@ impl Pide {
         self.q.get(k).map_or("", |s| s)
     }
     fn si(&self, k: &str) -> Option<bool> {
-        self.q.get(k).filter(|v| !v.is_empty()).map(|v| ["1", "true", "yes", "on"].contains(&v.to_lowercase().as_str()))
+        // Vale en la dirección o en el cuerpo: un ensayo pedido de cualquiera de las dos formas nunca publica
+        let q = self.q.get(k).filter(|v| !v.is_empty()).map(|v| ["1", "true", "yes", "on"].contains(&v.to_lowercase().as_str()));
+        q.or(self.b[k].as_bool())
     }
     fn s(&self, k: &str) -> String {
         gs(&self.b, k)
@@ -241,10 +269,7 @@ fn iniciar(p: &Pide) -> Resp {
             si_falta("TARGET_SECONDS", "65");
             si_falta("TV_PAUSA_GANCHO", "5.0");
             si_falta("TV_INTRO_TRAILER", "1");
-            if !logs().join("VOZ_NORMAL").exists() {
-                si_falta("TV_POCA_VOZ", "1");
-                si_falta("SCENE_PAUSE", "3.0");
-            }
+            si_falta("TV_RANGO", "60-70");
         }
         _ => {}
     }
@@ -355,7 +380,8 @@ fn encolar_video(donde: &str, p: &Pide) -> Resp {
 fn agentes() -> Value {
     json!({
         "config": ia::load_agents_config(),
-        "catalogs": {"claude_code": dato!("server", "CLAUDE_MODELS"), "agy": dato!("server", "AGY_MODELS")},
+        "catalogs": ia::catalogo(),
+        "recommended": dato!("agentes", "PUESTOS"),
         "providers_health": estado::proveedores(),
     })
 }
@@ -364,11 +390,18 @@ fn guardar_agentes(b: &Value) -> Resp {
     if !b["roles"].is_object() {
         return falla(400, "Se esperaba un objeto con `roles`");
     }
+    if let Err(e) = ia::revisar_puestos(&b["roles"]) {
+        return falla(400, &e);
+    }
     let mut c = ia::load_agents_config();
     for k in ["auto_failover", "default_primary", "default_fallback", "roles"] {
         if let Some(v) = b.get(k) {
             c[k] = v.clone();
         }
+    }
+    // Se guarda solo lo elegido; los nombres y descripciones son del programa
+    for r in c["roles"].as_object_mut().unwrap().values_mut().filter_map(Value::as_object_mut) {
+        r.retain(|k, _| ["provider", "model", "effort", "fallback_provider", "fallback_model"].contains(&k.as_str()));
     }
     ia::save_agents_config(&c)?;
     Ok(json!({"ok": true, "config": ia::load_agents_config()}))
@@ -668,6 +701,13 @@ fn ruta(m: &Method, p: &[&str], x: &Pide) -> Resp {
         ["pipeline", "resume"] if post => retomar(x),
         ["pipeline", "stop"] if post => Ok(json!({"ok": true, "stopped_pids": estado::parar()?})),
         ["pipeline", "pause"] if post => pausar(gb(&x.b, "paused")),
+        ["pipeline", "descanso"] if post => {
+            let Some(n) = x.b["minutos"].as_u64().filter(|n| *n <= 240) else {
+                return falla(422, "El descanso debe ser un número entero de 0 a 240 minutos.");
+            };
+            write_atomic(&logs().join("descanso_min"), format!("{n}\n").as_bytes())?;
+            Ok(json!({"ok": true, "descanso_min": n}))
+        }
         ["queue"] if get => Ok(cola()),
         ["queue", "topics"] if post => encolar(&x.b),
         ["queue", "topics", n] if del => quitar_de_cola(n, x.q("folder")),
@@ -829,7 +869,7 @@ fn atender(mut rq: Request) {
     let (camino, q) = url.split_once('?').unwrap_or((&url, ""));
     let partes: Vec<String> = camino.trim_matches('/').split('/').map(unquote).collect();
     let p: Vec<&str> = partes.iter().map(String::as_str).collect();
-    if !de_esta_mac(&head(&rq, "Host"), &head(&rq, "Origin")) {
+    if !permitido(&rq) {
         return send_json(rq, 403, &json!({"detail": "Solo se puede desde Trendverso Studio en esta Mac."}));
     }
     let get = *rq.method() == Method::Get;
@@ -892,72 +932,6 @@ pub fn main(a: &[String]) -> Result<()> {
     }
 }
 
-/// Herramientas para agentes por la entrada estándar (protocolo MCP).
-pub fn mcp() -> Result<()> {
-    let (mut sale, entra) = (std::io::stdout().lock(), std::io::stdin());
-    for l in entra.lines() {
-        let Ok(r) = serde_json::from_str::<Value>(l?.trim()) else { continue };
-        let id = &r["id"];
-        let p = &r["params"];
-        let o = match r["method"].as_str().unwrap_or("") {
-            "initialize" => json!({
-                "protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "trendverso-studio", "version": "2.0.0"},
-            }),
-            "ping" => json!({}),
-            "tools/list" => json!({"tools": dato!("mcp_server", "TOOLS")}),
-            "tools/call" => {
-                let (t, e) = match herramienta(&gs(p, "name"), &p["arguments"]) {
-                    Ok(v) => (dumps_in(&v, 2), false),
-                    Err(e) => (format!("Error: {e}"), true),
-                };
-                json!({"content": [{"type": "text", "text": t}], "isError": e})
-            }
-            _ if id.is_null() => continue,
-            m => {
-                let e = json!({"code": -32601, "message": format!("Method not found: {m}")});
-                writeln!(sale, "{}", json!({"jsonrpc": "2.0", "id": id, "error": e}))?;
-                sale.flush()?;
-                continue;
-            }
-        };
-        writeln!(sale, "{}", json!({"jsonrpc": "2.0", "id": id, "result": o}))?;
-        sale.flush()?;
-    }
-    Ok(())
-}
-
-fn herramienta(n: &str, a: &Value) -> Resp {
-    match n {
-        "trendverso_status" => Ok(estado::estado()),
-        "trendverso_list_queue" => Ok(cola()),
-        "trendverso_add_topic" => encolar(a),
-        "trendverso_toggle_pause" => pausar(gb(a, "paused")),
-        "trendverso_set_agent_provider" => {
-            let mut c = ia::load_agents_config();
-            let rol = gs(a, "role");
-            let Some(r) = c["roles"].get_mut(&rol) else { bail!("Rol desconocido: {rol}") };
-            for k in ["provider", "model"] {
-                if gb(a, k) {
-                    r[k] = a[k].clone();
-                }
-            }
-            let r = r.clone();
-            ia::save_agents_config(&c)?;
-            Ok(json!({"ok": true, "role": rol, "config": r}))
-        }
-        "trendverso_list_runs" => Ok(estado::videos_hechos(&gsd(a, "source", "all"), a["limit"].as_u64().unwrap_or(25) as usize)),
-        "trendverso_social_status" => Ok(redes::conexiones(gb(a, "verify"))),
-        "trendverso_schedule_video" => {
-            let it: Vec<Value> =
-                strs(a, "platforms").iter().map(|p| json!({"platform": p, "scheduled_at": gs(a, "scheduled_at")})).collect();
-            // Si no lo piden claro, solo se prueba: no se publica nada
-            let prueba = a["dry_run"].as_bool().unwrap_or(true);
-            Ok(json!({"ok": true, "jobs": agendar(&gsd(a, "source", "local"), &gs(a, "run"), Some(prueba), &it)?}))
-        }
-        _ => bail!("Herramienta desconocida: {n}"),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -967,6 +941,16 @@ mod tests {
         assert!(de_esta_mac("localhost:8766", "") && de_esta_mac("127.0.0.1:8766", "http://localhost:5173"));
         assert!(!de_esta_mac("trendverso.example:8766", "") && !de_esta_mac("localhost:8766", "https://example.com"));
         assert!(!de_esta_mac("localhost:8766", "http://localhost.example.com") && !de_esta_mac("localhost:8766", "null"));
+    }
+
+    #[test]
+    fn solo_mi_cuenta_por_tailscale() {
+        let (d, c) = ("mac.red.ts.net:8443", "yo@example.com");
+        assert!(de_mi_red(d, "", c, d, c) && de_mi_red(d, "https://mac.red.ts.net:8443", "Yo@example.com", d, c));
+        assert!(!de_mi_red(d, "", "otro@example.com", d, c) && !de_mi_red(d, "", "", d, c));
+        assert!(!de_mi_red("otra.red.ts.net:8443", "", c, d, c) && !de_mi_red("localhost:8766", "", c, d, c));
+        assert!(!de_mi_red(d, "https://example.com", c, d, c) && !de_mi_red(d, "http://mac.red.ts.net:8443", c, d, c));
+        assert!(!de_mi_red("", "", "", "", "") && !de_mi_red(d, "", "", d, ""));
     }
 
     #[test]

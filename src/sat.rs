@@ -6,7 +6,7 @@ use crate::procesos::{abrir_studio, yo};
 use crate::sat_musica::{self as musica, Partitura};
 use crate::textos::{dumps, dumps_in, format as formato};
 use crate::util::*;
-use crate::{dato, log, re, redes, sv, tx};
+use crate::{dato, log, medida, re, redes, sv, tx};
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::Local;
 use serde_json::{Value, json};
@@ -402,7 +402,7 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
     let lug = lugares().join(", ");
     let mut fallas: Vec<String> = vec![];
     let mut mejor: Option<(f64, Value, Vec<Vec<u8>>)> = None;
-    for ronda in 1..=3 {
+    for ronda in 1..=2 {
         log!("satisfactorio", "Escena nueva {k}, ronda {ronda}: el agente diseña el mundo y lo prueba (40-90 min)…");
         let corrige = if fallas.is_empty() {
             String::new()
@@ -436,10 +436,13 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
             log!("satisfactorio", "Escena nueva {k}: {}", cut(&fallas[0], 200));
             continue;
         }
-        let p = formato(tx!("creador.revision"), &[("lugares", &lug)]);
-        let mut a = Agente::new("revisor_visual", &p, &d);
-        (a.tools, a.allowed, a.timeout, a.model) = ("Read", "Read", 900, "opus");
-        let v = a.run(s).ok().and_then(|(t, _)| serde_json::from_str::<Value>(re!(r"(?s)\{.*\}").find(&t)?.as_str()).ok());
+        let p = formato(tx!("creador.revision"), &[("lugares", &lug), ("carpeta", &ps(&resolve(&d)))]);
+        let v = crate::ia::Pedido::new("revisor_visual", "Eres el revisor de My Marble World. Abre todas las imágenes con Read.", &p, dato!("sat", "REVISION"))
+            .model("haiku")
+            .effort("medium")
+            .tools("Read")
+            .json(s)
+            .ok();
         let (nota, quejas) = v.map_or((7.0, vec![]), |v| (gf(&v, "nota"), strs(&v, "problemas")));
         log!("satisfactorio", "Escena nueva {k}: nota {nota}, {} puntos. {}", gi(&m, "puntos"), cut(&quejas.join("; "), 200));
         if mejor.as_ref().is_none_or(|x| nota > x.0) {
@@ -618,6 +621,10 @@ fn hacer() -> Result<()> {
     if total < 65.2 && !prueba {
         return apartar(&format!("La canción «{}» da un video de {total:.0} s y el mínimo es 65.", mus.titulo));
     }
+    let sello = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    medida::empezar(&sello);
+    let medido = estado_dir().join(format!("medida-{sello}"));
+    std::fs::create_dir_all(&medido)?;
     let est = estado_dir().join(format!("{}.json", mus.clave));
     let plan = read_json(&est).filter(|p| mundos().iter().any(|m| json!(m.k) == p["mundo"]));
     let (semilla, k) = match plan {
@@ -628,7 +635,7 @@ fn hacer() -> Result<()> {
             let usados: Vec<i64> = historial().iter().flat_map(|x| arr(x, "escenas").to_vec()).filter_map(|x| x.as_i64()).collect();
             let k = match mundos().iter().find(|m| !usados.contains(&m.k)) {
                 Some(m) => m.k,
-                None => match crear(&s, &notas, total, semilla % 9973) {
+                None => match medida::etapa(&medido, "crear el mundo", || crear(&s, &notas, total, semilla % 9973)) {
                     Ok(k) => k,
                     // Sin cuota no es culpa del tema: la cola lo devuelve y espera
                     Err(e) if crate::ia::is_quota_error(&e.to_string()) => return Err(e),
@@ -658,7 +665,7 @@ fn hacer() -> Result<()> {
     if !r.ok {
         bail!("No compila el motor de canicas: {}", tail(&r.stderr, 600));
     }
-    let partes = imagen(&trab, &t, total, semilla)?;
+    let partes = medida::etapa(&medido, "dibujar", || imagen(&trab, &t, total, semilla))?;
     let lista: String = partes.iter().map(|p| format!("file '{}'\n", fname(p))).collect();
     write_atomic(&trab.join("lista.txt"), lista.as_bytes())?;
     let video = trab.join("video.mp4");
@@ -746,6 +753,9 @@ fn hacer() -> Result<()> {
     if quedan < 2 {
         avisar(&format!("Quedan {quedan} canciones propias sin usar para los próximos videos."));
     }
+    let _ = std::fs::rename(medido.join("etapas.json"), out.join("etapas.json"));
+    let _ = std::fs::remove_dir_all(&medido);
+    medida::resumen(&out, &sello);
     println!("\nResultado en: {}", ps(&out));
     Ok(())
 }

@@ -48,10 +48,10 @@ if [ -n "$T" ]; then
   esac
 fi
 [ -n "$NF" ] && EXTRA="$EXTRA TV_NICHO_FILE=$NF"
-# 13 dic 2026 (el autor): estilo POCA VOZ por defecto (la animación, la música y los efectos mandan). Crear logs/VOZ_NORMAL para volver al de antes.
+# 26 dic 2026 (el autor): al hablar, seguido. Ya no hay estilo «poca voz» por defecto ni huecos de 3 s entre escenas (era del 13 dic); queda solo en «_Video poca voz.command».
 # 15 dic 2026 (el autor): YouTube (resúmenes de películas) NO es poca voz: narración continua de 80-110 s, con la misma intro tráiler.
 if [ "$PL" = "youtube" ] || [ "$PL" = "instagram" ] || [ "$PL" = "facebook" ]; then EXTRA="$EXTRA TV_PAUSA_GANCHO=5.0 TV_INTRO_TRAILER=1"   # 17 dic 2026 (el autor): narración continua, sin poca voz (no se entendía)
-else [ -f logs/VOZ_NORMAL ] || EXTRA="$EXTRA TV_POCA_VOZ=1 SCENE_PAUSE=3.0 TARGET_SECONDS=$( [ "$PL" = facebook ] && echo 80 || echo 65 ) TV_PAUSA_GANCHO=5.0 TV_INTRO_TRAILER=1"; fi   # 18 dic 2026: >60s sweet spot Meta Insights (+32% vistas)
+else EXTRA="$EXTRA TARGET_SECONDS=65 TV_RANGO=60-70 TV_PAUSA_GANCHO=5.0 TV_INTRO_TRAILER=1"; fi
 # 24 dic 2026 (el autor): video 3D completo más seguido. Uno de cada N videos de marca (N en logs/cada_3d; 0 = apagado), o el tema que diga «ESTILO: 3D COMPLETO». «ESTILO: 2D» lo evita.
 if [ -n "$NF" ] && { [ "$PL" = facebook ] || [ "$PL" = instagram ] || [ "$PL" = youtube ]; }; then
   N3=$(cat logs/cada_3d 2>/dev/null || echo 3); C3=$(cat logs/cuenta_3d 2>/dev/null || echo 0); D3=0

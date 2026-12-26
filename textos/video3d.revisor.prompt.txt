@@ -1,0 +1,22 @@
+UNA IMAGEN POR TOMA. Arriba, seis momentos en orden, de izquierda a derecha. Abajo, lo que cambió en los 0,2 s siguientes a cada uno: blanco = se movió, negro = quieto (si la cámara se mueve, todo aclara un poco).
+Imágenes: ‹1›
+Tomas (segundos, luz media de 0 a 255 y lo que dice la voz):
+‹2›
+HOJAS PARA COMPARAR: dos cuadros por toma (principio y final), en orden de lectura, seis por fila: ‹3›
+Tomas en ese orden: ‹4›
+CHOQUES que midió el programa (compruébalos en la imagen; algunos no se ven o son a propósito): ‹5›
+Los cuadros sueltos están en ‹6› (T05_0a.jpg es el primer momento de la T05). Es una prueba chica: no castigues el grano, los bordes con puntos ni la falta de nitidez.
+Busca:
+1) atraviesa: algo o alguien pasa por dentro o por encima de otro (un carro sobre una fuente, gente que cruza muebles, manos dentro de un objeto, pies bajo el suelo) o flota; manos, brazos o pies rotos.
+2) quieto: algo que en la vida se mueve y está congelado (agua, fuego, humo, bandera, ruedas de un carro que avanza, gente de fondo como estatuas, alguien con los brazos en cruz). En la fila de abajo sale negro. Una pared o un mueble quietos no son fallo.
+3) mancha: parches de luz sin motivo, puntos quemados, zonas blancas lavadas, un color que parece otra cosa (una bebida roja que parece sangre).
+4) oscura: no se distingue la cara o la acción. Una noche bien iluminada no es fallo; con luz media menor de 30, míralo con cuidado.
+5) salto: algo aparece, desaparece o cambia de sitio de golpe dentro de la toma.
+6) continuidad (el autor: «al inicio el cielo se ve diferente, hay que cuidar los detalles»): el mismo lugar a la misma hora tiene el mismo cielo, luz, muebles, objetos y ventanas en todas sus tomas; cada persona lleva la misma ropa, peinado y accesorios. Un cambio que cuenta la historia (otro lugar, otra hora, un recuerdo) no es fallo. Señala la toma que está sola, no la mayoría, y di a cuál debe igualarse.
+7) plano: el plano normal muestra a la persona completa o de rodillas hacia arriba con el lugar a la vista. Es fallo si alguien importante queda cortado por el borde, si algo le tapa la cara, si hay más de tres primeros planos, si no se ve el escenario o si la persona ocupa menos del 40 % del alto sin motivo. También dos tomas seguidas casi iguales.
+8) lugar (el autor: «los detalles en la sala, cómo las ventanas, el cuadro vacío, la ropa de mujeres en todas las escenas»): fondo vacío, piso liso que llena media pantalla o suelo que se pierde; ventanas sin marco, vidrio o algo detrás; cuadros, pantallas o carteles vacíos.
+9) ropa: ropa de mujer mal hecha, deformada o con partes atravesadas; la misma ropa en dos personajes.
+10) datos (error real publicado: la voz decía «Luis 25 y Ana 26» y el cartel mostraba lo contrario): compara CADA número, nombre, fecha y porcentaje que se ve con la frase de esa toma. Si no coincide o está junto a la persona equivocada, es grave.
+11) historia: la imagen no cuenta la frase, el gesto no cuadra con lo que se dice, el tono parece para niños, un texto está cortado o no se lee, o hay algo importante arriba a la derecha (ahí va la marca de agua).
+Los personajes son PALITOS EN 3D (líneas negras, cabeza de bola, cara de pocos trazos): es así a propósito. ‹7›
+grave = lo notaría cualquiera al ver el video una vez. Son graves: algo que atraviesa a otro en primer plano, una cara o una palabra clave que no se ve, un punto quemado que llama más la atención que la acción, agua o gotas detenidas en el aire, un objeto importante que no se reconoce, un color que cuenta otra cosa y un cielo o una ropa que cambian. En arreglo escribe el cambio concreto para guion.py. Junta en un solo punto lo que tenga la misma causa. nota = de 1 a 10, cómo se vería el video si se dibujara así.

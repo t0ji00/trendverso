@@ -1,9 +1,8 @@
 //! Los agentes del flujo: Investigador, Productor, Guionista, Corrector de guion, Editor, Miniatura y Evaluador.
 use crate::animacion::normalizar;
-use crate::blender;
 use crate::config::*;
 use crate::crew::{self, ordenes, seccion};
-use crate::ia::{Agente, Pedido};
+use crate::ia::Pedido;
 use crate::modelos::*;
 use crate::textos::{dumps, dumps_in};
 use crate::util::*;
@@ -382,7 +381,7 @@ fn a_tiempo(st: &mut Value, s: &Settings) {
         return;
     }
     let seg = guion::rango().1;
-    let tope = seg as usize * 2;
+    let tope = (seg as f64 * guion::PPS) as usize;
     let total = |st: &Value| arr(st, "scenes").iter().flat_map(|e| arr(e, "lines")).map(habla).sum::<usize>();
     let m = env_or("MODEL_REVISOR", "opus");
     for _ in 0..2 {
@@ -521,7 +520,15 @@ pub fn editor(ctx: &mut Ctx, s: &Settings) -> Result<()> {
     let revisado = ctx.dir.join("revision_guion.json").exists();
     for (n, f) in pasos.into_iter().skip(revisado as usize) {
         log!("editor", "Editor → {n}");
-        f(ctx, s)?;
+        let d = ctx.dir.clone();
+        crate::medida::etapa(&d, if n == "VideoEditor" { "montar" } else { n }, || f(ctx, s))?;
+        if n == "Timing" {
+            crate::duracion::ajustar(ctx, s)?;
+            if env_si("TV_SOLO_VOZ") {
+                log!("editor", "Editor: me detengo con la voz lista (TV_SOLO_VOZ).");
+                return Ok(());
+            }
+        }
     }
     Ok(())
 }
@@ -535,35 +542,11 @@ pub fn miniatura(ctx: &mut Ctx, s: &Settings) -> Result<()> {
         log!("miniatura", "Miniatura (mock): omitida.");
         return Ok(());
     }
-    if partes::palitos(Some(&ctx.dir)) && partes::miniaturas_palitos(&ctx.dir) {
-        log!("miniatura", "Miniaturas de palitos listas para las cuatro redes.");
-    } else if blender::disponible() {
-        let d = resolve(&d);
-        let minis = dato!("equipo", "MINIS").as_object().unwrap();
-        let ped: Vec<String> =
-            minis.iter().map(|(k, v)| format!("- miniatura_{k}.png: {}x{}. {}", v[0], v[1], vs(&v[2]))).collect();
-        let parte = if ctx.dir.join("toma3d/miniatura3d.py").exists() { "; parte de ../toma3d/miniatura3d.py" } else { "" };
-        let idea = plan(ctx).map(|p| p["miniatura"].clone()).filter(Value::is_object).unwrap_or(json!({}));
-        let titulo = ctx.story.as_ref().map(|s| s.title.as_str()).unwrap_or_default();
-        let enc = tx!("equipo.miniatura.run.enc"; ordenes(&["Miniatura"]), ped.join("\n"), dumps(&idea), titulo, parte, blender::bin(),
-            blender::ayudas(&d));
-        std::fs::copy(blender::ejemplo(), d.join("ejemplo.py"))?;
-        log!("miniatura", "Miniatura: diseñando las 4 miniaturas en Blender…");
-        let (per, m) = (format!("Read,Write,Edit,Glob,Grep,Bash({}:*),Bash(ls:*)", blender::bin()), env_or("MODEL_MINIATURA", "sonnet"));
-        let mut a = Agente::new("miniatura", &enc, &d);
-        (a.tools, a.allowed, a.model, a.timeout) = ("Read,Write,Edit,Glob,Grep,Bash", &per, &m, env_num("MINIATURA_TIMEOUT", 1800));
-        a.dirs = vec![resolve(&ctx.dir)];
-        match a.run(s) {
-            Ok((_, p)) => log!("miniatura", "Miniatura completada con proveedor: {p}"),
-            Err(e) => log!("miniatura", "Miniatura: el agente falló ({}); uso lo que dejó.", cut(&e.to_string(), 150)),
-        }
-        let h: Vec<&str> = minis.keys().map(String::as_str).filter(|k| d.join(format!("miniatura_{k}.png")).exists()).collect();
-        log!("miniatura", "Miniaturas listas: {}", if h.is_empty() { "ninguna".into() } else { h.join(", ") });
-        if h.contains(&"tiktok") && !ctx.dir.join("miniatura.png").exists() {
-            std::fs::copy(d.join("miniatura_tiktok.png"), ctx.dir.join("miniatura.png"))?;
-        }
+    // La portada que ya hizo el editor, en los tamaños de cada red: sin Blender ni otro agente (el autor, 26 dic 2026)
+    if partes::miniaturas(&ctx.dir) {
+        log!("miniatura", "Miniaturas listas para las cuatro redes.");
     } else {
-        log!("miniatura", "Miniatura: Blender o claude no disponibles; queda la miniatura del editor.");
+        log!("miniatura", "Miniatura: el editor no dejó portada.");
     }
     control(ctx, s)?;
     tarjetas(ctx);
@@ -631,7 +614,8 @@ pub fn evaluador(ctx: &mut Ctx, s: &Settings) -> Result<()> {
         }
         d["sonido"] = json!({"sfx": so["sfx"], "golpes_con_silencio": so["golpes_con_silencio"], "track": so["track"]});
     }
-    let tec = viral::chequeo(r)?;
+    let mut tec = viral::chequeo(r)?;
+    tec.extend(crate::duracion::aviso(r, s));
     if tec.is_empty() {
         log!("evaluador", "Chequeo técnico: OK (archivo, cuadros negros, silencios, saturación, subtítulos).");
     } else {

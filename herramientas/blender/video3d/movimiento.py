@@ -27,7 +27,7 @@ def aplasta(t, a, k=6.):
     return a * (math.exp(-k * t) - math.exp(-28 * t)) * 1.4 if t > 0 else 0.
 def vivo(s, k=0, a=.006): return V((math.sin(s * 1.7 + k) * a, math.sin(s * 1.3 + 2 * k) * a, math.sin(s * 2.1 + k * 3) * a * .8))
 def pie_en(ancla, yaw, pitch):
-    """tobillo cuando el pie gira sobre el talón (pitch<0) o la punta (pitch>0): la suela nunca atraviesa el suelo"""
+    """ancla = punto del suelo bajo el tobillo (z = piso, sin sumar PIE); devuelve el tobillo cuando el pie gira sobre el talón (pitch<0) o la punta (pitch>0): la suela nunca atraviesa el suelo"""
     piv = V((0, -.125 if pitch > 0 else .05, -PIE)); r0 = rot(0, 0, yaw); return V(ancla) + r0 @ piv + V((0, 0, PIE)) - rot(pitch, 0, yaw) @ piv
 def quieto(p, yaw, ancho=.035, abre=11, piso=0.):
     out = {}
@@ -40,7 +40,7 @@ def camina(s, s0, p0, yaw, vel=1.15, tp=.5, brazos=1., piso=0., inclina=3):
     pies = {}
     for l, sg, des in (("L", 1, 0.), ("R", -1, .5)):
         ph = t / ciclo + des; c = math.floor(ph); k = ph - c; x0 = vel * ciclo * (c + ap / 2 - des)
-        an = V(p0) + d * x0 + lado * sg * S["hx"] * .78; an.z = piso + PIE
+        an = V(p0) + d * x0 + lado * sg * S["hx"] * .78; an.z = piso
         if k < ap: pi_ = K(k, (0, -19), (.09, 0), (ap - .24, 0), (ap, 38, "c")); pies[l] = (pie_en(an, yaw, pi_), pi_, yaw + sg * 5)
         else:
             q = (k - ap) / (1 - ap); a = pie_en(an, yaw, 38); b = pie_en(an + d * vel * ciclo, yaw, -19); m = a.lerp(b, su(q)); m.z += .055 * math.sin(math.pi * q); pies[l] = (m, K(q, (0, 38), (.45, 18), (1, -19)), yaw + sg * 5)

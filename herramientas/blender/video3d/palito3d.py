@@ -2,11 +2,12 @@
 Mismo esqueleto, poses y movimiento de siempre; cambia el cuerpo: líneas negras con volumen, cabeza de bola marfil y una cara de pocos trazos.
 ropa = dict de accesorios; cada personaje lleva los suyos y no todos llevan lo mismo:
   corbata=(r,g,b)|"marca"  lazo=(r,g,b)  bufanda=(r,g,b)|"marca"  saco=(r,g,b)  delantal=(r,g,b)  falda=(r,g,b)
+  vestido=(r,g,b)  blusa=(r,g,b)  pantalon=(r,g,b)  abrigo=(r,g,b)  y con ellas: largo=True  manga="sin"|"corta"|"larga"|"campana"  estampado="flores"|"lunares"|"rayas"  cinto=(r,g,b)
   lentes=(r,g,b)  boina=(r,g,b)  gorra=(r,g,b)  gorro=(r,g,b)  pelo=("corto"|"mono"|"largo"|"calvo", (r,g,b))  bigote=(r,g,b)  barba=(r,g,b)  nino=True"""
 import math, numpy as np, bpy
 from mathutils import Matrix, Vector
 from movimiento import *
-import movimiento as MV
+import movimiento as MV, prendas
 MORADO, NARANJA, TINTA = (.150, .028, .62), (.78, .17, .02), (.007, .006, .010)
 RC = .165; CZ = .160; RL = .0215                 # radio de la cabeza, altura de su centro sobre el hueso, radio de las líneas
 OX, OZ = .054, .012                               # ojos: separación y altura respecto del centro de la cabeza
@@ -150,9 +151,6 @@ def _bigote():
     return pesos(deforma(fundir("bigote", pz(lambda bm: [esfera(bm, c + np.array(piel(s * x, z, .003)), (.0085, .0085, .0125 * (1 - .75 * (x / .048) ** 2)), 2) for x, z in P for s in (1, -1)]), MT(0), .0040, 2), lambda co: .0012 * np.sin(co[:, 0] * 500)), ["cabeza"])
 def _barba():
     c = cC(); D = _dirs(1500); x, y, z = D.T; ok = (y < .12) & (z < -.10 - .30 * np.clip(-y - .55, 0, 1)) & (z > -.93) & ~((np.abs(x) < .34) & (z > -.66) & (z < -.26) & (y < 0)); return pesos(deforma(fundir("barba", pz(lambda bm: [esfera(bm, c + d * (RC + .004), .0125 + .004 * math.sin(i * 1.9), 1) for i, d in enumerate(D[ok])]), MT(0), .0060, 2), lambda co: .0024 * np.sin(co[:, 0] * 260 + 3 * np.sin(co[:, 2] * 90))), ["cabeza"])
-def _falda():
-    n, m = 60, 12; P = [((.050 + .150 * v ** .8) * math.cos(a) * (1 + .05 * v * math.sin(9 * a)), (.040 + .115 * v ** .8) * math.sin(a) * (1 + .05 * v * math.sin(9 * a)), 1.01 - .44 * v) for v in np.linspace(0, 1, m) for a in np.linspace(0, 2 * math.pi, n, False)]
-    o = obj("falda", P, [(n * j + i, n * (j + 1) + i, n * (j + 1) + (i + 1) % n, n * j + (i + 1) % n) for j in range(m - 1) for i in range(n)], MT(0), True); q = o.modifiers.new("s", "SOLIDIFY"); q.thickness = .006; return pesos(o, ["pelvis", "musloL", "musloR"], 2)
 def _saco(parte):
     z0, z1 = .93, 1.468
     def f(bm):
@@ -162,10 +160,6 @@ def _saco(parte):
     P = [(0, -.0610, 1.262), (.038, -.0600, 1.40), (.020, -.050, 1.468), (-.020, -.050, 1.468), (-.038, -.0600, 1.40)] if parte == 1 else None
     if parte == 1: o = obj("camisa_v", P, [(0, 1, 2, 3, 4)], MT(0)); q = o.modifiers.new("s", "SOLIDIFY"); q.thickness = .008; return pesos(o, ["pecho", "cintura"], 6)
     o = obj("solapas", [(s * x, y, z) for s in (1, -1) for x, y, z in ((.002, -.066, 1.255), (.052, -.062, 1.385), (.072, -.055, 1.405), (.044, -.056, 1.425), (.024, -.046, 1.474), (.030, -.066, 1.395))], [(0, 1, 5), (1, 2, 3, 5), (5, 3, 4), (6, 11, 7), (7, 11, 9, 8), (11, 10, 9)], MT(0)); q = o.modifiers.new("s", "SOLIDIFY"); q.thickness = .009; q.offset = 0; return pesos(o, ["pecho", "cintura"], 6)
-def _delantal():
-    n, m = 15, 26; P = []
-    for z in np.linspace(.66, 1.36, m): w = np.interp(z, (.66, 1.05, 1.10, 1.36), (.125, .110, .066, .056)); P += [(w * u, -.040 - .010 * (1 - u * u) + .030 * abs(u) ** 2.2, z) for u in np.linspace(-1, 1, n)]
-    o = obj("delantal", P, [(n * j + i, n * j + i + 1, n * (j + 1) + i + 1, n * (j + 1) + i) for j in range(m - 1) for i in range(n - 1)], MT(0), True); q = o.modifiers.new("s", "SOLIDIFY"); q.thickness = .006; return pesos(o, ["pelvis", "cintura", "pecho"], 4)
 def _correas():
     def f(bm):
         for s in (1, -1): p = [(s * .062, YM - .05, ZM + .13), (s * .058, .010, ZM + .195), (s * .052, -.044, ZM + .15), (s * .058, -.046, ZM + .02), (s * .085, -.010, ZM - .12), (s * .10, YM - .05, ZM - .15)]; [tubo(bm, a, b, .0125) for a, b in zip(p, p[1:])]
@@ -197,8 +191,7 @@ class Palito:
         if ropa.get("bufanda"):
             pon(base("p_buf", lambda: _bufanda(0)), mat("bufanda_" + nom, col(ropa["bufanda"]), .92, bump=.8, esc=240))
             if ropa["bufanda"] == "marca": pon(base("p_buf2", lambda: _bufanda(1)), mat("franja_b", NARANJA, .9, bump=.8, esc=240))
-        if ropa.get("falda"): pon(base("p_falda", _falda), mat("falda_" + nom, ropa["falda"], .88, **tela))
-        if ropa.get("delantal"): pon(base("p_delantal", _delantal), mat("delantal_" + nom, ropa["delantal"], .9, **tela))
+        s.faldas = prendas.viste(ropa, nom, base, pon, mat, obj, MT)      # vestido, blusa, falda, pantalon, abrigo, delantal
         for k, fn, rg, bp in (("lentes", _lentes, .22, 0), ("boina", _boina, .95, .7), ("gorra", _gorra, .8, .3), ("gorro", _gorro, .95, .7), ("bigote", _bigote, .7, .3)):
             if ropa.get(k): pon(base("p_" + k, fn), mat(k + "_" + nom, ropa[k], rg, bump=bp, esc=230))
         if ropa.get("barba"): b = ropa["barba"]; pon(base("p_barba", _barba), mat("barba_" + nom, b[1] if isinstance(b[0], str) else b, .7, bump=.3, esc=120))
@@ -243,7 +236,10 @@ class Palito:
             if n not in P: continue
             b = s.arm.pose.bones[n]; b.rotation_mode = "QUATERNION"; b.matrix_basis = INV[n] @ P[n] @ Matrix.Scale(s.kc, 4) if n == "cabeza" else INV[n] @ P[n]
             if clave: b.keyframe_insert("location", frame=f); b.keyframe_insert("rotation_quaternion", frame=f)
-        s.arm.pose.bones["cabeza"].scale = (s.kc,) * 3; m = e.get("mano", {}); k = f if clave else None; s.gesticula(P, e, f, clave)
+        s.arm.pose.bones["cabeza"].scale = (s.kc,) * 3; m = e.get("mano", {}); k = f if clave else None; s.gesticula(P, e, f, clave); q_ = prendas.cuanto_sentada(P) if s.faldas else 0
+        for o in s.faldas:
+            kb = o.data.shape_keys.key_blocks["sienta"]; kb.value = q_
+            if clave: kb.keyframe_insert("value", frame=f)
         for l in "LR":
             hay = [c[5:] for c in s.p if c.startswith("mano" + l)]; q = m.get(l, "rel"); q = q if q in hay else hay[0]
             for c in hay: s.visible("mano" + l + c, c == q, k)

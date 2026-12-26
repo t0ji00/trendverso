@@ -240,7 +240,7 @@ fn obs(sev: &str, area: &str, problema: String, arreglo: &str) -> Value {
 /// Duración, formato, textos y congelados. Devuelve (observaciones, medidas).
 pub fn tecnicos(st: &Story, video: Option<&Path>, redes: &[String], exige: bool) -> (Vec<Value>, Value) {
     let largo = st.largo();
-    let (mut lo, hi) = if largo { (240.0, 660.0) } else { (60.0, 150.0) };
+    let (lo, hi) = if largo { (240.0, 660.0) } else if env("TV_POCA_VOZ").is_empty() { (60.0, 70.0) } else { (60.0, 150.0) };
     let (mut o, mut ck) = (vec![], json!({}));
     match video.filter(|v| v.exists()) {
         None if exige => o.push(obs("alta", "video", "No hay video renderizado.".into(), "Revisa el paso de video y ffmpeg.")),
@@ -249,9 +249,6 @@ pub fn tecnicos(st: &Story, video: Option<&Path>, redes: &[String], exige: bool)
             let dir = v.parent().unwrap_or(Path::new("."));
             let mut pausa = Value::Null;
             if !largo {
-                if read_json(&dir.join("parte.json")).is_some_and(|p| gb(&p, "parte")) {
-                    lo = 50.0;
-                }
                 let k = crate::animacion::KIT.join("public/runs").join(cut(&fname(dir), 40)).join("plan.json");
                 pausa = read_json(&k).map(|p| p["pausa"].clone()).unwrap_or_default();
             }
@@ -261,7 +258,7 @@ pub fn tecnicos(st: &Story, video: Option<&Path>, redes: &[String], exige: bool)
             if let Some(i) = i {
                 let (w, h, d) = (gi(&i["streams"][0], "width"), gi(&i["streams"][0], "height"), num(&i["format"]["duration"]).unwrap_or(0.0));
                 ck["video"] = json!({"width": w, "height": h, "duration": d});
-                if d < lo || d > hi {
+                if (d.round() < lo || d.round() > hi) && !dir.join("duracion_aprobada.txt").exists() {
                     o.push(obs("alta", "video", format!("Dura {d:.0} s; debe estar entre {lo} y {hi} s."), "Ajusta TARGET_SECONDS o acorta escenas."));
                 }
                 if w > 0 && !largo && h <= w {

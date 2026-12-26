@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Cpu, RefreshCw, Save, ShieldCheck, Sparkles, XCircle } from "lucide-react";
 import { api } from "../api";
-import type { AgentRoleConfig, AgentsConfig, HealthData, TelemetrySummary } from "../types";
+import type { AgentRoleConfig, AgentsConfig, HealthData, ModelOption, TelemetrySummary } from "../types";
+
+const EFFORTS: Record<string, string> = { low: "Bajo", medium: "Medio", high: "Alto", xhigh: "Muy alto" };
+const NEEDS: Record<string, string> = {
+  web: "Busca en internet",
+  imagenes: "Mira imágenes",
+  archivos: "Escribe y prueba archivos: solo Claude",
+};
 
 interface Props {
   onNotify: (msg: string) => void;
@@ -9,10 +16,8 @@ interface Props {
 
 export const AgentsView: React.FC<Props> = ({ onNotify }) => {
   const [config, setConfig] = useState<AgentsConfig | null>(null);
-  const [catalogs, setCatalogs] = useState<{
-    claude_code: Array<{ id: string; label: string }>;
-    agy: Array<{ id: string; label: string }>;
-  }>({ claude_code: [], agy: [] });
+  const [catalogs, setCatalogs] = useState<{ claude_code: ModelOption[]; agy: ModelOption[] }>({ claude_code: [], agy: [] });
+  const [recommended, setRecommended] = useState<Array<AgentRoleConfig & { id: string }>>([]);
   const [health, setHealth] = useState<HealthData["providers"] | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetrySummary | null>(null);
   const [testResult, setTestResult] = useState<Record<string, any>>({});
@@ -23,6 +28,7 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
     const [ag, tel] = await Promise.all([api.agents(), api.telemetry()]);
     setConfig(ag.config);
     setCatalogs(ag.catalogs);
+    setRecommended(ag.recommended);
     setHealth(ag.providers_health);
     setTelemetry(tel);
     setDirty(false);
@@ -32,66 +38,69 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
     load().catch((e) => onNotify(`Error: ${e.message}`));
   }, []);
 
-  const updateRole = (key: string, patch: Partial<AgentRoleConfig>) => {
+  const setRole = (key: string, patch: Partial<AgentRoleConfig>) => {
     if (!config) return;
-    const prev = config.roles[key];
-    const next = { ...prev, ...patch };
-    if (patch.provider && patch.provider !== prev.provider) {
-      next.model = patch.provider === "agy" ? "gemini-4-carbon-high" : "sonnet";
-      next.fallback_provider = "claude_code";
-      next.fallback_model = "sonnet";
-    }
-    setConfig({ ...config, roles: { ...config.roles, [key]: next } });
+    setConfig({ ...config, roles: { ...config.roles, [key]: { ...config.roles[key], ...patch } } });
     setDirty(true);
   };
 
-  const applyPreset = (preset: "hybrid" | "all_claude" | "all_agy") => {
+  // Gemini lleva el esfuerzo dentro del nombre del modelo («gemini-4-neon-medium»); en pantalla van por separado.
+  const family = (provider: string, model: string) =>
+    provider === "agy" ? model.replace(/-(low|medium|high|xhigh)$/, "") : model;
+  const find = (provider: string, model: string) =>
+    (provider === "agy" ? catalogs.agy : catalogs.claude_code).find((m) => m.id === family(provider, model));
+
+  /** Lo que se guarda al elegir un modelo con un esfuerzo; si ese modelo no tiene ese esfuerzo, usa el más alto que tenga. */
+  const pick = (choice: string, effort: string) => {
+    const [provider, id] = choice.split(":");
+    const levels = find(provider, id)?.esfuerzos || ["medium"];
+    const e = levels.includes(effort) ? effort : levels[levels.length - 1];
+    return { provider: provider as AgentRoleConfig["provider"], model: provider === "agy" ? `${id}-${e}` : id, effort: e };
+  };
+
+  const changePrimary = (key: string, choice: string, effort: string) => setRole(key, pick(choice, effort));
+  const changeFallback = (key: string, choice: string) => {
+    if (!choice) return setRole(key, { fallback_provider: "", fallback_model: "" });
+    const f = pick(choice, "medium");
+    setRole(key, { fallback_provider: f.provider, fallback_model: f.model });
+  };
+
+  const restore = () => {
     if (!config) return;
-    const opusRoles = ["revisor_guion", "director_arte", "director_escenas", "toma3d", "animador", "corrector_animacion"];
-    const haikuRoles = ["verificador", "pronunciacion", "revisor_visual"];
-    const nextRoles: Record<string, AgentRoleConfig> = {};
-    for (const [k, r] of Object.entries(config.roles)) {
-      if (preset === "all_claude") {
-        const m = opusRoles.includes(k) ? "opus" : haikuRoles.includes(k) ? "haiku" : "sonnet";
-        nextRoles[k] = {
-          ...r,
-          provider: "claude_code",
-          model: m,
-          fallback_provider: "claude_code",
-          fallback_model: m,
-        };
-      } else if (preset === "all_agy") {
-        nextRoles[k] = {
-          ...r,
-          provider: "agy",
-          model: ["revisor_guion", "toma3d", "animador", "corrector_animacion"].includes(k)
-            ? "gemini-4-neon-high"
-            : "gemini-4-carbon-medium",
-          fallback_provider: "claude_code",
-          fallback_model: "sonnet",
-        };
-      } else {
-        // Regla el autor (18 dic 2026): Gemini SOLO investiga; todo lo demás en Claude sin respaldo en Gemini.
-        const useAgy = k === "investigador";
-        const claudeModel = opusRoles.includes(k) ? "opus" : haikuRoles.includes(k) ? "haiku" : "sonnet";
-        nextRoles[k] = {
-          ...r,
-          provider: useAgy ? "agy" : "claude_code",
-          model: useAgy ? "gemini-4-carbon-high" : claudeModel,
-          fallback_provider: "claude_code",
-          fallback_model: useAgy ? "sonnet" : claudeModel,
-        };
-      }
-    }
-    setConfig({ ...config, roles: nextRoles });
+    setConfig({ ...config, roles: Object.fromEntries(recommended.map((r) => [r.id, r])) });
     setDirty(true);
   };
+
+  const options = (r: AgentRoleConfig) => (
+    <>
+      <optgroup label="Claude (tu suscripción)">
+        {catalogs.claude_code.map((m) => (
+          <option key={m.id} value={`claude_code:${m.id}`}>
+            {m.label}
+          </option>
+        ))}
+      </optgroup>
+      {r.necesita !== "archivos" && (
+        <optgroup label="Gemini (tu cuenta de Google)">
+          {catalogs.agy.map((m) => (
+            <option key={m.id} value={`agy:${m.id}`}>
+              {m.label}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </>
+  );
 
   const save = async () => {
     if (!config) return;
-    await api.saveAgents(config);
-    setDirty(false);
-    onNotify("Configuración de los 15 agentes guardada");
+    try {
+      await api.saveAgents(config);
+      setDirty(false);
+      onNotify("Modelos guardados: se usan desde la próxima llamada de cada agente");
+    } catch (e) {
+      onNotify(`No se guardó: ${(e as Error).message}`);
+    }
   };
 
   const runTest = async (provider: "claude_code" | "agy", model: string) => {
@@ -115,14 +124,14 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
           [
             {
               key: "claude_code" as const,
-              title: "Claude Code (Suscripción)",
+              title: "Claude (suscripción)",
               color: "border-violet-400/35",
               badge: "text-violet-300 bg-violet-500/15",
               defaultModel: "haiku",
             },
             {
               key: "agy" as const,
-              title: "Antigravity CLI (agy · Gemini 4)",
+              title: "Gemini (Antigravity)",
               color: "border-emerald-400/35",
               badge: "text-emerald-300 bg-emerald-500/15",
               defaultModel: "gemini-4-hydrogen-low",
@@ -180,28 +189,16 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
               className="rounded border-white/20 bg-black/50 text-emerald-400"
             />
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Failover automático si un proveedor llega a su límite</span>
+            <span>Si un modelo llega a su límite, usar el de respaldo</span>
           </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => applyPreset("hybrid")}
+            onClick={restore}
             className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium flex items-center gap-1"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Recomendado (Gemini investiga · resto Claude)
-          </button>
-          <button
-            onClick={() => applyPreset("all_claude")}
-            className="px-3 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/30 text-violet-200 text-xs font-medium"
-          >
-            Todo Claude
-          </button>
-          <button
-            onClick={() => applyPreset("all_agy")}
-            className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-medium"
-          >
-            Todo Antigravity
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Volver a lo recomendado
           </button>
           <button
             onClick={save}
@@ -212,97 +209,80 @@ export const AgentsView: React.FC<Props> = ({ onNotify }) => {
                 : "bg-white/5 text-zinc-500 cursor-not-allowed"
             }`}
           >
-            <Save className="w-3.5 h-3.5" /> Guardar Cambios
+            <Save className="w-3.5 h-3.5" /> Guardar cambios
           </button>
         </div>
       </div>
 
-      {/* 14 Agents Table */}
+      {/* Agentes */}
       <div className="glass-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-white/5 text-zinc-400 uppercase font-mono">
+          <table className="w-full text-left text-xs block md:table">
+            <thead className="hidden md:table-header-group bg-white/5 text-zinc-400 uppercase font-mono">
               <tr>
-                <th className="px-4 py-3">Agente / Equipo</th>
-                <th className="px-3 py-3">Proveedor Primario</th>
+                <th className="px-4 py-3">Agente</th>
                 <th className="px-3 py-3">Modelo</th>
                 <th className="px-3 py-3">Esfuerzo</th>
-                <th className="px-3 py-3">Fallback</th>
-                <th className="px-3 py-3">Modelo Fallback</th>
+                <th className="px-3 py-3">Respaldo</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="block md:table-row-group divide-y divide-white/5">
               {Object.entries(config.roles).map(([key, r]) => {
-                const primCatalog = r.provider === "agy" ? catalogs.agy : catalogs.claude_code;
-                const fbCatalog = r.fallback_provider === "agy" ? catalogs.agy : catalogs.claude_code;
+                const gemini = r.provider === "agy";
+                const current = `${r.provider}:${family(r.provider, r.model)}`;
+                const known = find(r.provider, r.model);
+                const fallback = r.fallback_provider ? `${r.fallback_provider}:${family(r.fallback_provider, r.fallback_model)}` : "";
+                const knownFallback = !fallback || find(r.fallback_provider, r.fallback_model);
                 return (
-                  <tr key={key} className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3">
+                  <tr key={key} className="grid grid-cols-2 gap-x-3 gap-y-2 p-4 md:table-row md:p-0 hover:bg-white/[0.02]">
+                    <td className="col-span-2 md:px-4 md:py-3">
                       <div className="font-semibold text-white flex items-center gap-1.5">
                         <Cpu className="w-3.5 h-3.5 text-zinc-500" /> {r.label}
                       </div>
-                      <div className="text-[11px] text-zinc-400">{r.team} · {r.description}</div>
+                      <div className="text-[11px] text-zinc-400">
+                        {r.team} · {r.description}
+                      </div>
+                      {r.necesita && <div className="text-[11px] text-zinc-500">{NEEDS[r.necesita]}</div>}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="col-span-2 md:px-3 md:py-3">
                       <select
-                        value={r.provider}
-                        onChange={(e) => updateRole(key, { provider: e.target.value as AgentRoleConfig["provider"] })}
-                        className={`rounded-lg px-2.5 py-1.5 border bg-black/50 font-mono ${
-                          r.provider === "agy" ? "border-emerald-500/40 text-emerald-300" : "border-violet-500/40 text-violet-300"
+                        aria-label={`Modelo de ${r.label}`}
+                        value={current}
+                        onChange={(e) => changePrimary(key, e.target.value, r.effort)}
+                        className={`w-full md:w-auto rounded-lg px-2.5 py-1.5 border bg-black/50 ${
+                          gemini ? "border-emerald-500/40 text-emerald-300" : "border-violet-500/40 text-violet-300"
                         }`}
                       >
-                        <option value="claude_code">claude_code</option>
-                        <option value="agy">agy (Antigravity)</option>
+                        {!known && <option value={current}>{r.model} (ya no está en la lista)</option>}
+                        {options(r)}
                       </select>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="min-w-0 md:px-3 md:py-3">
+                      <div className="md:hidden text-[11px] text-zinc-500 mb-1">Esfuerzo</div>
                       <select
-                        value={r.model}
-                        onChange={(e) => updateRole(key, { model: e.target.value })}
-                        className="rounded-lg px-2.5 py-1.5 border border-white/10 bg-black/50 font-mono text-zinc-200 max-w-[200px]"
+                        aria-label={`Esfuerzo de ${r.label}`}
+                        value={r.effort}
+                        onChange={(e) => changePrimary(key, current, e.target.value)}
+                        className="w-full md:w-auto rounded-lg px-2 py-1.5 border border-white/10 bg-black/50 text-zinc-300"
                       >
-                        {primCatalog.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.label}
+                        {(known?.esfuerzos || [r.effort]).map((e) => (
+                          <option key={e} value={e}>
+                            {EFFORTS[e] || e}
                           </option>
                         ))}
                       </select>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="min-w-0 md:px-3 md:py-3">
+                      <div className="md:hidden text-[11px] text-zinc-500 mb-1">Respaldo</div>
                       <select
-                        value={r.effort}
-                        onChange={(e) => updateRole(key, { effort: e.target.value })}
-                        className="rounded-lg px-2 py-1.5 border border-white/10 bg-black/50 font-mono text-zinc-300"
-                      >
-                        <option value="low">low</option>
-                        <option value="medium">medium</option>
-                        <option value="high">high</option>
-                        {r.provider === "agy" && <option value="xhigh">xhigh</option>}
-                      </select>
-                    </td>
-                    <td className="px-3 py-3">
-                      <select
-                        value={r.fallback_provider}
-                        onChange={(e) => updateRole(key, { fallback_provider: e.target.value })}
-                        className="rounded-lg px-2 py-1.5 border border-white/10 bg-black/50 font-mono text-zinc-400"
+                        aria-label={`Respaldo de ${r.label}`}
+                        value={fallback}
+                        onChange={(e) => changeFallback(key, e.target.value)}
+                        className="w-full md:w-auto rounded-lg px-2 py-1.5 border border-white/10 bg-black/50 text-zinc-400"
                       >
                         <option value="">Ninguno</option>
-                        <option value="claude_code">claude_code</option>
-                        <option value="agy">agy</option>
-                      </select>
-                    </td>
-                    <td className="px-3 py-3">
-                      <select
-                        value={r.fallback_model}
-                        disabled={!r.fallback_provider}
-                        onChange={(e) => updateRole(key, { fallback_model: e.target.value })}
-                        className="rounded-lg px-2 py-1.5 border border-white/10 bg-black/50 font-mono text-zinc-400 max-w-[180px] disabled:opacity-40"
-                      >
-                        {fbCatalog.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.label}
-                          </option>
-                        ))}
+                        {!knownFallback && <option value={fallback}>{r.fallback_model} (ya no está en la lista)</option>}
+                        {options(r)}
                       </select>
                     </td>
                   </tr>

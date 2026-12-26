@@ -214,7 +214,7 @@ pub fn salud(puerto: u16) -> Value {
         "tools": {
             "python_venv": root(".venv/bin/python").exists() || py_voz().exists(), "ffmpeg": hay("ffmpeg"),
             "blender": hay("blender") || Path::new("/Applications/Blender.app").exists(), "node": hay("node"),
-            "remotion": root("animador-remotion/node_modules/remotion").exists(), "mcp_config": root(".agents/mcp_config.json").exists(),
+            "remotion": root("animador-remotion/node_modules/remotion").exists(),
         },
         "keys": {
             "elevenlabs": k("ELEVENLABS_API_KEY"), "youtube": k("YOUTUBE_API_KEY"), "meta": k("META_PAGE_ACCESS_TOKEN"),
@@ -471,6 +471,12 @@ fn cuantos(c: &Value) -> Value {
     json!({"temas": arr(c, "temas").len(), "rehacer": arr(c, "rehacer").len(), "rerender": arr(c, "rerender").len()})
 }
 
+/// Minutos de descanso entre videos, los mismos que usa scripts/_descanso.sh (30 si no se ha elegido).
+pub fn descanso_min() -> u32 {
+    let t = read_lossy(&logs().join("descanso_min")).unwrap_or_default();
+    t.trim().parse().unwrap_or(30)
+}
+
 /// Hasta cuándo descansa la Mac entre videos.
 pub fn descanso() -> Option<NaiveDateTime> {
     let t = read_lossy(&logs().join("DESCANSO"))?;
@@ -528,6 +534,7 @@ fn retomado(ev: &[Evento]) -> Option<String> {
 
 pub fn estado() -> Value {
     let mut r = del_video();
+    r["descanso_min"] = json!(descanso_min());
     if let Some(f) = descanso() {
         r["descanso"] = json!(isof(f));
         r["eta"] = Value::Null;

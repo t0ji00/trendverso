@@ -5,7 +5,7 @@ use crate::cuentas;
 use crate::ia::Pedido;
 use crate::textos::dumps;
 use crate::util::*;
-use crate::{dato, meta, re, redes, tx, youtube};
+use crate::{dato, log, meta, re, redes, tx, youtube};
 use anyhow::{Result, bail};
 use chrono::{DateTime, Duration};
 use serde_json::{Map, Value, json};
@@ -594,7 +594,10 @@ fn recomendar() -> Result<()> {
     lista.drain(..lista.len().saturating_sub(20));
     let ya: Vec<String> = lista.iter().map(|x| gs(x, "titulo")).collect();
     let p = format!("AHORA: {t}\nYA HECHAS O DESCARTADAS: {}\nCUENTAS (JSON):\n{texto}", dumps(&json!(ya)));
-    let r = Pedido::new("comunidad", tx!("comunidad.recomendar.system"), &p, dato!("comunidad", "ESQ_REC"))
+    let mut esq = dato!("comunidad", "ESQ_REC").clone();
+    // La marca va con su clave («marvel»), no con el nombre que ve la gente («Comics»)
+    esq["properties"]["recomendaciones"]["items"]["properties"]["marca"]["enum"] = cuentas::cuentas().keys().map(|k| json!(k)).collect();
+    let r = Pedido::new("recomendaciones", tx!("comunidad.recomendar.system"), &p, &esq)
         .model(&modelo())
         .effort("medium")
         .json(&Settings::load())?;
@@ -602,6 +605,7 @@ fn recomendar() -> Result<()> {
     for (i, x) in arr(&r, "recomendaciones").iter().take(9).enumerate() {
         let inventa = cifras(&gs(x, "por_que")).iter().any(|n| n.len() > 2 && !hay.contains(n));
         if inventa || !marcas.contains_key(&gs(x, "marca")) || gs(x, "titulo").trim().is_empty() || gs(x, "que_hacer").trim().is_empty() {
+            log!("comunidad", "Recomendación descartada ({}): {} — {}", if inventa { "cifras que no están en los datos" } else { "incompleta" }, gs(x, "titulo"), cut(&gs(x, "por_que"), 300));
             continue;
         }
         let mut o: Map<String, Value> = Map::new();

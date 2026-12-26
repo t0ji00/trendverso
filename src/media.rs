@@ -68,6 +68,16 @@ pub fn ff(a: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// `ff` en los núcleos de bajo consumo; si falla o tarda más de `secs`, lo repite normal.
+pub fn ff_bajo(a: &[String], secs: u64) -> Result<()> {
+    let mut v = sv!["-y", "-hide_banner", "-loglevel", "error"];
+    v.extend_from_slice(a);
+    match run(&mut args_bajo(&ffmpeg(), &v), None, secs) {
+        Ok(o) if o.ok => Ok(()),
+        _ => ff(a),
+    }
+}
+
 /// Lo que ffmpeg cuenta por stderr (mediciones).
 pub fn ff_info(a: &[String]) -> String {
     let mut v = sv!["-hide_banner", "-nostats"];

@@ -2,6 +2,7 @@
 blender -b -P tomas.py -- --lista tomas.json                                        tiempos y huecos (no dibuja)
 blender -b -P tomas.py -- --toma T05 --salida prev --rapida --pct 40 --cuadros 5%,50%,95%   prueba con la misma luz del final
 blender -b -P tomas.py -- --toma T05 --revisar eventos.json                         mide el movimiento (no dibuja)
+blender -b -P tomas.py -- --toma T05 --choques                                      qué choca con qué (no dibuja)
 blender -b -P tomas.py -- --toma T05 --salida cuadros                               dibujo final (se puede retomar)"""
 import json, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +12,18 @@ try: from guion import TOMAS
 except Exception: traceback.print_exc(); print("ERROR EN GUION", flush=True); salir(3)
 NOM = arg("--toma"); PREVIA = "--previa" in A_; RAP = "--rapida" in A_; OUT = arg("--salida", "out"); seg = lambda f: (f - 1) / FPS      # cuadros globales, de 1 en adelante
 if arg("--lista"):
-    json.dump({n: [a, b] for n, (a, b, _f) in TOMAS.items()}, open(arg("--lista"), "w")); print("LISTA", len(TOMAS)); salir(0)
+    json.dump({n: [a, b] for n, (a, b, _f) in TOMAS.items()}, open(arg("--lista"), "w")); print("LISTA", len(TOMAS))
+    if os.path.exists("tiempos.json"):
+        Q = json.load(open("tiempos.json")); pa = Q.get("pausa") or None; esp = 0.; mal = []
+        for n, (a, b, _f) in sorted(TOMAS.items(), key=lambda x: x[1][0]):
+            if pa:
+                if abs(esp - pa["t0"]) < .034: esp = pa["t1"]
+                if a < pa["t0"] - .034 and b > pa["t0"] + .034: mal.append(f"{n} pasa por encima de la pausa: tiene que terminar en {pa['t0']}")
+            if abs(a - esp) > .034: mal.append(f"{n} empieza en {a:.2f} y debía empezar en {esp:.2f}")
+            esp = b
+        if esp < Q["dur"] - .04: mal.append(f"la última toma termina en {esp:.2f} y el video dura {Q['dur']:.2f}")
+        print("TIEMPOS MAL: " + "; ".join(mal) if mal else "TIEMPOS BIEN")
+    salir(0)
 t0, t1, fn = TOMAS[NOM]; F0, F1 = round(t0 * FPS) + 1, round(t1 * FPS)
 prepara(PREVIA, int(arg("--pct", 25 if PREVIA else 40 if RAP else 100)), int(arg("--muestras", 8)))
 if arg("--taa"): sc.eevee.taa_render_samples = int(arg("--taa"))
@@ -33,6 +45,12 @@ def cuadro(f, clave):
     if extra: extra(s, f, clave)
     contraluz(E, cam(s), f, clave)
     pon_camara(cam(s), f, clave)
+if "--choques" in A_:
+    try:
+        from choques import revisa_toma
+        for c in revisa_toma(fn, t0, t1): print("CHOQUE", NOM, c)
+        print("CHOQUES REVISADOS", NOM, flush=True); salir(0)
+    except Exception: traceback.print_exc(); print("ERROR EN TOMA", NOM, flush=True); salir(4)
 try:
     actores, actua, cam, extra = fn(); piso = getattr(fn, "piso", 0.)
     for a in actores.values():

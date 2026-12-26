@@ -53,6 +53,7 @@ export interface StudioStatus {
   eta?: string | null;
   remaining?: number;
   descanso?: string;
+  descanso_min?: number;
   info?: {
     run?: string;
     title?: string;
@@ -110,6 +111,12 @@ export interface Idea {
   voice_mode: string;
 }
 
+export interface ModelOption {
+  id: string;
+  label: string;
+  esfuerzos: string[];
+}
+
 export interface AgentRoleConfig {
   label: string;
   team: string;
@@ -119,6 +126,8 @@ export interface AgentRoleConfig {
   fallback_provider: string;
   fallback_model: string;
   description: string;
+  /** Qué necesita para trabajar: web, imagenes, archivos o nada. */
+  necesita: string;
 }
 
 export interface AgentsConfig {
