@@ -7,6 +7,8 @@ from ambiente import *
 from gestos import *
 from paseo import *
 ELLA = dict(pelo=("largo", (.10, .05, .03)), delantal=(.12, .28, .25)); EL = dict(pelo=("corto", (.04, .025, .02)), corbata=(.12, .28, .25)); JEFE = dict(saco=(.16, .15, .17), pelo=("corto", (.30, .28, .26)), corbata=(.50, .10, .08)); JEFA = dict(pelo=("mono", (.42, .26, .10)), falda=(.55, .40, .10), bufanda=(.62, .56, .44))
+ELLA_G = dict(pelo=("largo", (.10, .05, .03)), vestido=(.05, .16, .13), largo=True, cinto=(.46, .34, .12)); JEFA_G = dict(pelo=("mono", (.42, .26, .10)), vestido=(.40, .06, .07), manga="larga", cinto=(.08, .03, .03))      # cada lugar pide su ropa: gala, playa…
+ELLA_P = dict(pelo=("largo", (.10, .05, .03)), vestido=(.62, .42, .12), estampado="flores", manga="sin", cinto=(.40, .20, .08))
 Z = 1.68
 def cara(x, y, piso=0.): return V((x, y, Z + piso))
 def pie(x, y, yaw, gesto_, *capas, piso=0.):
@@ -25,8 +27,8 @@ def pon(n, dur, lugar, quien, cam, caras, extra=None, fx=None):
 NIE = dict(dens=.035, luz=1.)
 C0 = lambda **k: (lambda a: {n: cara(*p) for n, p in k.items()})
 PLAYA = escena(playa, "atardecer"); CLUB = escena(club, "dia", False); DESPACHO = escena(despacho, "noche"); MIRADOR = escena(mirador, "atardecer"); GALA = escena(salon_gala, "noche", 1.2)      # un lugar, una hora: el cielo no cambia entre tomas
-pon("T01", 3.4, PLAYA, lambda a: dict(ella=(ELLA, pie(0, 0, 12, "feliz", vol(a + 1.2, 30)))), lambda a, b: aleja(a, b, cara(0, 0), (-.2, -1, .06), 1.5, 5.6, 28, abre=.25), C0(ella=(0, 0)), lambda a: a_la_vez(viento(), pajaros(5, (2, 60, 17), 5, a + 1.8)))
-pon("T02", 2.8, PLAYA, lambda a: dict(ella=(ELLA, pie(-.36, 0, 60, "feliz", hab())), el=(EL, pie(.36, .1, -60, "feliz", esc(0, 1)))), lambda a, b: orbita(a, b, V((0, .05, 1.52)), 4.8, -22, 20), C0(ella=(-.36, 0), el=(.36, .1)), lambda a: viento())
+pon("T01", 3.4, PLAYA, lambda a: dict(ella=(ELLA_P, pie(0, 0, 12, "feliz", vol(a + 1.2, 30)))), lambda a, b: aleja(a, b, cara(0, 0), (-.2, -1, .06), 1.5, 5.6, 28, abre=.25), C0(ella=(0, 0)), lambda a: a_la_vez(viento(), pajaros(5, (2, 60, 17), 5, a + 1.8)))
+pon("T02", 2.8, PLAYA, lambda a: dict(ella=(ELLA_P, pie(-.36, 0, 60, "feliz", hab())), el=(EL, pie(.36, .1, -60, "feliz", esc(0, 1)))), lambda a, b: orbita(a, b, V((0, .05, 1.52)), 4.8, -22, 20), C0(ella=(-.36, 0), el=(.36, .1)), lambda a: viento())
 def _t3(a): p, q = anda((-1.6, .3), 90, a, 1.05); return dict(el=(EL, p))
 pon("T03", 3.2, CLUB, _t3, lambda a, b: sigue(anda((-1.6, .3), 90, a)[1], (.45, -1, .02), aire=(.18, 0, -.35)), lambda a: dict(el=anda((-1.6, .3), 90, a)[1]), lambda a: a_la_vez(viento(), multitud(24, a, (-9, 9), (11, 15.5)), pajaros(4, (0, 50, 20), 5, a + 1.5)))
 CE, CL = (-.62, .25), (.62, -.15)
@@ -44,7 +46,7 @@ pon("T10", 3.0, casa_ventanal, lambda a: dict(ella=(ELLA, pie(.05, 1.0, 4, "sust
 pon("T11", 3.6, escena(mercado, "dia", 0), lambda a: dict(ella=(ELLA, anda((.0, 4.2), 0, a)[0])), lambda a, b: sigue(anda((.0, 4.2), 0, a)[1], (.10, -1, .02), 4.6, aire=(0, 0, -.35)), lambda a: dict(ella=anda((.0, 4.2), 0, a)[1]), lambda a: multitud(34, a, (-1.9, 1.9), (6.5, 27), .7, eje="y", libre=lambda x, y: y < 12 and abs(x) < .8))
 pon("T12", 3.0, escena(mercado, "noche", 0, cambio="cae la noche"), lambda a: dict(el=(EL, pie(0, 0, 0, "piensa", vol(a + 1.1, -34)))), lambda a, b: acerca(a, b, cara(0, 0), d0=5.4, d1=3.8), C0(el=(0, 0)), lambda a: multitud(24, a, (-1.9, 1.9), (5, 26), .7, eje="y"), dict(niebla=NIE))
 G1, G2 = (-.05, -.4), (.52, 1.9)
-pon("T13", 3.4, GALA, lambda a: dict(ella=(ELLA, pie(*G1, -10, "preocupado", vol(a + .7, 26))), jefa=(JEFA, pie(*G2, 4, "enojado"))), lambda a, b: cambia_foco(fija(V((.05, .2, 1.6)), (.05, -1, .02), 4.4, 30), cara(*G1), cara(*G2), a + 1.3), C0(ella=G1, jefa=G2))
+pon("T13", 3.4, GALA, lambda a: dict(ella=(ELLA_G, pie(*G1, -10, "preocupado", vol(a + .7, 26))), jefa=(JEFA_G, pie(*G2, 4, "enojado"))), lambda a, b: cambia_foco(fija(V((.05, .2, 1.6)), (.05, -1, .02), 4.4, 30), cara(*G1), cara(*G2), a + 1.3), C0(ella=G1, jefa=G2))
 pon("T14", 3.2, GALA, lambda a: dict(jefe=(JEFE, pie(0, 0, 4, "feliz", hab()))), lambda a, b: recorrido(a, b, [(2.9, -5.6, 1.4), (1.9, -4.7, 1.5), (.2, -4.5, 1.65)], [V((1.2, 3., 1.6)), V((0, 0, 1.35))], 26), C0(jefe=(0, 0)), lambda a: multitud(40, a, (-6, 6), (1.8, 9), .35), dict(niebla=NIE))
 def _t15(a): return dict(ella=(ELLA, anda((-.32, 2.4), 0, a, 1., "feliz")[0]), el=(EL, anda((.36, 2.5), 0, a + .27, 1.)[0]))
 pon("T15", 3.4, parque, _t15, lambda a, b: sigue(anda((.02, 2.45), 0, a, 1.)[1], (-.22, -1, .06), 4.8, aire=(0, 0, -.35)), lambda a: dict(ella=anda((-.32, 2.4), 0, a, 1.)[1], el=anda((.36, 2.5), 0, a + .27, 1.)[1]), lambda a: a_la_vez(pajaros(5, (0, 50, 20), 5, a + 1.6), multitud(10, a, (-1.3, 1.3), (12, 34), .8, eje="y")))

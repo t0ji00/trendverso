@@ -312,6 +312,11 @@ pub fn main(a: &[String]) -> i32 {
     }
     let mut encadena = carpeta.is_none();
     if carpeta.is_none() && !s.is_mock() {
+        // El «pendiente» puede ser el que otro proceso está haciendo ahora mismo: no se toca
+        if !live && !obrero && videos().iter().any(|p| *p != std::process::id() as i32) {
+            eprintln!("Ya hay un video en producción. Espera a que termine o pon --live para hacer cola.");
+            return 2;
+        }
         if let Some((r, d)) = pendiente() {
             log!("", "Hay un video pendiente ({}): lo termino desde '{d}' antes de empezar uno nuevo.", fname(&r));
             (carpeta, desde, encadena) = (Some(r), d, true);

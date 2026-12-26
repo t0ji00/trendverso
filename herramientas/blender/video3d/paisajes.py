@@ -11,7 +11,7 @@ def playa(hora="atardecer"):
     no = hora == "noche"; c = _cielo_hora(hora, (-.62, .55) if hora == "atardecer" else (-.72, -.60)); aire = _aire(c, no); r = _az(3); k0 = .35 if no else 1.
     xs, ys = np.linspace(-60, 60, 150), np.concatenate([np.linspace(-14, 11, 90), np.linspace(12, 16, 4)]); X, Y = np.meshgrid(xs, ys); al = lambda x, y: -.075 * np.maximum(0, y - 5) + .035 * np.sin(x * 1.1 + .6 * np.sin(y)) * np.sin(y * .9 + 1) * np.clip((5 - y) / 3, 0, 1) * np.clip((np.hypot(x, y - .5) - 2.2) / 2, 0, 1) + .9 * np.clip((np.abs(x) - 9) / 22, 0, 1) ** 1.4 * np.clip((9 - y) / 8, 0, 1)
     Z = al(X, Y) + .002; moj = np.clip((Y - 6.4) / 1.6, 0, 1)[..., None]; C = (np.array((.60, .47, .31)) * (1 - moj) + np.array((.27, .20, .13)) * moj) * k0 * (1 + r.normal(0, .035, (*X.shape, 1))); nx, ny = len(xs), len(ys); I = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)).ravel()
-    _suave(_M.masa("arena", np.c_[X.ravel(), Y.ravel(), Z.ravel()], np.stack([I, I + 1, I + nx + 1, I + nx], 1), C.reshape(-1, 3), mat("arena", (.6, .47, .3), .95, vcol=True)))
+    _suave(_M.masa("arena", np.c_[X.ravel(), Y.ravel(), Z.ravel()], np.stack([I, I + 1, I + nx + 1, I + nx], 1), C.reshape(-1, 3), mat("arena", (.6, .47, .3), .95, vcol=True))); bpy.data.objects["arena"].visible_shadow = False      # su sombra rayaba la lámina de agua, que va casi pegada
     ag = mat("mar", (.02, .10, .14) if not no else (.008, .02, .045), .12, 0, bump=.8, esc=.9); ag["olas"] = [.62, 11.]; ex, ey = np.concatenate([-np.geomspace(800, 24, 40), np.linspace(-22, 22, 90), np.geomspace(24, 800, 40)]), np.concatenate([np.linspace(6.5, 60, 170), np.geomspace(61, 1200, 60)]); MX, MY = np.meshgrid(ex, ey); I2 = (np.arange(len(ey) - 1)[:, None] * len(ex) + np.arange(len(ex) - 1)).ravel(); mar = _suave(_M.masa("mar", np.c_[MX.ravel(), MY.ravel(), np.full(MX.size, -.27)], np.stack([I2, I2 + 1, I2 + len(ex) + 1, I2 + len(ex)], 1), np.ones((MX.size, 3)), ag)); es = mat("espuma", tuple(np.array((.68, .70, .70)) * (k0 ** .5)), .9); O = []
     for j in range(4):      # orillas de espuma: cintas onduladas que van y vienen
         u = np.linspace(-32, 32, 260); b = .30 * np.sin(u * .33 + 2 * j) + .13 * np.sin(u * 1.1 + j) + .05 * np.sin(u * 3.7 + 3 * j); w = (.10 + .07 * np.sin(u * .9 + j) + .05 * np.sin(u * 4.3 + j)) * (1 + .5 * j); o = obj("espuma", [(x, q, 0) for x, q in zip(u, b)] + [(x, q + abs(v) + .03, 0) for x, q, v in zip(u, b, w)], [(i, i + 1, i + 261, i + 260) for i in range(259)], es, True); O.append((o, j))
@@ -19,10 +19,11 @@ def playa(hora="atardecer"):
     sombrilla(-2.7, 4.3); tumbona(-3.4, 4.6, 180, (.62, .30, .20)); tumbona(-2.0, 4.6, 180); sombrilla(3.1, 5.0, 1.5, 2.6, (.16, .36, .42)); tumbona(3.1, 5.2, 180, (.62, .48, .14))
     bm = _M.Masa(); [esfera(bm, (float(x), float(y), .0), float(q), 2) for x, y, q in zip(r.uniform(-7, 7, 46), r.uniform(-4, 6.4, 46), r.uniform(.012, .035, 46))]; me = bm.malla("conchas"); me.materials.append(mat("concha", (.66, .56, .46), .5)); _M.COL.objects.link(bpy.data.objects.new("conchas", me))
     for x, y, L_, h in ((-190, 420, 150, 34), (150, 520, 210, 52)):      # islas al fondo
-        a = np.linspace(0, 1, 60); hh = h * np.sin(math.pi * a) ** .8 * (.75 + .25 * np.sin(a * 13 + x)); cc = mezc(np.array((.10, .16, .08)) * k0, aire, .62); vv = np.concatenate([np.c_[x + L_ * (a - .5), np.full(60, y), np.full(60, -.5)], np.c_[x + L_ * (a - .5), np.full(60, y + 12.), hh]]); I = np.arange(59); _suave(_M.masa("isla", vv, np.stack([I, I + 1, I + 61, I + 60], 1), np.repeat(cc[None], 120, 0), mat("lejos", (.2, .3, .2), 1, vcol=True)))
+        a = np.linspace(0, 1, 60); hh = .62 * h * np.sin(math.pi * a) ** 1.7 * (.74 + .16 * np.sin(a * 13 + x) + .08 * np.sin(a * 29 + x) + .04 * np.sin(a * 61)); cc = mezc(np.array((.10, .16, .08)) * k0, aire, .62); vv = np.concatenate([np.c_[x + L_ * (a - .5), np.full(60, y), np.full(60, -.5)], np.c_[x + L_ * (a - .5), np.full(60, y + 12.), hh]]); I = np.arange(59); _suave(_M.masa("isla", vv, np.stack([I, I + 1, I + 61, I + 60], 1), np.repeat(cc[None], 120, 0), mat("lejos", (.2, .3, .2), 1, vcol=True)))
     if no: guirnalda((-5.2, 5.0, 3.4), (0, 4.6, 3.1), 10, .45, ((1, .70, .34),), .05, 10); guirnalda((0, 4.6, 3.1), (5.2, 5.0, 3.4), 10, .45, ((1, .70, .34),), .05, 10); cil((0, 4.6, 1.55), .03, 3.1, NOGAL()); luz_area((-3, -5, 4), (0, 0, 1.2), 85, 2.2, (1, .78, .52)); luz_area((5, 4, 6), (0, 0, 1), 60, 4, (.40, .55, 1))
     else: luz_area((-3.2, -5, 3.4), (0, 0, 1.2), 95 if hora == "atardecer" else 60, 3, (1, .88, .74))
     bruma(tuple(np.clip(aire * (1.1 if no else 1.35), 0, 1)), 60, 700, .75)
+    pide("mar", semilla=3, reemplaza=["mar", "espuma"], luz=float(k0), noche=no)
     def olas(s, fr, clave):
         for o, j in O: f = s * .9 - j * 1.35; y = 7.6 + j * .95 + .42 * math.sin(f); poner(o, fr, clave, (.25 * math.sin(s * .3 + j), y, max(-.255, -.075 * (y - 5) + .012)))
         poner(mar, fr, clave, (0, .42 * .5 * math.sin(s * .9), .012 * math.sin(s * .9)))
@@ -38,6 +39,7 @@ def mirador(hora="noche"):
     n = 1500; y = 45 + 560 * r.uniform(0, 1, n) ** 1.35; x = r.uniform(-1, 1, n) * (40 + y * .62); x, y = np.round(x / 17) * 17 + r.uniform(-3, 3, n), np.round(y / 19) * 19 + r.uniform(-3, 3, n); w, d = r.uniform(9, 14, n), r.uniform(9, 14, n); cen = np.exp(-((x - 60) ** 2 + (y - 330) ** 2) / 150 ** 2); h = r.uniform(7, 20, n) + cen * r.uniform(10, 95, n); h = np.minimum(h, -Z0 - 5 + np.maximum(0, y - 150) * .35)
     U = np.array([(a, b, e) for e in (0, 1) for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))]); vv = U[None] * np.stack([w, d, h], 1)[:, None] + np.stack([x, y, np.full(n, Z0)], 1)[:, None]; Fc = np.array([(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]); pal = np.array(((.42, .36, .30), (.30, .32, .35), (.46, .40, .30), (.24, .26, .30), (.40, .27, .21))); kk = np.clip((y - 90) / 620, 0, .82)[:, None]; col = mezc(pal[r.integers(0, 5, n)] * k0 * r.uniform(.75, 1.2, (n, 1)), aire, kk)
     _M.masa("ciudad", vv.reshape(-1, 3), (Fc[None] + 8 * np.arange(n)[:, None, None]).reshape(-1, 4), np.repeat(col, 8, 0), mat("lejos_c", (.3, .3, .3), .9, vcol=True)); suelo(-700, 700, 3, 900, Z0 - .5, Z0, mat("calle_c", tuple(mezc(np.array((.16, .16, .17)) * k0, aire, .35)), .95), "calle_c")
+    pide("ciudad", semilla=9, reemplaza=["ciudad", "ventanas_c0", "ventanas_c1", "ventanas_c2"], piso=Z0, oscuro=.22 if no else (.65 if ta else .70), encendidas=.42 if no else (.24 if ta else 0), bruma=[110, 780, .78] + [float(q) for q in np.clip(aire * (1.1 if no else 1.2), 0, 1)], cajas=np.round(np.c_[x, y, w, d, h], 2).tolist())
     P, T = [], []      # ventanas encendidas: las que miran a la cámara, en una sola malla por color
     for i in range(n):
         nv = int(r.uniform(.15, 1) * (h[i] * w[i] / 11) * (1 if no else (.45 if ta else 0)));
@@ -53,7 +55,7 @@ def mirador(hora="noche"):
     bruma(tuple(np.clip(aire * (1.1 if no else 1.35), 0, 1)), 80, 900, .6)
     return lambda s, fr, clave: [poner(o, fr, clave, (0, s_ * ((s * 9.) % 13.), 0)) for o, s_ in A]
 from mundos import _planta_varios, _alto
-from ambiente import multitud, ondea
+from ambiente import multitud, ondea, pide
 def _pocas_sombras(k=1):
     """apaga las luces sin energía y deja con sombra solo las k más cercanas: con más, los materiales no caben en la tarjeta gráfica"""
     P = [o for o in _M.COL.objects if o.type == "LIGHT" and o.data.type == "POINT"]

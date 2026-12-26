@@ -67,6 +67,9 @@ def sentada(co, mas):
     """dónde va cada punto de la falda cuando la persona se sienta: la tela se ciñe a los muslos y cae desde la rodilla"""
     x, y, z = co.T; r = np.hypot(x, y) + 1e-6; a = np.arctan2(y, x * .92); c, s = np.cos(a), np.sin(a); b = _sm(z, .46, .56); u = np.clip((.95 - z) / .45, 0, 1); wx = .098 + .022 * u + mas; wy = np.where(s < 0, .050 + .004 * np.cos(9 * a) + .088 * np.exp(-((z - .885) / .052) ** 2) * np.abs(s) ** .5, .036 * b + .085 * (1 - b)) + mas
     q = np.c_[wx * np.sign(c) * np.abs(c) ** .75, wy * np.sign(s) * np.abs(s) ** .85, z - .045 * u]; k = (1 - _sm(z, .90, 1.03))[:, None]; return co + (q - co) * k
+def hincada(co):
+    """con una rodilla muy doblada (de rodillas, en cuclillas) la tela no sigue a la pantorrilla: se recoge hasta la rodilla"""
+    q = co.copy(); z = co[:, 2]; b = z < .74; q[b, 2] = .74 - (.74 - z[b]) * .36; k = 1 - .34 * _sm(-z, -.74, -.52); q[:, 0] *= k; q[:, 1] *= k; return q
 def cose(o, W, lado="", mas=None):
     """asigna los pesos y deja la pieza lista para copiarse, como pesos() del motor"""
     import palito3d as P3
@@ -75,15 +78,18 @@ def cose(o, W, lado="", mas=None):
         g = o.vertex_groups.new(name=h); q = np.round(np.broadcast_to(w, len(co)), 2)
         for v in np.unique(q):
             if v > .01: g.add(np.nonzero(q == v)[0].tolist(), float(v), "REPLACE")
-    if mas is not None: o.shape_key_add(name="base"); o.shape_key_add(name="sienta").data.foreach_set("co", sentada(co, np.asarray(mas, float)).astype(np.float32).ravel())
+    if mas is not None: o.shape_key_add(name="base"); o.shape_key_add(name="sienta").data.foreach_set("co", sentada(co, np.asarray(mas, float)).astype(np.float32).ravel()); o.shape_key_add(name="hinca").data.foreach_set("co", hincada(co).astype(np.float32).ravel())
     P3.COL.objects.unlink(o); return o
 def cuanto_sentada(P):
-    """0 de pie, 1 con los muslos horizontales"""
-    e = P["pelvis"].col[1].to_3d().normalized(); return float(min(1 - _sm(-(P["muslo" + l].col[1].to_3d().normalized().dot(e)), .22, .86) for l in "LR"))
+    """0 de pie, 1 con los dos muslos horizontales. Se mira también contra el suelo: agachada hacia adelante no es sentada"""
+    e = P["pelvis"].col[1].to_3d().normalized(); m = [P["muslo" + l].col[1].to_3d().normalized() for l in "LR"]; return float(min((1 - _sm(-q.dot(e), .22, .86)) * (1 - _sm(abs(q.z), .50, .82)) for q in m))
+def cuanto_hincada(P):
+    """1 cuando alguna rodilla está muy doblada y la persona no está sentada (al caminar vale 0)"""
+    return float(max(1 - _sm(P["muslo" + l].col[1].to_3d().normalized().dot(P["pierna" + l].col[1].to_3d().normalized()), .08, .46) for l in "LR")) * (1 - cuanto_sentada(P))
 def _mezcla(c, d, k): return tuple(a + (b - a) * k for a, b in zip(c, d))
 def claro(c, k=.45): return _mezcla(c, (.68, .64, .56), k)
 CREMA = (.62, .56, .46)
-MANGA = {"corta": ((.036, .046, .075, .110, .175), (.004, .031, .042, .044, .043)), "larga": ((.036, .046, .075, .11, .33, .50, .575), (.004, .030, .040, .041, .035, .033, .027)), "campana": ((.036, .046, .075, .11, .33, .50, .555), (.004, .030, .040, .040, .034, .042, .056)), "abrigo": ((.030, .042, .075, .11, .33, .50, .580), (.004, .038, .050, .050, .044, .041, .040))}
+MANGA = {"corta": ((.036, .046, .075, .110, .175), (.004, .031, .042, .044, .043)), "larga": ((.036, .046, .075, .11, .33, .47, .535), (.004, .030, .040, .041, .035, .030, .0245)), "campana": ((.036, .046, .075, .11, .33, .50, .555), (.004, .030, .040, .040, .034, .042, .056)), "abrigo": ((.030, .042, .075, .11, .33, .48, .545), (.004, .038, .050, .050, .044, .039, .036))}
 def viste(ropa, nom, base, pon, mat, obj, MT):
     """agrega al personaje las prendas de `ropa` hechas aquí. Claves: vestido, blusa, falda, pantalon, abrigo, delantal (todas con su color); y opcionales largo=True, manga="sin"|"corta"|"larga"|"campana", estampado="flores"|"lunares"|"rayas", cinto=(r,g,b)"""
     t = dict(bump=.35, esc=170); ella = (ropa.get("pelo") or ("",))[0] in ("largo", "mono") or any(ropa.get(k) for k in ("falda", "vestido", "blusa")); frio = bool(ropa.get("bufanda") or ropa.get("gorro")); est = ropa.get("estampado"); R_ = dict(ropa)

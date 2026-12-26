@@ -107,6 +107,8 @@ def lut(n=48):
     im = bpy.data.images.new("lut", n, n * n, float_buffer=True); im.colorspace_settings.name = "Linear Rec.709"; im.pixels.foreach_set(px.ravel()); im.update(); r = f"{OUT}/lut.png"; f = sc.render.image_settings; f.file_format = "PNG"; f.color_mode = "RGB"; f.color_depth = "16"; im.save_render(r, scene=sc)
     j = bpy.data.images.load(r); j.colorspace_settings.name = "Non-Color"; q = lee(j); u = np.ones((n ** 3, 4), np.uint8); u[:, :3] = np.round(np.clip(q.reshape(-1, 3), 0, 1) * 255); u[:, 3] = 255; open(f"{OUT}/lut.bin", "wb").write(u.tobytes()); print("LUT medio", q.mean())
 try:
+    try: import naturaleza; naturaleza.conecta()      # carpetas de video anteriores no lo traen: salen como antes
+    except ImportError: pass
     os.makedirs(OUT + "/tex", exist_ok=True); actores, actua, cam, extra = fn(); piso = getattr(fn, "piso", 0.); bpy.context.view_layer.update()
     for a in actores.values():
         if a.foto:
@@ -114,6 +116,18 @@ try:
     [cuadro(f) for f in range(F0 - 1, F1 + 2)]; lineal(); lut()
     # cielo
     nt = sc.world.node_tree; env = next(n for n in nt.nodes if n.type == "TEX_ENVIRONMENT"); bg = next(n for n in nt.nodes if n.type == "BACKGROUND" and n.inputs["Color"].is_linked); cubo(env.image, next(n for n in nt.nodes if n.type == "MAPPING").inputs["Rotation"].default_value[2], bg.inputs["Strength"].default_value, visto=not any(n.type == "LIGHT_PATH" for n in nt.nodes))
+    # lo que hace Three.js (naturaleza.ts): los pedidos van tal cual; las mallas sencillas que reemplaza no salen
+    NAT = json.loads(sc.get("naturaleza", "[]")); SOL = next((o for o in sc.objects if o.type == "LIGHT" and o.data.type == "SUN" and not o.hide_render), None)
+    for q in NAT:
+        viejas = q["datos"].pop("reemplaza", []); [bpy.data.objects.remove(o) for o in list(sc.objects) if o.name.split(".")[0] in viejas]
+        if SOL: q["datos"]["sol"] = [round(float(x), 5) for x in SOL.matrix_world.col[2][:3]]
+    if NAT:
+        [bpy.data.objects.remove(o) for o in list(sc.objects) if o.get("nat")]; BR = None
+        for m in bpy.data.materials:
+            if m.get("bruma") and m.node_tree:
+                n = next((n for n in m.node_tree.nodes if n.type == "MAP_RANGE" and n.inputs["Value"].links and n.inputs["Value"].links[0].from_node.type == "CAMERA"), None); em = next((n for n in m.node_tree.nodes if n.type == "EMISSION"), None)
+                if n and em: BR = [float(n.inputs[k].default_value) for k in ("From Min", "From Max", "To Max")] + [float(x) for x in em.inputs[0].default_value[:3]]; break
+        for q in NAT: BR and q["datos"].setdefault("bruma", BR)
     # luces, cámara y visibilidad, cuadro a cuadro (con medio cuadro de más para el desenfoque de movimiento)
     LU = [o for o in sc.objects if o.type == "LIGHT" and not o.hide_render]; curvas = lambda o: [fc for ly in o.animation_data.action.layers for st in ly.strips for cb in st.channelbags for fc in cb.fcurves] if o.animation_data and o.animation_data.action else []
     VI = [o for o in sc.objects if o.type in ("MESH", "FONT", "CURVE") and any(fc.data_path == "hide_render" and len({k.co[1] for k in fc.keyframe_points}) > 1 for fc in curvas(o))]
@@ -155,6 +169,7 @@ try:
             n.data.body = t
             v0 = J["vis"].get(o.name) if i else None; J["vis"][n.name] = [int(x == t) for x in T_]
             if n not in VI: VI.append(n)
+    if NAT: J["naturaleza"] = NAT
     json.dump(J, open(f"{OUT}/{NOM}.json", "w"))
     # propiedades que lee el dibujante
     for i, o in enumerate(VI): o["vis"] = o.name

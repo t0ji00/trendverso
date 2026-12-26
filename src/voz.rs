@@ -30,12 +30,12 @@ fn libre(pool: &[String], usadas: &HashSet<String>) -> String {
     pool.iter().find(|v| !usadas.contains(*v)).or(pool.first()).cloned().unwrap_or_default()
 }
 
-fn job_py(script: &str, job: &Value, secs: u64, bajo: bool) -> Result<Out> {
+fn job_py(script: &str, job: &Value, secs: u64) -> Result<Out> {
     use std::io::Write;
     let mut f = tempfile::Builder::new().suffix(".json").tempfile()?;
     f.write_all(dumps(job).as_bytes())?;
     let a = sv![ps(&root(script)), ps(f.path())];
-    run(&mut if bajo { args_bajo(&ps(&py_voz()), &a) } else { args(&ps(&py_voz()), &a) }, None, secs)
+    run(&mut args(&ps(&py_voz()), &a), None, secs)
 }
 
 fn edge(text: &str, voice: &str, out: &Path) -> Result<()> {
@@ -210,7 +210,7 @@ impl<'a> Voz<'a> {
             "sample": ps(&resolve(Path::new(&self.s.voice_sample))), "language": cut(&self.s.language, 2),
             "exaggeration": self.s.chatterbox_exaggeration, "cfg": self.s.chatterbox_cfg, "items": items,
         });
-        let o = job_py("scripts/voz_chatterbox.py", &job, 6 * 3600, false)?;
+        let o = job_py("scripts/voz_chatterbox.py", &job, 6 * 3600)?;
         if !o.ok {
             bail!("Chatterbox falló: {}", tail(&o.stderr, 400));
         }
@@ -453,7 +453,8 @@ pub fn similitud(oido: &str, refs: &[&str]) -> f64 {
 
 fn oido(job: Value) -> Result<Value> {
     asegurar(&["faster-whisper"])?;
-    let o = job_py("scripts/voz_oido.py", &job, 5400, true)?;
+    // En los núcleos de bajo consumo tarda diez veces más (medido: 108 s contra 10) y el video espera
+    let o = job_py("scripts/voz_oido.py", &job, 5400)?;
     if !o.ok {
         bail!("{}", tail(&o.stderr, 400));
     }

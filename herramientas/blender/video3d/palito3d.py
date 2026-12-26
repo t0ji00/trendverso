@@ -236,10 +236,11 @@ class Palito:
             if n not in P: continue
             b = s.arm.pose.bones[n]; b.rotation_mode = "QUATERNION"; b.matrix_basis = INV[n] @ P[n] @ Matrix.Scale(s.kc, 4) if n == "cabeza" else INV[n] @ P[n]
             if clave: b.keyframe_insert("location", frame=f); b.keyframe_insert("rotation_quaternion", frame=f)
-        s.arm.pose.bones["cabeza"].scale = (s.kc,) * 3; m = e.get("mano", {}); k = f if clave else None; s.gesticula(P, e, f, clave); q_ = prendas.cuanto_sentada(P) if s.faldas else 0
+        s.arm.pose.bones["cabeza"].scale = (s.kc,) * 3; m = e.get("mano", {}); k = f if clave else None; s.gesticula(P, e, f, clave); q_ = {"sienta": prendas.cuanto_sentada(P), "hinca": prendas.cuanto_hincada(P)} if s.faldas else {}
         for o in s.faldas:
-            kb = o.data.shape_keys.key_blocks["sienta"]; kb.value = q_
-            if clave: kb.keyframe_insert("value", frame=f)
+            for c, v in q_.items():
+                kb = o.data.shape_keys.key_blocks[c]; kb.value = v
+                if clave: kb.keyframe_insert("value", frame=f)
         for l in "LR":
             hay = [c[5:] for c in s.p if c.startswith("mano" + l)]; q = m.get(l, "rel"); q = q if q in hay else hay[0]
             for c in hay: s.visible("mano" + l + c, c == q, k)

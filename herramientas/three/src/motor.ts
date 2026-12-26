@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RectAreaLightUniformsLib} from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js';
+import {naturaleza} from './naturaleza';
 
 type Luz = {e: number[]; c: number[][]; tipo: string; energia: number; color: number[]; radio: number; tam: number; angulo: number; cono: number; suave: number; sombra: boolean; m: number[][]};
 type Fx = {resplandor?: number; umbral?: number; grano?: number; vineta?: number; niebla?: {dens: number; alto: number; caida: number; col: number[]; luz: number}};
@@ -96,7 +97,7 @@ const suma = new THREE.WebGLRenderTarget(W, H, {type: THREE.FloatType, minFilter
 export class Motor {
   escena = new THREE.Scene(); cam = new THREE.PerspectiveCamera(50, W / H, 0.03, 900); mezcla!: THREE.AnimationMixer; luces: THREE.Light[] = []; vis: [THREE.Object3D, number[]][] = [];
   color = color; suma = suma; amb = 1; brillan: [THREE.MeshStandardMaterial, number[]][] = []; pisos: THREE.Object3D[] = []; nivel = 0; ojo = new THREE.PerspectiveCamera(); telas: {g: THREE.BufferGeometry; p: Float32Array; v: number}[] = [];
-  acumula!: FullScreenQuad; final!: FullScreenQuad; corta!: FullScreenQuad; difumina!: FullScreenQuad; fx: Fx = {}; sol: THREE.DirectionalLight | null = null;
+  acumula!: FullScreenQuad; final!: FullScreenQuad; corta!: FullScreenQuad; difumina!: FullScreenQuad; fx: Fx = {}; sol: THREE.DirectionalLight | null = null; nat: ReturnType<typeof naturaleza> | null = null;
   constructor(public d: Datos, public toma: string) {}
 
   static async carga(lienzo: HTMLCanvasElement, base: string, toma: string, sin: string[] = []) {
@@ -182,6 +183,7 @@ export class Motor {
           ao = 1. - .75 * min(1., oc / 6. * 1.6);
         }
         vec3 C = min(texture2D(c, u).rgb, vec3(60.)) * ao; ${nb ? 'vec4 A = aire(p, fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + giro)); C = C * A.a + A.rgb;' : ''} gl_FragColor = vec4(C * peso, peso); }`}));
+    if (d.naturaleza?.length) { const e = d.camara[d.camara.length >> 1].m as number[]; m.nat = naturaleza(d.naturaleza, {fps: 30, f0: d.f0, cuadros: d.camara.length, ojo: new THREE.Vector3(e[12], e[13], e[14]), material: (n, base, tv = {}) => { const q = new THREE.MeshStandardMaterial(base); q.name = n; viste(q, tv, false, false); return q; }}); s.add(m.nat.grupo); }
     const t3 = new THREE.Data3DTexture(new Uint8Array(lut), 48, 48, 48); t3.format = THREE.RGBAFormat; t3.minFilter = t3.magFilter = THREE.LinearFilter; t3.needsUpdate = true;
     m.final = new FullScreenQuad(new THREE.ShaderMaterial({depthTest: false, uniforms: {c: {value: m.suma.texture}, l: {value: t3}, b0: {value: null}, b1: {value: null}, b2: {value: null}, b3: {value: null}, cu: {value: 0}}, vertexShader: VERT, fragmentShader: `varying vec2 u; uniform float cu; uniform sampler2D c, b0, b1, b2, b3; uniform mediump sampler3D l; float az(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
  void main(){ vec3 co = texture2D(c, u).rgb; ${m.fx.resplandor ? `co += ${F(m.fx.resplandor)} * (texture2D(b0, u).rgb * .4 + texture2D(b1, u).rgb * .3 + texture2D(b2, u).rgb * .2 + texture2D(b3, u).rgb * .1);` : ''} ${m.fx.vineta ? `co *= 1. - ${F(m.fx.vineta)} * smoothstep(.35, 1.05, length((u - .5) * vec2(1.15, 1.45)));` : ''} vec3 x = clamp((log2(max(co, 1e-6)) + 12.) / 18., 0., 1.); gl_FragColor = vec4(texture(l, x * 47. / 48. + .5 / 48.).rgb, 1.); ${m.fx.grano ? `float gr = az(gl_FragCoord.xy + cu * 17.13) + az(gl_FragCoord.xy * 1.37 + cu * 5.7 + 91.) - 1., lu = dot(gl_FragColor.rgb, vec3(.3, .6, .1)); gl_FragColor.rgb += gr * ${F(m.fx.grano)} * (1. - .6 * lu);` : ''} }`}));
@@ -205,7 +207,7 @@ export class Motor {
     for (let i = 0; i < N; i++) {
       const t = Math.max(0, k + OBTURADOR * ((i + 0.5) / N - 0.5)), a = Math.floor(t), r = t - a, c0 = d.camara[a], c1 = d.camara[a + 1], mz = (x: number, y: number) => x + (y - x) * r;
       const h2 = halton(i + 1, 2), h3 = halton(i + 1, 3), h5 = halton(i + 1, 5), h7 = halton(i + 1, 7), ra = Math.sqrt(h5), an = 2 * Math.PI * h7, dx = ra * Math.cos(an), dy = ra * Math.sin(an);
-      comun.seg.value = (d.f0 - 1 + t) / 30; this.mezcla.setTime(t / 30); for (const [M, v] of this.brillan) M.emissiveIntensity = mz(v[a], v[a + 1]);
+      comun.seg.value = (d.f0 - 1 + t) / 30; this.nat?.actualiza(comun.seg.value); this.mezcla.setTime(t / 30); for (const [M, v] of this.brillan) M.emissiveIntensity = mz(v[a], v[a + 1]);
       if (d.cielo?.length) { this.escena.backgroundIntensity = mz(d.cielo[a], d.cielo[a + 1]); this.escena.environmentIntensity = this.amb * this.escena.backgroundIntensity; }
       for (const T of this.telas) { const A = T.g.attributes.position as THREE.BufferAttribute, q = A.array as Float32Array, o0 = a * T.v, o1 = Math.min(a + 1, T.p.length / T.v - 1) * T.v; for (let z = 0; z < T.v; z++) q[z] = T.p[o0 + z] + (T.p[o1 + z] - T.p[o0 + z]) * r; A.needsUpdate = true; T.g.computeVertexNormals(); }
       this.luces.forEach((l, j) => {

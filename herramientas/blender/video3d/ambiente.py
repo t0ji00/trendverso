@@ -1,6 +1,9 @@
 """AMBIENTE QUE SE MUEVE, barato: solo mueve o gira piezas, así que Three.js lo dibuja. Todas devuelven fn(s, fr, clave) para `extra`; júntalas con  extra = a_la_vez(viento(), pajaros(), …)"""
 from actuacion import *
-import motor as _M
+import json, motor as _M
+def pide(tipo, pos=(0, 0, 0), giro=0., escala=1., semilla=1, reemplaza=(), **datos):
+    """pide a Three.js (naturaleza.ts) una pieza de naturaleza o ciudad. reemplaza = nombres de las mallas sencillas que no deben salir en el video"""
+    sc = bpy.context.scene; L = json.loads(sc.get("naturaleza", "[]")); L.append(dict(tipo=tipo, semilla=int(semilla), pos=[float(q) for q in pos], giro=float(giro), escala=float(escala), datos=dict(datos, reemplaza=list(reemplaza)))); sc["naturaleza"] = json.dumps(L)
 def a_la_vez(*fs):
     fs = [f for f in fs if callable(f)]
     def g(s, fr, c): [f(s, fr, c) for f in fs]
