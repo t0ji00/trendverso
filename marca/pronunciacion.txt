@@ -1,0 +1,3 @@
+# Cómo debe pronunciar tu voz algunas palabras (solo afecta la voz, no los subtítulos).
+# Una por línea:  Escrito = Como se dice
+YouTube = Yutub

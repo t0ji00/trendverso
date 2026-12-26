@@ -1,0 +1,179 @@
+{
+  "auto_failover": true,
+  "default_primary": "claude_code",
+  "default_fallback": "claude_code",
+  "legacy_output_dir": "../Redes Sociales/output",
+  "roles": {
+    "generador_ideas": {
+      "label": "Generador de ideas",
+      "team": "0 · Ideas",
+      "provider": "claude_code",
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Inventa temas originales por red cuando lo pides en la cola de producción. No corre solo."
+    },
+    "investigador": {
+      "label": "Investigador",
+      "team": "1 · Investigación",
+      "provider": "agy",
+      "model": "gemini-4-neon-medium",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Busca nichos virales, tendencias y datos con Gemini (búsqueda en Google). Único agente de texto en Gemini (18 dic 2026)."
+    },
+    "productor": {
+      "label": "Productor",
+      "team": "2 · Producción",
+      "provider": "claude_code",
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Arma el plan de producción, estructura, estilo de animación y miniatura."
+    },
+    "guionista": {
+      "label": "Guionista",
+      "team": "3 · Guion",
+      "provider": "claude_code",
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Escribe el guion cercano al público con gancho, giro y cierre."
+    },
+    "verificador": {
+      "label": "Verificador de datos",
+      "team": "3 · Guion",
+      "provider": "claude_code",
+      "model": "haiku",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "haiku",
+      "description": "Comprueba cada cifra, fecha y hecho del guion con fuentes."
+    },
+    "pronunciacion": {
+      "label": "Pronunciación",
+      "team": "3 · Guion",
+      "provider": "claude_code",
+      "model": "haiku",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "haiku",
+      "description": "Adapta nombres en inglés [[en:...]], números y siglas para la voz."
+    },
+    "descripciones": {
+      "label": "Descripciones",
+      "team": "3 · Guion",
+      "provider": "claude_code",
+      "model": "claude-sonnet-5-6",
+      "effort": "low",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Redacta copys para YouTube, TikTok, Instagram y Facebook."
+    },
+    "revisor_guion": {
+      "label": "Corrector de guion",
+      "team": "4 · Revisión",
+      "provider": "claude_code",
+      "model": "claude-opus-5-6",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
+      "description": "Audita y corrige el guion antes de grabar la voz."
+    },
+    "director_arte": {
+      "label": "Director de arte",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
+      "description": "Elige paleta, look, acento, marca de agua y apariciones de mascota."
+    },
+    "director_escenas": {
+      "label": "Director de escenas",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
+      "description": "Diseña storyboard con tiempos exactos, efectos de sonido y música."
+    },
+    "toma3d": {
+      "label": "Tomas 3D (Blender)",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "claude-opus-5-6",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
+      "description": "Escribe scripts de Blender 3D y renderiza escenas clave."
+    },
+    "animador": {
+      "label": "Animador Remotion / HF",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "claude-opus-5-6",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
+      "description": "Programa la animación completa en React/Remotion y verifica cuadros."
+    },
+    "corrector_animacion": {
+      "label": "Corrector de animación",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "claude-opus-5-6",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
+      "description": "Revisa cuadros previos al render final para detectar fallos visuales."
+    },
+    "miniatura": {
+      "label": "Miniaturas 3D",
+      "team": "6 · Miniatura",
+      "provider": "claude_code",
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "fallback_provider": "claude_code",
+      "fallback_model": "sonnet",
+      "description": "Diseña y renderiza en Blender las miniaturas por red."
+    },
+    "revisor_visual": {
+      "label": "Revisor visual / Calidad",
+      "team": "6 · Miniatura",
+      "provider": "claude_code",
+      "model": "haiku",
+      "effort": "high",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-pro-orchestrator-neon",
+      "description": "Evalúa hoja de contacto, calidad final y genera lecciones."
+    },
+    "veo_director": {
+      "label": "Director de tomas IA (Veo)",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "fallback_provider": "agy",
+      "fallback_model": "gemini-pro-orchestrator-neon",
+      "description": "Escribe en inglés los prompts de video de cada toma (y propone una toma extra con imagen) para Google Veo/Omni."
+    },
+    "creador_satisfactorio": {
+      "label": "Creador de canicas (Tiny AI Wins)",
+      "team": "5 · Edición",
+      "provider": "claude_code",
+      "model": "claude-opus-5-6",
+      "effort": "high",
+      "fallback_provider": "claude_code",
+      "fallback_model": "opus",
+      "description": "Inventa y programa la escena nueva de cada video satisfactorio, más compleja que la anterior."
+    }
+  },
+  "nota": "18 dic 2026 (el autor): Gemini solo se usa para INVESTIGAR (investigador) y para GENERAR imágenes, video y música (trendverso/google_media.py). Todo lo demás va en Claude, sin respaldo en Gemini."
+}

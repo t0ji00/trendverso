@@ -1,0 +1,537 @@
+{
+ "licencia": "CC0 · polyhaven.com",
+ "cielos": {
+  "dia_nubes": {
+   "origen": "kloofendal_48d_partly_cloudy_puresky",
+   "brillo": 0.8,
+   "sol": true,
+   "desc": "día claro con nubes",
+   "archivo": "cielo_dia_nubes.hdr",
+   "md5": "2eba3a4d7eeb23cbfbeca364c97e7980",
+   "bytes": 5451493
+  },
+  "dia_despejado": {
+   "origen": "kloofendal_43d_clear_puresky",
+   "brillo": 0.8,
+   "sol": true,
+   "desc": "día despejado",
+   "archivo": "cielo_dia_despejado.hdr",
+   "md5": "62f7cb7b1dac5a90a5bbde728606773b",
+   "bytes": 4624289
+  },
+  "nublado": {
+   "origen": "kloofendal_overcast_puresky",
+   "brillo": 0.6,
+   "sol": false,
+   "desc": "cielo gris, luz suave, melancolía",
+   "archivo": "cielo_nublado.hdr",
+   "md5": "26462123fc5ce757a331553d05e4db37",
+   "bytes": 4335717
+  },
+  "atardecer_calido": {
+   "origen": "qwantani_sunset_puresky",
+   "brillo": 0.42,
+   "sol": true,
+   "desc": "atardecer cálido",
+   "archivo": "cielo_atardecer_calido.hdr",
+   "md5": "b918af5fefb341535961ffdad5fab7bc",
+   "bytes": 4171959
+  },
+  "atardecer_nubes": {
+   "origen": "belfast_sunset_puresky",
+   "brillo": 0.42,
+   "sol": true,
+   "desc": "atardecer con nubes grises y rosadas",
+   "archivo": "cielo_atardecer_nubes.hdr",
+   "md5": "4bb56d6163ef1c7ec762e4a7ef8ede81",
+   "bytes": 4563204
+  },
+  "amanecer": {
+   "origen": "qwantani_dawn_puresky",
+   "brillo": 0.4,
+   "sol": true,
+   "desc": "amanecer",
+   "archivo": "cielo_amanecer.hdr",
+   "md5": "4cb126e77a8f28c6ea0638f2ca471366",
+   "bytes": 4257506
+  },
+  "noche": {
+   "origen": "qwantani_night_puresky",
+   "brillo": 0.05,
+   "sol": false,
+   "desc": "noche; añade luces propias",
+   "archivo": "cielo_noche.hdr",
+   "md5": "a2ef5b92f49f77b5bad15add5dad4feb",
+   "bytes": 5461210
+  },
+  "ciudad_noche": {
+   "origen": "shanghai_bund",
+   "brillo": 0.08,
+   "sol": false,
+   "desc": "reflejos de ciudad de noche (solo luz: camara=False)",
+   "archivo": "cielo_ciudad_noche.hdr",
+   "md5": "7514519fbe8a917aa2e4829f3b52cdde",
+   "bytes": 6467753
+  },
+  "estudio": {
+   "origen": "studio_small_09",
+   "brillo": 0.5,
+   "sol": false,
+   "desc": "estudio, para objetos y miniaturas (solo luz: camara=False)",
+   "archivo": "cielo_estudio.hdr",
+   "md5": "b056fea247bc84b81d2e0987d44c87d8",
+   "bytes": 6312947
+  },
+  "interior": {
+   "origen": "lebombo",
+   "brillo": 0.5,
+   "sol": false,
+   "desc": "interior con ventanas (solo luz: camara=False)",
+   "archivo": "cielo_interior.hdr",
+   "md5": "64e113e1206870e7683c4c519d4fc61a",
+   "bytes": 6010815
+  }
+ },
+ "texturas": {
+  "asfalto": {
+   "origen": "asphalt_02",
+   "metros": 3.0,
+   "desc": "calle con grietas",
+   "mapas": {
+    "color": {
+     "archivo": "asfalto_color.jpg",
+     "md5": "fa19772d4817754c3efab708c651f5a8",
+     "bytes": 731707
+    },
+    "rough": {
+     "archivo": "asfalto_rough.jpg",
+     "md5": "ec80a2929797c1b3ffc121c4f665585a",
+     "bytes": 544032
+    },
+    "alto": {
+     "archivo": "asfalto_alto.jpg",
+     "md5": "2699b93c9eacfcf2e10582bccf849287",
+     "bytes": 354943
+    }
+   }
+  },
+  "acera": {
+   "origen": "concrete_pavement",
+   "metros": 2.5,
+   "desc": "acera",
+   "mapas": {
+    "color": {
+     "archivo": "acera_color.jpg",
+     "md5": "b7a0d071a3406d55a1c3e9a73a06df03",
+     "bytes": 926197
+    },
+    "rough": {
+     "archivo": "acera_rough.jpg",
+     "md5": "e5a0fc9831bad12c7b3779179aa706f7",
+     "bytes": 475799
+    },
+    "alto": {
+     "archivo": "acera_alto.jpg",
+     "md5": "f8c4051614ba00adac89cc0f44381b80",
+     "bytes": 722309
+    }
+   }
+  },
+  "adoquin": {
+   "origen": "cobblestone_floor_08",
+   "metros": 2.0,
+   "desc": "adoquines",
+   "mapas": {
+    "color": {
+     "archivo": "adoquin_color.jpg",
+     "md5": "bb640125356d18e3ad8515b9d5bfccef",
+     "bytes": 585727
+    },
+    "rough": {
+     "archivo": "adoquin_rough.jpg",
+     "md5": "1471921512da4a43e94ec08c32c273f7",
+     "bytes": 408718
+    },
+    "alto": {
+     "archivo": "adoquin_alto.jpg",
+     "md5": "f66b87b0fe1c71ea58d5135efa1306df",
+     "bytes": 184012
+    }
+   }
+  },
+  "concreto": {
+   "origen": "concrete_wall_008",
+   "metros": 3.0,
+   "desc": "muro de concreto",
+   "mapas": {
+    "color": {
+     "archivo": "concreto_color.jpg",
+     "md5": "6a0f87fbfea261d797661c47e05b25ad",
+     "bytes": 623051
+    },
+    "rough": {
+     "archivo": "concreto_rough.jpg",
+     "md5": "1f6d5b02c58aff38a69f07a62a4cc231",
+     "bytes": 322313
+    },
+    "alto": {
+     "archivo": "concreto_alto.jpg",
+     "md5": "1abf71254161a2ab2a05b462f364fc78",
+     "bytes": 235646
+    }
+   }
+  },
+  "pared_pintada": {
+   "origen": "beige_wall_001",
+   "metros": 3.0,
+   "desc": "pared lisa; teñir con tinte",
+   "mapas": {
+    "color": {
+     "archivo": "pared_pintada_color.jpg",
+     "md5": "a99610d7d72ec6fb20ae991ad69b3eb7",
+     "bytes": 33074
+    },
+    "rough": {
+     "archivo": "pared_pintada_rough.jpg",
+     "md5": "40d8616d65055c4c984a2807ce933287",
+     "bytes": 151256
+    },
+    "alto": {
+     "archivo": "pared_pintada_alto.jpg",
+     "md5": "a9a146ae996d50c889aee3c252a7fa8b",
+     "bytes": 149252
+    }
+   }
+  },
+  "ladrillo": {
+   "origen": "red_brick_03",
+   "metros": 2.0,
+   "desc": "ladrillo",
+   "mapas": {
+    "color": {
+     "archivo": "ladrillo_color.jpg",
+     "md5": "d157c6d6dd774762b4269927a87fe9b5",
+     "bytes": 694500
+    },
+    "rough": {
+     "archivo": "ladrillo_rough.jpg",
+     "md5": "8f16439361c5fe27f9df03be279ce8c9",
+     "bytes": 286623
+    },
+    "alto": {
+     "archivo": "ladrillo_alto.jpg",
+     "md5": "dc6fe3e52888f2fe5ef544cab2d2dd4c",
+     "bytes": 191137
+    }
+   }
+  },
+  "techo_tejas": {
+   "origen": "clay_roof_tiles_02",
+   "metros": 2.5,
+   "desc": "tejas",
+   "mapas": {
+    "color": {
+     "archivo": "techo_tejas_color.jpg",
+     "md5": "43c45fa3ac4c68ffb28aa813cec32608",
+     "bytes": 903929
+    },
+    "rough": {
+     "archivo": "techo_tejas_rough.jpg",
+     "md5": "f26a67aa20fbdcb7b70b85ccf4153245",
+     "bytes": 341520
+    },
+    "alto": {
+     "archivo": "techo_tejas_alto.jpg",
+     "md5": "bbec827c788a4652f11e8f59122dd567",
+     "bytes": 343139
+    }
+   }
+  },
+  "piso_madera": {
+   "origen": "wood_floor_deck",
+   "metros": 2.0,
+   "desc": "piso de madera",
+   "mapas": {
+    "color": {
+     "archivo": "piso_madera_color.jpg",
+     "md5": "186a695239216a4b9dc970a87d6dbb15",
+     "bytes": 925789
+    },
+    "rough": {
+     "archivo": "piso_madera_rough.jpg",
+     "md5": "ff891ac48e0a9db02a665d2ae9bba36a",
+     "bytes": 658448
+    },
+    "alto": {
+     "archivo": "piso_madera_alto.jpg",
+     "md5": "6b498dfb70a191483b144b2a41c8cac1",
+     "bytes": 233901
+    }
+   }
+  },
+  "madera": {
+   "origen": "wood_table_001",
+   "metros": 1.2,
+   "desc": "muebles y mesas",
+   "mapas": {
+    "color": {
+     "archivo": "madera_color.jpg",
+     "md5": "56652a7339b16a76afad20d3585f66ea",
+     "bytes": 215573
+    },
+    "rough": {
+     "archivo": "madera_rough.jpg",
+     "md5": "05b60bd20a1cc4355c5d73a99b245d44",
+     "bytes": 237261
+    },
+    "alto": {
+     "archivo": "madera_alto.jpg",
+     "md5": "bf02c02fceb75ca9ce87e180e7bfdd28",
+     "bytes": 269799
+    }
+   }
+  },
+  "baldosa": {
+   "origen": "marble_mosaic_tiles",
+   "metros": 1.5,
+   "desc": "piso de baldosas",
+   "mapas": {
+    "color": {
+     "archivo": "baldosa_color.jpg",
+     "md5": "87d75615bfc7457462370045bfc946a7",
+     "bytes": 960485
+    },
+    "rough": {
+     "archivo": "baldosa_rough.jpg",
+     "md5": "c79c365d5589c322f805defb8f319a9d",
+     "bytes": 858799
+    },
+    "alto": {
+     "archivo": "baldosa_alto.jpg",
+     "md5": "3ca9ef9b92a6c4b8bdd61db1f152e442",
+     "bytes": 526624
+    }
+   }
+  },
+  "marmol": {
+   "origen": "marble_01",
+   "metros": 1.5,
+   "desc": "mármol, bancos y lujo",
+   "mapas": {
+    "color": {
+     "archivo": "marmol_color.jpg",
+     "md5": "04325ced5018eb8a2e598a4ef69cb176",
+     "bytes": 305029
+    },
+    "rough": {
+     "archivo": "marmol_rough.jpg",
+     "md5": "59cef1be1b7376c9d0dcc7a64adf7882",
+     "bytes": 91848
+    },
+    "alto": {
+     "archivo": "marmol_alto.jpg",
+     "md5": "cd0ee5ada8943324e99acce649a123c7",
+     "bytes": 78919
+    }
+   }
+  },
+  "metal": {
+   "origen": "metal_plate",
+   "metros": 1.5,
+   "desc": "chapa de metal",
+   "mapas": {
+    "color": {
+     "archivo": "metal_color.jpg",
+     "md5": "bd9daf4c04046ca392a38b8df955ed26",
+     "bytes": 692234
+    },
+    "rough": {
+     "archivo": "metal_rough.jpg",
+     "md5": "6e1c8672d804b90546a23db621515b16",
+     "bytes": 775206
+    },
+    "alto": {
+     "archivo": "metal_alto.jpg",
+     "md5": "7dbe568c6869941ad0d667b216aece70",
+     "bytes": 377563
+    }
+   }
+  },
+  "metal_oxidado": {
+   "origen": "rusty_metal_02",
+   "metros": 1.5,
+   "desc": "óxido",
+   "mapas": {
+    "color": {
+     "archivo": "metal_oxidado_color.jpg",
+     "md5": "476bff9959bc727bd4b83c0a9ac4aeaa",
+     "bytes": 564932
+    },
+    "rough": {
+     "archivo": "metal_oxidado_rough.jpg",
+     "md5": "75551ad404e29489f9b75876da95a13a",
+     "bytes": 135023
+    },
+    "alto": {
+     "archivo": "metal_oxidado_alto.jpg",
+     "md5": "85b632db77701153c983f16d451c650d",
+     "bytes": 197854
+    }
+   }
+  },
+  "tela": {
+   "origen": "denim_fabric",
+   "metros": 0.5,
+   "desc": "tela",
+   "mapas": {
+    "color": {
+     "archivo": "tela_color.jpg",
+     "md5": "3835b5e277dd99784bfe68d985da14ae",
+     "bytes": 886486
+    },
+    "rough": {
+     "archivo": "tela_rough.jpg",
+     "md5": "7eebb4a6185f2e6805976bc356dd1b41",
+     "bytes": 467773
+    },
+    "alto": {
+     "archivo": "tela_alto.jpg",
+     "md5": "8fa08d567fc1fd9af2bf4e8bd178e243",
+     "bytes": 114196
+    }
+   }
+  },
+  "cuero": {
+   "origen": "brown_leather",
+   "metros": 0.5,
+   "desc": "cuero, carteras y sofás",
+   "mapas": {
+    "color": {
+     "archivo": "cuero_color.jpg",
+     "md5": "080b3bf1372766ff2c7ff121ed07b5e8",
+     "bytes": 503348
+    },
+    "rough": {
+     "archivo": "cuero_rough.jpg",
+     "md5": "0f3a0148c8d2d25fbeca67e64e79bca0",
+     "bytes": 686142
+    },
+    "alto": {
+     "archivo": "cuero_alto.jpg",
+     "md5": "fff4890194163eca49dd3e88f2b73b81",
+     "bytes": 359644
+    }
+   }
+  },
+  "cesped": {
+   "origen": "leafy_grass",
+   "metros": 4.0,
+   "desc": "césped",
+   "mapas": {
+    "color": {
+     "archivo": "cesped_color.jpg",
+     "md5": "0dbc071e91d6905edfcfbe8eb785a1ab",
+     "bytes": 1195394
+    },
+    "rough": {
+     "archivo": "cesped_rough.jpg",
+     "md5": "05f6bb1383e12b327727d313c5899cf2",
+     "bytes": 511385
+    },
+    "alto": {
+     "archivo": "cesped_alto.jpg",
+     "md5": "df6cb89fb7072d00f2de804bf9e4584d",
+     "bytes": 742755
+    }
+   }
+  },
+  "tierra": {
+   "origen": "brown_mud_02",
+   "metros": 3.0,
+   "desc": "tierra",
+   "mapas": {
+    "color": {
+     "archivo": "tierra_color.jpg",
+     "md5": "c3842f023e11a08c8cf521c947ce08c8",
+     "bytes": 527741
+    },
+    "rough": {
+     "archivo": "tierra_rough.jpg",
+     "md5": "a9d397c45a366da1c62d78ca72340ab0",
+     "bytes": 422119
+    },
+    "alto": {
+     "archivo": "tierra_alto.jpg",
+     "md5": "92cff9c81ea300a9b3a46dd066bbd5c8",
+     "bytes": 195242
+    }
+   }
+  },
+  "arena": {
+   "origen": "sand_01",
+   "metros": 4.0,
+   "desc": "arena",
+   "mapas": {
+    "color": {
+     "archivo": "arena_color.jpg",
+     "md5": "c914c8edb419f040e04224081a3f79a5",
+     "bytes": 485088
+    },
+    "rough": {
+     "archivo": "arena_rough.jpg",
+     "md5": "663d0ddf782a427b7da4e247c939e73b",
+     "bytes": 189667
+    },
+    "alto": {
+     "archivo": "arena_alto.jpg",
+     "md5": "53f6887f6d9c9dc7a8a46f26f67046a1",
+     "bytes": 171703
+    }
+   }
+  },
+  "roca": {
+   "origen": "rock_face",
+   "metros": 4.0,
+   "desc": "roca",
+   "mapas": {
+    "color": {
+     "archivo": "roca_color.jpg",
+     "md5": "220c637db6056b45e7c0a17e6ed8514e",
+     "bytes": 732721
+    },
+    "rough": {
+     "archivo": "roca_rough.jpg",
+     "md5": "9c0ebb95db6ce5ec16abca0899e506a2",
+     "bytes": 224371
+    },
+    "alto": {
+     "archivo": "roca_alto.jpg",
+     "md5": "d62dbfc8ac05ec72c2b66f862028c03c",
+     "bytes": 304037
+    }
+   }
+  },
+  "nieve": {
+   "origen": "snow_02",
+   "metros": 3.0,
+   "desc": "nieve",
+   "mapas": {
+    "color": {
+     "archivo": "nieve_color.jpg",
+     "md5": "fc54766c6b36ff298699115a619d440b",
+     "bytes": 325497
+    },
+    "rough": {
+     "archivo": "nieve_rough.jpg",
+     "md5": "1dbae0269e53dbf80d4fd1c4335f25a2",
+     "bytes": 146089
+    },
+    "alto": {
+     "archivo": "nieve_alto.jpg",
+     "md5": "d2133b5c5a7fb3515ae538ceb4e25308",
+     "bytes": 143888
+    }
+   }
+  }
+ }
+}

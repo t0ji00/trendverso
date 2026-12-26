@@ -1,0 +1,65 @@
+# ── Secretos: nunca se suben ──
+.env
+.env.*
+!.env.example
+credentials/
+marca/eleven/
+marca/openmotion.ok
+
+# ── Entornos e instalaciones (se recrean con scripts/instalar_mac.sh) ──
+.venv/
+.venv-voz/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+
+# ── Resultados y trabajo de cada video ──
+output/
+logs/
+run/
+videos/
+animador-remotion/out/
+animador-remotion/output/
+animador-remotion/public/runs/
+animador-remotion/public/plan.json
+animador-remotion/public/timing.json
+animador-remotion/public/prueba.mp3
+animador-remotion/libre_ref/
+
+# ── Archivos grandes o de terceros (el instalador los descarga) ──
+herramientas/animacion/*/
+musica/
+marca/soundfonts/
+marca/pruebas/
+marca/elenco/
+marca/formatos/*/prueba.mp4
+marca/mi_voz.wav
+marca/prueba_voz.wav
+*.mp4
+*.mov
+*.wav
+*.aiff
+animador-remotion/src/libre/*
+!animador-remotion/src/libre/Actual.tsx
+
+# ── Locales (16 dic 2026) ──
+_to_delete/
+El Bolsillo/
+Hoy Tambien/
+videos-anim/
+animador-remotion/.claude/
+.claude/
+marca/muestras/
+*.mp3
+*.m4a
+
+# ── Trendverso Studio / Control de versiones (18 dic 2026) ──
+.venv-voz/
+studio/web/dist/
+.pytest_cache/
+*.bak
+.agents/mcp_config.json
+scripts/com.trendverso.studio-scheduler.plist
+.venv-voz
+*.tsbuildinfo

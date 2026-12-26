@@ -1,0 +1,26 @@
+{
+  "finanzas": {
+    "nombre": "Mi canal - Finanzas",
+    "facebook": "mi_pagina_finanzas",
+    "youtube": "",
+    "instagram": "mi_cuenta_finanzas",
+    "origen": "facebook",
+    "youtube_usuario": "MiCanalFinanzas"
+  },
+  "marvel": {
+    "nombre": "Mi canal - Marvel",
+    "facebook": "mi_pagina_marvel",
+    "youtube": "",
+    "instagram": "mi_cuenta_marvel",
+    "origen": "instagram",
+    "youtube_usuario": "MiCanalMarvel"
+  },
+  "cine": {
+    "nombre": "Mi canal - Cine",
+    "facebook": "mi_pagina_cine",
+    "youtube": "",
+    "instagram": "mi_cuenta_cine",
+    "origen": "youtube",
+    "youtube_usuario": "MiCanalCine"
+  }
+}

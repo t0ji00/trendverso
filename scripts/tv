@@ -1,0 +1,99 @@
+#!/bin/bash
+# tv — control de Trendverso con un solo comando (sin Finder, sin ventanas).
+#   tv start                 arranca el servicio; si la cola está vacía, hace un video con tema libre
+#   tv add "tema" [--cierre "pregunta"] [--hora 04:20]   añade un video a la cola
+#   tv status                qué se está haciendo, en qué paso va y qué hay en cola
+#   tv cola                  muestra la cola
+#   tv stop                  termina el video actual y se detiene
+#   tv stop --ya             corta el video actual ya
+#   tv panel                 abre el panel en el navegador
+#   tv log                   sigue en vivo el log del video actual
+#   tv install | uninstall   instala/quita el servicio de fondo (launchd) y el comando tv
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "$0")")/.." && pwd)"
+QUEUE="$ROOT/marca/temas.txt"
+RUN="$ROOT/run"
+LABEL="com.trendverso.worker"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+UID_="$(id -u)"
+mkdir -p "$RUN" "$ROOT/logs"
+[ -f "$QUEUE" ] || echo "# Un video por línea:  tema || pregunta de cierre (opcional). Se usan en orden y se borran al empezar." > "$QUEUE"
+
+cola() { grep -v '^\s*#' "$QUEUE" | grep -v '^\s*$' || true; }
+
+loaded() { launchctl print "gui/$UID_/$LABEL" >/dev/null 2>&1; }
+
+install() {
+  mkdir -p "$HOME/Library/LaunchAgents"
+  cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array>
+    <string>$ROOT/.venv/bin/python</string><string>-m</string><string>trendverso.worker</string>
+  </array>
+  <key>WorkingDirectory</key><string>$ROOT</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.local/bin</string></dict>
+  <key>StandardOutPath</key><string>$ROOT/logs/worker.log</string>
+  <key>StandardErrorPath</key><string>$ROOT/logs/worker.log</string>
+</dict></plist>
+EOF
+  loaded && launchctl bootout "gui/$UID_/$LABEL" 2>/dev/null || true
+  launchctl bootstrap "gui/$UID_" "$PLIST"
+  # el comando tv en el PATH
+  for d in /opt/homebrew/bin /usr/local/bin "$HOME/.local/bin"; do
+    if [ -d "$d" ] && [ -w "$d" ]; then ln -sf "$ROOT/scripts/tv" "$d/tv"; echo "Comando instalado: $d/tv"; break; fi
+  done
+  echo "Servicio instalado: arranca solo al encender la Mac."
+}
+
+case "${1:-status}" in
+  install) install ;;
+  uninstall)
+    loaded && launchctl bootout "gui/$UID_/$LABEL" || true
+    rm -f "$PLIST"; echo "Servicio quitado." ;;
+  start)
+    loaded || install
+    rm -f "$RUN/parar" "$RUN/parar_ya"; touch "$RUN/seguir"
+    if [ -z "$(cola)" ]; then echo "(libre)" >> "$QUEUE"; echo "Cola vacía: hago un video con tema libre (buscan los investigadores)."; fi
+    echo "Trendverso en marcha. Sigue el avance con: tv status  ·  panel: http://localhost:8765" ;;
+  add)
+    shift; tema="${1:-}"; shift || true; cierre=""; hora=""
+    while [ $# -gt 0 ]; do case "$1" in
+      --cierre) cierre="$2"; shift 2 ;; --hora) hora="$2"; shift 2 ;; *) shift ;; esac; done
+    [ -n "$tema" ] || { echo 'Uso: tv add "tema" [--cierre "pregunta"] [--hora 04:20]'; exit 1; }
+    line="$tema"; [ -n "$cierre" ] && line="$line || $cierre"; [ -n "$hora" ] && line="@$hora $line"
+    echo "$line" >> "$QUEUE"; echo "Añadido a la cola ($(cola | wc -l | tr -d ' ') en total)."
+    loaded || install ;;
+  cola) cola | nl -w2 -s'. ' || true ;;
+  stop)
+    if [ "${2:-}" = "--ya" ]; then touch "$RUN/parar_ya"; echo "Cortando el video actual…"
+    else touch "$RUN/parar"; echo "Se detendrá al terminar el video actual."; fi ;;
+  panel) open "http://localhost:8765" ;;
+  log)
+    l="$(python3 -c "import json;print(json.load(open('$RUN/estado.json')).get('log',''))" 2>/dev/null || true)"
+    [ -n "$l" ] && tail -f "$ROOT/logs/$l" || tail -f "$ROOT/logs/worker.log" ;;
+  status|*)
+    if loaded; then echo "Servicio: activo"; else echo "Servicio: apagado (usa: tv start)"; fi
+    [ -f "$RUN/estado.json" ] && python3 - "$RUN/estado.json" "$ROOT/logs" <<'PY'
+import json, sys, re, pathlib
+s = json.load(open(sys.argv[1]))
+st = s.get("status", "?")
+print("Estado:", {"trabajando": "haciendo un video", "esperando": "esperando temas", "programado": "programado",
+                  "detenido": "detenido"}.get(st, st))
+if s.get("tema"): print("Tema:", s["tema"])
+if s.get("hora"): print("Empieza a las:", s["hora"][-5:])
+if s.get("log"):
+    p = pathlib.Path(sys.argv[2]) / s["log"]
+    if p.exists():
+        done = re.findall(r"✓ (\w+)", p.read_text(errors="replace"))
+        print("Pasos listos:", " → ".join(done) or "(empezando)")
+        last = [l for l in p.read_text(errors="replace").splitlines() if l.strip()][-1:]
+        if last: print("Ahora:", last[0][:140])
+PY
+    n="$(cola | wc -l | tr -d ' ')"; echo "En cola: $n"; [ "$n" != "0" ] && cola | nl -w2 -s'. ' | cut -c1-110 || true ;;
+esac
