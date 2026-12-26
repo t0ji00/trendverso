@@ -1,0 +1,3 @@
+
+
+RONDA EXTRA: corrige SOLO los fallos graves (manos, brazos, personaje que cambia, planos vacíos, texto que no se lee, sonido sin imagen). Deja los detalles menores como están.

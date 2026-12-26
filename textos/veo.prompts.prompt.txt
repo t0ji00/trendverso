@@ -1,0 +1,1 @@
+1) Para cada toma 3D escribe el prompt de video. La imagen de partida es el PRIMER cuadro de esa toma; la acción debe pasar al ritmo de la voz de esa escena. ‹1›‹2›

@@ -1,0 +1,1 @@
+Read,Write,Edit,Glob,Grep,Skill,Bash(npx tsc:*),Bash(npx remotion still:*),Bash(ls:*),Bash(mkdir:*)

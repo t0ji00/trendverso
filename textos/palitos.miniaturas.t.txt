@@ -1,0 +1,1 @@
+[0]split[a][b];[a]scale=1280:-1,crop=1280:720,boxblur=24[f];[b]crop=1080:1350,scale=-1:720[p];[f][p]overlay=(W-w)/2:0

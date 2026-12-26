@@ -1,0 +1,268 @@
+{
+ "STORY_SCHEMA": {
+  "type": "object",
+  "properties": {
+   "title": {
+    "type": "string"
+   },
+   "topic": {
+    "type": "string",
+    "description": "Nombre corto del tema (1-4 palabras) que abre el video en letras grandes"
+   },
+   "hook_type": {
+    "type": "string",
+    "enum": [
+     "curiosidad",
+     "dato_sorprendente",
+     "afirmacion_audaz",
+     "dolor_identificable",
+     "interrupcion",
+     "en_medio_de_la_accion"
+    ]
+   },
+   "promise": {
+    "type": "string",
+    "description": "La pregunta o promesa que todo el video responde"
+   },
+   "recap": {
+    "type": "string",
+    "description": "Frase final que responde la promesa"
+   },
+   "hook": {
+    "type": "string",
+    "description": "Primera frase, engancha en menos de 2 segundos"
+   },
+   "synopsis": {
+    "type": "string"
+   },
+   "art_style": {
+    "type": "string",
+    "description": "Estilo visual común a todas las imágenes"
+   },
+   "characters": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "description": {
+       "type": "string"
+      },
+      "voice_style": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "description",
+      "voice_style"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "scenes": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "index": {
+       "type": "integer"
+      },
+      "visual_prompt": {
+       "type": "string"
+      },
+      "on_screen_text": {
+       "type": "string"
+      },
+      "beat": {
+       "type": "string",
+       "enum": [
+        "gancho",
+        "contexto",
+        "desarrollo",
+        "giro",
+        "recompensa",
+        "cierre"
+       ]
+      },
+      "step": {
+       "type": "string"
+      },
+      "chapter": {
+       "type": "string"
+      },
+      "keyword": {
+       "type": "string"
+      },
+      "lines": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "speaker": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         },
+         "say": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "speaker",
+         "text",
+         "say"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "index",
+      "beat",
+      "visual_prompt",
+      "on_screen_text",
+      "step",
+      "chapter",
+      "keyword",
+      "lines"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "caption": {
+    "type": "string"
+   },
+   "hashtags": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  },
+  "required": [
+   "title",
+   "topic",
+   "hook_type",
+   "promise",
+   "recap",
+   "hook",
+   "synopsis",
+   "art_style",
+   "characters",
+   "scenes",
+   "caption",
+   "hashtags"
+  ],
+  "additionalProperties": false
+ },
+ "MOCK_STORY": {
+  "title": "Michi quiere ser viral",
+  "hook_type": "curiosidad",
+  "promise": "¿Puede un gato hacerse viral a propósito?",
+  "recap": "Michi no se hizo viral bailando, sino cayéndose: lo auténtico gana.",
+  "hook": "Este gato juró que hoy se hacía famoso…",
+  "synopsis": "Un gato naranja intenta un reto de baile para ser viral y termina famoso por otra razón.",
+  "art_style": "3D animated movie style, soft lighting, vibrant purple and cyan palette",
+  "characters": [
+   {
+    "name": "Michi",
+    "description": "chubby orange tabby cat with big green eyes and a tiny gold chain",
+    "voice_style": "hombre joven, dramático y vanidoso"
+   },
+   {
+    "name": "Luna",
+    "description": "small grey kitten with a pink bow",
+    "voice_style": "niña alegre y sarcástica"
+   }
+  ],
+  "scenes": [
+   {
+    "index": 1,
+    "visual_prompt": "chubby orange tabby cat with a tiny gold chain staring at a smartphone on a tripod, determined face",
+    "on_screen_text": "HOY SOY VIRAL",
+    "lines": [
+     {
+      "speaker": "Narrador",
+      "text": "Este gato juró que hoy se hacía famoso…"
+     },
+     {
+      "speaker": "Michi",
+      "text": "Un millón de vistas. Mínimo."
+     }
+    ]
+   },
+   {
+    "index": 2,
+    "visual_prompt": "orange tabby cat trying a dance move and slipping on a rug, motion blur",
+    "on_screen_text": "INTENTO #1",
+    "lines": [
+     {
+      "speaker": "Michi",
+      "text": "¡Paso uno: el giro perfecto!"
+     }
+    ]
+   },
+   {
+    "index": 3,
+    "visual_prompt": "small grey kitten with a pink bow laughing next to the fallen orange cat",
+    "on_screen_text": "",
+    "lines": [
+     {
+      "speaker": "Luna",
+      "text": "Eso no fue un giro, fue un aterrizaje."
+     }
+    ]
+   },
+   {
+    "index": 4,
+    "visual_prompt": "orange cat tangled in fairy lights, phone still recording, comedic",
+    "on_screen_text": "INTENTO #47",
+    "lines": [
+     {
+      "speaker": "Narrador",
+      "text": "Cuarenta y siete intentos después…"
+     }
+    ]
+   },
+   {
+    "index": 5,
+    "visual_prompt": "smartphone screen glowing with notifications, both cats amazed",
+    "on_screen_text": "¿¡2 MILLONES!?",
+    "lines": [
+     {
+      "speaker": "Luna",
+      "text": "Michi… subiste los fallos por error."
+     },
+     {
+      "speaker": "Michi",
+      "text": "Lo planeé todo. Obviamente."
+     }
+    ]
+   },
+   {
+    "index": 6,
+    "visual_prompt": "orange cat wearing sunglasses posing like a star, confetti",
+    "on_screen_text": "SÍGUENOS",
+    "lines": [
+     {
+      "speaker": "Narrador",
+      "text": "Lo viral, convertido en historia. Síguenos para la próxima."
+     }
+    ]
+   }
+  ],
+  "caption": "Michi solo quería un baile perfecto… 😼✨",
+  "hashtags": [
+   "trendverso",
+   "gatos",
+   "humor",
+   "viral",
+   "historias",
+   "animacion"
+  ]
+ }
+}

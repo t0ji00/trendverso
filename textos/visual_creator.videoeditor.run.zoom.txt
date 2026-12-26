@@ -1,0 +1,1 @@
+scale=‹1›:‹2›:force_original_aspect_ratio=increase,crop=‹3›:‹4›,zoompan=z='min(zoom+0.0009,1.18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=‹5›:s=‹6›x‹7›:fps=‹8›,format=yuv420p

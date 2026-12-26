@@ -1,0 +1,4 @@
+{
+ "NUEVAS": ["us-house-bailable", "us-pop-nostalgico-2010s", "us-dance-pop-minimal", "reggaeton-romantico-luminoso", "us-country-pop", "us-pop-navidad", "reggaeton-romantico-melancolico", "reggaeton-romantico-nocturno", "rnb-latino-dembow-lento", "reggaeton-despecho-trap"],
+ "GAIN": {"whoosh": 0.297, "swipe": 0.255, "pop": 0.255, "click": 0.255, "tick": 0.212, "riser": 0.34, "impact": 0.425, "shimmer": 0.255, "boom": 0.468, "scratch": 0.34, "cash": 0.297, "ding": 0.255, "glitch": 0.255}
+}

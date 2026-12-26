@@ -1,0 +1,1 @@
+El lugar no se extiende en las etapas ‹1›: la canica y las piezas que se encienden tienen que llegar a una zona nueva en cada etapa.

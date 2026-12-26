@@ -1,7 +1,7 @@
-# 24 dic 2026 (el autor): hay equipos sin ventilador. Entre un video y otro descansa 30 minutos para enfriarse.
+# 24 dic 2026 (el autor): la MacBook Air no tiene ventilador. Entre un video y otro descansa 30 minutos para enfriarse.
 # Lo carga «_Video con tema.command» solo cuando la cadena sigue sola. Minutos en logs/descanso_min (0 = sin descanso).
 # Si se borra logs/DESCANSO (botón «Iniciar Cola»), el siguiente video arranca enseguida.
-_haciendo_video() { ps -Ao pid=,command= | grep -qE '^ *[0-9]+ ([^ ]*/)?[Pp]ython[^ ]* .*(-m trendverso|rerender_libre\.py)'; }
+_haciendo_video() { ps -Ao pid=,command= | grep -qE '^ *[0-9]+ ([^ ]*/)?trendverso (--live|satisfactorio|partes|rerender)'; }
 _ultimo_log() { local f; f=$(ls -t logs/corto-*.log logs/rehacer-*.log logs/rerender-*.log 2>/dev/null | head -1); [ -n "$f" ] && { stat -c %Y "$f" 2>/dev/null || stat -f %m "$f"; } || echo 0; }
 descansar() {
   local min fin visto=0; min=$(cat logs/descanso_min 2>/dev/null); case "$min" in ''|*[!0-9]*) min=30;; esac

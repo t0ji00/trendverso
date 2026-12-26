@@ -1,0 +1,2 @@
+‹1›
+Para cada idea: `title` es el gancho, tal como lo diría la voz. En `prompt` pon el tipo (A o B), el giro, las cuentas que hay que calcular con código o lo que hay que verificar, y la ENSEÑANZA en una frase. En `cierre`, la pregunta para comentar.

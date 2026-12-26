@@ -1,0 +1,1 @@
+ 8) COMICS: si aparece un personaje, traje o parecido de cómic o de anime es grave; el nombre del héroe (o de la obra, si es anime) se lee en un objeto en los primeros 3 s, nunca sobre la persona.

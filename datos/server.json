@@ -1,0 +1,171 @@
+{
+ "AGY_MODELS": [
+  {
+   "id": "gemini-4-neon-high",
+   "label": "Gemini 4 Neon (High)"
+  },
+  {
+   "id": "gemini-4-neon-xhigh",
+   "label": "Gemini 4 Neon (XHigh)"
+  },
+  {
+   "id": "gemini-4-neon-medium",
+   "label": "Gemini 4 Neon (Medium)"
+  },
+  {
+   "id": "gemini-4-neon-low",
+   "label": "Gemini 4 Neon (Low)"
+  },
+  {
+   "id": "gemini-4-carbon-high",
+   "label": "Gemini 4 Carbon (High)"
+  },
+  {
+   "id": "gemini-4-carbon-medium",
+   "label": "Gemini 4 Carbon (Medium)"
+  },
+  {
+   "id": "gemini-4-carbon-low",
+   "label": "Gemini 4 Carbon (Low)"
+  },
+  {
+   "id": "gemini-4-hydrogen-high",
+   "label": "Gemini 4 Hydrogen (High)"
+  },
+  {
+   "id": "gemini-4-hydrogen-medium",
+   "label": "Gemini 4 Hydrogen (Medium)"
+  },
+  {
+   "id": "gemini-4-hydrogen-low",
+   "label": "Gemini 4 Hydrogen (Low)"
+  },
+  {
+   "id": "gemini-helium-high",
+   "label": "Gemini Helium (High)"
+  },
+  {
+   "id": "gemini-pro-orchestrator-neon",
+   "label": "Orchestrator (Neon)"
+  },
+  {
+   "id": "gemini-pro-orchestrator",
+   "label": "Orchestrator (Carbon)"
+  },
+  {
+   "id": "claude-opus-5-5-high",
+   "label": "Claude Opus 5.5 (High · vía agy)"
+  },
+  {
+   "id": "claude-sonnet-5-5-high",
+   "label": "Claude Sonnet 5.5 (High · vía agy)"
+  }
+ ],
+ "CLAUDE_MODELS": [
+  {
+   "id": "claude-fable-5-2",
+   "label": "Claude Fable 5.2 (suscripción)"
+  },
+  {
+   "id": "claude-opus-5-6",
+   "label": "Claude Opus 5.6 (suscripción)"
+  },
+  {
+   "id": "opus",
+   "label": "Claude Opus (suscripción)"
+  },
+  {
+   "id": "claude-sonnet-5-6",
+   "label": "Claude Sonnet 5.6 (suscripción)"
+  },
+  {
+   "id": "sonnet",
+   "label": "Claude Sonnet (suscripción)"
+  },
+  {
+   "id": "haiku",
+   "label": "Claude Haiku (suscripción)"
+  }
+ ],
+ "NAMES": {
+  "investigador": "Investigador",
+  "productor": "Productor",
+  "guionista": "Guionista",
+  "revisor_guion": "Corrector de guion",
+  "editor": "Editor",
+  "miniatura": "Miniatura",
+  "evaluador": "Evaluador",
+  "publish": "Publicación"
+ },
+ "DEFAULT_AVG": {
+  "corto": {
+   "investigador": 600,
+   "productor": 90,
+   "guionista": 400,
+   "revisor_guion": 120,
+   "editor": 3600,
+   "miniatura": 600,
+   "evaluador": 60,
+   "publish": 5
+  },
+  "largo": {
+   "investigador": 900,
+   "productor": 150,
+   "guionista": 900,
+   "revisor_guion": 180,
+   "editor": 9000,
+   "miniatura": 600,
+   "evaluador": 60,
+   "publish": 5
+  }
+ },
+ "ORDER": [
+  "investigador",
+  "productor",
+  "guionista",
+  "revisor_guion",
+  "editor",
+  "miniatura",
+  "evaluador",
+  "publish"
+ ],
+ "ALIAS": {
+  "trends": "investigador",
+  "story": "guionista",
+  "video": "editor",
+  "review": "evaluador",
+  "plan": "productor"
+ },
+ "BRAND_FILES": {
+  "pipeline": {
+   "path": "marca/pipeline.md",
+   "label": "Pipeline (reglas de agentes)",
+   "desc": "Órdenes maestras y nichos por plataforma."
+  },
+  "lecciones": {
+   "path": "marca/lecciones.md",
+   "label": "Lecciones aprendidas",
+   "desc": "Reglas vivas de mejora continua."
+  },
+  "pronunciacion": {
+   "path": "marca/pronunciacion.txt",
+   "label": "Pronunciación",
+   "desc": "Diccionario fonético para la voz."
+  },
+  "estado": {
+   "path": "marca/ESTADO_ACTUAL.md",
+   "label": "Estado actual",
+   "desc": "Mapa resumido del sistema."
+  },
+  "temas": {
+   "path": "marca/temas.txt",
+   "label": "Temas rápidos (temas.txt)",
+   "desc": "Lista de respaldo (tema || cierre)."
+  },
+  "ganadores": {
+   "path": "marca/formatos_ganadores.md",
+   "label": "Formatos ganadores",
+   "desc": "Estructuras probadas para repetir."
+  }
+ }
+}

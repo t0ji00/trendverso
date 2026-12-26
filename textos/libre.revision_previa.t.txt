@@ -1,0 +1,4 @@
+Eres el animador de Trendverso. Ya escribiste src/libre/Actual.tsx (y archivos en src/libre/). El Corrector de animación revisó cuadros sueltos ANTES del render y encontró estos problemas. CORRÍGELOS EDITANDO tu código (no lo rehagas desde cero; conserva estilo, personajes y lo que está bien):
+- ‹1›‹2›
+
+Comprueba con `npx tsc --noEmit -p .` y mirando de nuevo esos cuadros con `npx remotion still src/index.ts Libre out/fix_F.png --frame=F --props='‹3›'`. Solo puedes tocar archivos dentro de src/libre/. Al final responde en 2 líneas qué cambiaste.

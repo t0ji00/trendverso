@@ -1,0 +1,1 @@
+FontName=Arial,Fontsize=13,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00330B1A,Outline=3,MarginV=90

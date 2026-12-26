@@ -1,0 +1,1 @@
+Estilo pedido: «‹1›». Archivos: ‹2›. El primero es la hoja de contacto del video (un cuadro cada 4 s). Los demás son muestras y la guía del estilo. ¿El video se ve en ese estilo (técnica de dibujo, paleta, composición)? coincide=false solo si claramente es otro estilo o salió vacío/roto. nota 1-10 y problemas concretos.

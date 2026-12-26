@@ -1,0 +1,1 @@
+(youtube\.com/(watch|shorts/)|youtu\.be/|tiktok\.com/.+/video/|instagram\.com/(reel|reels|p)/|facebook\.com/(reel|watch|.+/videos/)|fb\.watch/)

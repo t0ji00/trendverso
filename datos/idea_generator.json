@@ -1,0 +1,447 @@
+{
+ "REDES": [
+  "facebook",
+  "youtube",
+  "instagram"
+ ],
+ "FORMATOS": {
+  "facebook": [
+   "cifra pequeña en el tiempo: «Si <acción pequeña> con <monto redondo>, ¿qué pasa en <plazo>?»",
+   "cuenta al revés: ¿cuánto falta para llegar a una meta redonda poniendo un monto pequeño?",
+   "dos personas ponen el mismo dinero en momentos distintos y terminan muy diferente",
+   "una deuda pequeña que crece mientras nadie la mira",
+   "escena de riesgo: suena el teléfono y hay que decidir en segundos",
+   "escena de riesgo: llega un mensaje con un enlace",
+   "escena de riesgo: alguien te pone un papel delante para que firmes",
+   "escena de riesgo: una oferta que parece un favor",
+   "la primera quincena de un joven y su primera decisión",
+   "un familiar te pide dinero y tienes que contestar ya"
+  ],
+  "youtube": [
+   "estreno de las últimas semanas en cine",
+   "estreno de las últimas semanas en streaming",
+   "título que volvió a sonar por una secuela, un premio o una noticia",
+   "joya poco vista con muy buena crítica",
+   "miniserie que se termina en una noche",
+   "película de otro país que no sea Estados Unidos",
+   "basada en hechos reales",
+   "ciencia ficción con una premisa rara",
+   "suspenso en un solo lugar",
+   "terror inteligente",
+   "comedia negra o sátira",
+   "animación para adultos o para toda la familia",
+   "drama familiar con un secreto",
+   "atracos, estafas o crimen",
+   "clásico moderno que mucha gente aún no ha visto",
+   "aventura o supervivencia"
+  ],
+  "instagram": [
+   "por qué este sacrificio duele tanto",
+   "la decisión que cambia cómo ves al villano",
+   "lo que este héroe entendió al perder",
+   "por qué ganar aquí se siente como perder",
+   "la escena sin golpes que pesa más que la pelea",
+   "qué dice de nosotros este personaje",
+   "el error humano detrás del héroe",
+   "por qué esta amistad convence",
+   "lo que un padre reconoce en esta historia",
+   "por qué rendirse era lo lógico y no lo hizo",
+   "la idea de culpa que mueve al personaje",
+   "cómo los autores logran que te importe",
+   "por qué el villano cree tener razón",
+   "lo que esta historia enseña sobre soltar"
+  ]
+ },
+ "SUBTEMAS": {
+  "facebook": [
+   [
+    "cifra",
+    "ahorro mensual"
+   ],
+   [
+    "cifra",
+    "interés compuesto"
+   ],
+   [
+    "cifra",
+    "inflación y dinero guardado"
+   ],
+   [
+    "cifra",
+    "pago mínimo de la tarjeta"
+   ],
+   [
+    "cifra",
+    "préstamo personal y abonos extra"
+   ],
+   [
+    "cifra",
+    "fondo de emergencia"
+   ],
+   [
+    "cifra",
+    "gastos pequeños de cada día"
+   ],
+   [
+    "cifra",
+    "comisión de las remesas"
+   ],
+   [
+    "cifra",
+    "presupuesto de la quincena"
+   ],
+   [
+    "cifra",
+    "cuotas y compras a plazos"
+   ],
+   [
+    "riesgo",
+    "llamada falsa del banco"
+   ],
+   [
+    "riesgo",
+    "mensaje con enlace o código"
+   ],
+   [
+    "riesgo",
+    "servir de garante"
+   ],
+   [
+    "riesgo",
+    "préstamo rápido por el celular"
+   ],
+   [
+    "riesgo",
+    "oferta de consolidar deudas"
+   ],
+   [
+    "riesgo",
+    "inversión que promete demasiado"
+   ],
+   [
+    "riesgo",
+    "aumento del límite de la tarjeta"
+   ],
+   [
+    "riesgo",
+    "remesa enviada a la persona equivocada"
+   ],
+   [
+    "riesgo",
+    "un familiar que pide prestado"
+   ],
+   [
+    "riesgo",
+    "compra con la primera quincena"
+   ]
+  ],
+  "youtube": [
+   [
+    "",
+    "Netflix"
+   ],
+   [
+    "",
+    "Prime Video"
+   ],
+   [
+    "",
+    "Max"
+   ],
+   [
+    "",
+    "Disney+"
+   ],
+   [
+    "",
+    "Apple TV"
+   ],
+   [
+    "",
+    "cartelera de cine"
+   ],
+   [
+    "",
+    "cualquier plataforma, película"
+   ],
+   [
+    "",
+    "cualquier plataforma, serie"
+   ],
+   [
+    "",
+    "título de América Latina o España"
+   ],
+   [
+    "",
+    "título de Asia"
+   ],
+   [
+    "",
+    "título de Europa"
+   ]
+  ],
+  "instagram": [
+   [
+    "marvel",
+    "villanos"
+   ],
+   [
+    "marvel",
+    "héroes poco conocidos"
+   ],
+   [
+    "marvel",
+    "Vengadores"
+   ],
+   [
+    "marvel",
+    "X-Men y mutantes"
+   ],
+   [
+    "marvel",
+    "4 Fantásticos"
+   ],
+   [
+    "marvel",
+    "seres cósmicos"
+   ],
+   [
+    "marvel",
+    "magia y hechicería"
+   ],
+   [
+    "marvel",
+    "Spider-Man y la calle"
+   ],
+   [
+    "marvel",
+    "Iron Man y sus caídas"
+   ],
+   [
+    "marvel",
+    "Capitán América y sus compañeros"
+   ],
+   [
+    "marvel",
+    "Wakanda y reinos"
+   ],
+   [
+    "marvel",
+    "eventos de los cómics"
+   ],
+   [
+    "marvel",
+    "Asgard y los dioses"
+   ],
+   [
+    "marvel",
+    "Guardianes de la Galaxia"
+   ],
+   [
+    "marvel",
+    "antihéroes"
+   ],
+   [
+    "marvel",
+    "equipos menos conocidos"
+   ],
+   [
+    "marvel",
+    "Batman y su familia"
+   ],
+   [
+    "marvel",
+    "Superman"
+   ],
+   [
+    "marvel",
+    "Wonder Woman"
+   ],
+   [
+    "marvel",
+    "Flash y el legado"
+   ],
+   [
+    "marvel",
+    "Green Lantern y el miedo"
+   ],
+   [
+    "marvel",
+    "cómics independientes"
+   ],
+   [
+    "marvel",
+    "Hulk y Bruce Banner"
+   ],
+   [
+    "marvel",
+    "Daredevil y los héroes de barrio"
+   ],
+   [
+    "anime",
+    "anime de aventura y acción muy conocido"
+   ],
+   [
+    "anime",
+    "anime de deportes"
+   ],
+   [
+    "anime",
+    "anime de fantasía o magia"
+   ],
+   [
+    "anime",
+    "anime de ciencia ficción"
+   ],
+   [
+    "anime",
+    "anime psicológico o de suspenso"
+   ],
+   [
+    "anime",
+    "anime de la vida diaria"
+   ],
+   [
+    "anime",
+    "película de anime"
+   ],
+   [
+    "anime",
+    "clásico del anime que marcó a una generación"
+   ],
+   [
+    "anime",
+    "anime de los últimos años"
+   ],
+   [
+    "anime",
+    "rivales y mentores del anime"
+   ],
+   [
+    "anime",
+    "villanos del anime"
+   ],
+   [
+    "anime",
+    "familia y amistad en el anime"
+   ],
+   [
+    "anime",
+    "manga con una idea fuerte"
+   ]
+  ]
+ },
+ "REGLAS": {
+  "facebook": "GUÍA DE FINANZAS (el autor, 23 dic 2026, 22:45; manda sobre cualquier regla anterior de finanzas). Marca «Mi canal - Finanzas»: finanzas personales para público dominicano y latino de 25 a 55 años.\n\nQUÉ FUNCIONÓ EN LA PÁGINA (17 reels revisados el 23 dic 2026): la mayoría quedó entre 200 y 550 vistas y despegaron dos: «Quinientos pesos al mes: ¿cuánto tienes en treinta años?» (7,4 mil vistas) y «Te llaman del banco por un retiro sospechoso: ¿qué haces?» (11 mil vistas, escena ficticia con doña Marisol). Comparten una situación que le puede pasar mañana a cualquiera, una pregunta directa al espectador en la primera frase, y una cifra redonda o un personaje con nombre que vive la escena. No rindió cobrar en redes (263 y 308 vistas): se sale de lo que promete la página.\n\nTEMAS: solo ahorro, deudas, tarjetas, crédito, presupuesto, fondo de emergencia, interés compuesto, inflación, remesas y estafas. PROHIBIDO: monetización de redes, ganar dinero como creador y noticias de plataformas. Dos tipos de idea, alternados:\nA) CIFRA PEQUEÑA EN EL TIEMPO: «Si <acción pequeña> con <monto redondo y cercano>, ¿qué pasa en <plazo>?». Como mucho en uno de cada dos videos, cambiando acción, monto y giro; no se repite el de los quinientos pesos.\nB) ESCENA DE RIESGO: un personaje común con nombre (doña, don, un joven que cobra su primera quincena) enfrenta una llamada, un mensaje, una firma o una oferta, y el espectador tiene que decidir qué haría.\n\nGANCHO: la primera frase dura menos de 4 segundos, tiene como mucho 16 palabras y ya contiene lo que se va a entender o a hacer distinto: el APRENDIZAJE empieza ahí, no al final. Va pegada a una situación concreta y termina en pregunta directa con «tú» o en una tensión clara. Prohibido: «hoy vas a aprender», «en este video», un dato suelto, contexto o un refrán. Título, texto en pantalla del inicio y miniatura prometen lo mismo que el gancho.\n\nESTRUCTURA (60-70 s, narración continua): 1) pregunta o escena; 2) la respuesta que todo el mundo espera; 3) otra opción con una cifra intermedia, o el primer paso del personaje; 4) el giro que nadie calcula; 5) el total junto a lo que pusiste, o la consecuencia de la decisión; 6) UNA SOLA ENSEÑANZA: una decisión que se puede tomar hoy y su porqué, con un ejemplo cotidiano y sin sermón; 7) pregunta final para comentar («¿con cuánto empezarías tú?», «¿tú habrías colgado?»).\n\nREGLAS: habla de tú, cercano, como contándoselo a un conocido, en español claro y sin jerga de un solo país. Montos en pesos si son de la vida diaria. Las cifras se calculan con código. Cualquier tasa se presenta como ejemplo, nunca como garantía, y se dice en pantalla. No prometas ganancias ni recomiendes comprar un activo concreto. Máximo 2 datos externos, cada uno con su fuente verificada. Las escenas con personajes son ficticias: aviso breve en pantalla, en texto pequeño, y en la descripción. En las escenas de estafa se enseña a reconocerla y a protegerse, nunca cómo hacerla.\nPara cada idea: `title` es el gancho, tal como lo diría la voz. En `prompt` pon el tipo (A o B), el giro, las cuentas que hay que calcular con código o lo que hay que verificar, y la ENSEÑANZA en una frase. En `cierre`, la pregunta para comentar.",
+  "youtube": "NICHO: UNA sola película o serie por video y LO QUE NOS ENSEÑA, SIN SPOILERS: el dilema del protagonista y una lección concreta para la vida diaria (ponla en `prompt`). Cada idea es un título REAL y concreto (campo `obra` con el nombre exacto en español latino), nunca una categoría. Comprueba con WebSearch que existe, su año y dónde se ve en Latinoamérica; si la plataforma no está confirmada, dilo en `prompt`. El título del video empieza con «Resumen de película: <NOMBRE>» o «Resumen de serie: <NOMBRE>» y añade el dilema o la enseñanza, sin revelar giros ni el final. Se hace en DOS videos cortos: la parte 1 llega hasta la decisión difícil y termina en un problema incompleto que deja una duda, y la parte 2 la responde y explica qué nos enseña; elige obras con un dilema que aguante los dos.",
+  "instagram": "NICHO: análisis de cómics de Marvel, DC y otras editoriales (alterna), con comentario propio. También entran ANIME y MANGA (cuando el subtema lo diga, la idea es de anime o manga, nunca de cómic). Cada idea defiende UNA tesis sobre un cómic, anime o manga publicado y concreto: por qué emociona, qué decisión lo sostiene o qué dice de nosotros. Pon en `prompt` la serie, el número (en anime o manga: el arco, tomo o capítulo) y los autores (compruébalos con WebSearch), la tesis, dos o tres razones la enseñanza que deja para la vida diaria y una metáfora visual cuyo protagonista sea una persona común ligada al lado cotidiano del personaje (oficio, edad o ambiente), con dos objetos normales de ese mundo; nunca un oficio o lugar sin relación. PROHIBIDO: recontar la trama escena por escena, noticias, teorías, «¿qué pasaría si…?», rankings, versus, perfiles de poder, costos y datos editoriales. En anime, el título nombra la obra o al protagonista y no revela el final ni muertes de una obra que siga saliendo; nada de copiar su estilo de dibujo, peinados, uniformes ni símbolos. El título plantea la idea en palabras que entiende quien no lee cómics ni ve anime, como se lo contarías a un amigo; nunca coletillas como «el cómo importa»."
+ },
+ "SCHEMA": {
+  "type": "object",
+  "required": [
+   "ideas"
+  ],
+  "properties": {
+   "ideas": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "combo",
+      "title",
+      "prompt",
+      "cierre",
+      "por_que"
+     ],
+     "properties": {
+      "combo": {
+       "type": "integer",
+       "description": "número de la combinación que cumple"
+      },
+      "title": {
+       "type": "string",
+       "description": "título del video, máximo 95 caracteres"
+      },
+      "prompt": {
+       "type": "string",
+       "description": "2-3 frases para el Investigador: ángulo, giro y qué debe verificar"
+      },
+      "cierre": {
+       "type": "string",
+       "description": "pregunta corta que abre conversación entre la gente: pide una experiencia, un consejo para otro o una postura con su porqué; nunca de sí o no a secas ni datos privados"
+      },
+      "por_que": {
+       "type": "string",
+       "description": "por qué alguien se detendría a verlo, máximo 15 palabras"
+      },
+      "obra": {
+       "type": "string",
+       "description": "solo YouTube: nombre exacto de la película o serie"
+      }
+     }
+    }
+   }
+  }
+ },
+ "_VACIAS": [
+  "6",
+  "a",
+  "al",
+  "anime",
+  "ante",
+  "como",
+  "con",
+  "contra",
+  "cual",
+  "cuando",
+  "cuanto",
+  "de",
+  "del",
+  "desde",
+  "el",
+  "en",
+  "entre",
+  "es",
+  "esta",
+  "este",
+  "gta",
+  "la",
+  "las",
+  "lo",
+  "los",
+  "manga",
+  "marvel",
+  "mas",
+  "me",
+  "mi",
+  "no",
+  "o",
+  "of",
+  "para",
+  "pelicula",
+  "pero",
+  "por",
+  "que",
+  "qué",
+  "resumen",
+  "se",
+  "serie",
+  "si",
+  "sin",
+  "son",
+  "su",
+  "sus",
+  "te",
+  "the",
+  "tu",
+  "tus",
+  "un",
+  "una",
+  "unas",
+  "uno",
+  "unos",
+  "y",
+  "ya"
+ ]
+}

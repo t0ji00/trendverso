@@ -1,0 +1,49 @@
+{
+ "DEFECTOS": {
+  "veo": {
+   "modo": "GOOGLE_VEO",
+   "max": [
+    "VEO_MAX_DIA",
+    6
+   ],
+   "modelo": [
+    "VEO_MODEL",
+    "gemini-omni-1.1-flash"
+   ],
+   "costo": [
+    "VEO_COSTO_CLIP",
+    0.8
+   ]
+  },
+  "imagen": {
+   "modo": "GOOGLE_IMAGENES",
+   "max": [
+    "IMAGENES_MAX_DIA",
+    10
+   ],
+   "modelo": [
+    "IMAGEN_MODEL",
+    "gemini-nano-banana-2.1"
+   ],
+   "costo": [
+    "IMAGEN_COSTO",
+    0.05
+   ]
+  },
+  "musica": {
+   "modo": "GOOGLE_MUSICA",
+   "max": [
+    "MUSICA_MAX_DIA",
+    4
+   ],
+   "modelo": [
+    "MUSICA_MODEL",
+    "lyria-3.5"
+   ],
+   "costo": [
+    "MUSICA_COSTO",
+    0.1
+   ]
+  }
+ }
+}

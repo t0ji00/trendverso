@@ -1,0 +1,1 @@
+Demasiadas piezas a la vez: el máximo es 4600 cajas. Dibuja solo lo que está cerca (cerca(x,z,r)).

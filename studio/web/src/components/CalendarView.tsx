@@ -62,7 +62,7 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
   const [showMetaModal, setShowMetaModal] = useState(false);
   const [metaUserToken, setMetaUserToken] = useState("");
   const [metaAppSecret, setMetaAppSecret] = useState("");
-  const [metaPageName, setMetaPageName] = useState("Trendversotv");
+  const [metaPageName, setMetaPageName] = useState("Mi canal");
 
   // Calendario manual rápido
   const [manualTitle, setManualTitle] = useState("");
@@ -807,7 +807,7 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
             <input
               value={metaPageName}
               onChange={(e) => setMetaPageName(e.target.value)}
-              placeholder="Nombre de la página (ej. Trendversotv)"
+              placeholder="Nombre de la página (ej. Mi canal)"
               className="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs"
             />
             <div className="flex justify-end gap-2">

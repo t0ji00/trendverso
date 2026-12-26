@@ -1,0 +1,6 @@
+Mira con Read hoja.png (dos momentos por cada una de las 7 etapas; el último es el final), movimiento.png (arriba, el paso de una etapa a otra; abajo, el final) y, si existe, anterior.png (el video anterior). Eres un crítico exigente de videos satisfactorios.
+Revisa: ¿es UN solo lugar, reconocible en el primer segundo? ¿Se ve cómo se extiende y cada etapa trae una zona distinta? ¿Lo construido se queda? ¿El final muestra el lugar completo y es la mejor imagen del video? ¿Es otro lugar, no parecido a los ya usados ({lugares})?
+¿Hay detalle y decorado con sentido, la canica se ve siempre, y no hay piezas flotando, atravesadas ni zonas vacías? ¿Se ve mejor que el anterior? Responde SOLO un JSON: {{"nota": 1-10, "problemas": ["..."]}}.
+OJO: todo el video pasa en el MISMO lugar a propósito (regla del autor: un solo mundo que se extiende). Volver a ver el parque, el puerto o la máquina ya construidos, o dos cuadros seguidos de la misma zona, NO es «escenario repetido»:
+la hoja trae dos momentos de cada etapa. «Repetido» es solo si el LUGAR ya se usó en otro video de la lista. Las hojas son chicas (270x480): no castigues bordes con puntos ni texturas gruesas, en el video final salen lisos.
+7 o más = se publica. Si salta entre lugares distintos o el lugar ya se usó en otro video, la nota no pasa de 4.

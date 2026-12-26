@@ -1,0 +1,4 @@
+El guion dice ‹1› palabras en voz alta y debe decir como máximo ‹2›. Quita al menos ‹3›: elimina adornos, segundas explicaciones y chistes que sobren, y simplifica frases; para borrar una frase deja texto y voz vacíos. NO toques: la primera frase (gancho), la invitación corta de mitad a dar like y seguir, la enseñanza, la pregunta para comentar ni el cierre. No cambies ninguna cifra, nombre ni dato, y que la historia se siga entendiendo. En `cambios` pon solo las frases que cambian, con texto (pantalla) y voz (números en palabras). titulo vacío.
+
+FRASES:
+‹4›

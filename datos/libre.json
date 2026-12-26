@@ -1,0 +1,59 @@
+{
+ "FORMATOS": {
+  "como_funciona": "1 - Como funciona",
+  "mapa": "2 - Mapas",
+  "fisica": "3 - Fisica",
+  "chat": "4 - Chat de personajes",
+  "historia_dibujada": "5 - Historia dibujada"
+ },
+ "HF_VALIDOS": [
+  "hf:film",
+  "hf:story",
+  "hf:look",
+  "hf:motion",
+  "hf:overlays"
+ ],
+ "VISUAL_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "coincide",
+   "nota",
+   "problemas"
+  ],
+  "properties": {
+   "coincide": {
+    "type": "boolean"
+   },
+   "nota": {
+    "type": "integer"
+   },
+   "problemas": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ "PREVIA_SCHEMA": {
+  "type": "object",
+  "required": [
+   "nota",
+   "problemas"
+  ],
+  "properties": {
+   "nota": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 10
+   },
+   "problemas": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

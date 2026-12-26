@@ -86,7 +86,7 @@ export const CommunityView: React.FC<{ onNotify: (msg: string) => void; visible:
     setEnviando("");
   };
 
-  const nombre = (id: string) => (data?.marcas.find((m) => m.id === id)?.nombre || id).replace("Trendversotv - ", "");
+  const nombre = (id: string) => (data?.marcas.find((m) => m.id === id)?.nombre || id).replace("Mi canal - ", "");
   const todos = data?.comentarios || [];
   const abierto = (c: Comentario) => c.estado === "nuevo" || c.estado === "revisar" || c.estado === "enviando";
   const deMarca = todos.filter((c) => !marca || c.marca === marca);

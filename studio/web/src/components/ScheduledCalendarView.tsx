@@ -86,7 +86,7 @@ const MARCA_META: Record<string, { label: string; cls: string }> = {
   cine: { label: "Cine", cls: "text-amber-300" },
   satisfactorio: { label: "My Marble World", cls: "text-cyan-300" },
 };
-// Lo anterior al 22 dic no lleva marca: esto dice en qué canal salió (igual que MARCA_LEGADO en studio/cuentas.py).
+// Lo anterior al 22 dic no lleva marca: esto dice en qué canal salió (igual que MARCA_LEGADO en src/cuentas.rs).
 const MARCA_LEGADO: Record<string, string> = { facebook: "finanzas", instagram: "marvel", youtube: "marvel" };
 
 type Marcas = Awaited<ReturnType<typeof api.cuentas>>["marcas"];

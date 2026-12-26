@@ -1,0 +1,190 @@
+{
+ "PLAN_SCHEMA": {
+  "type": "object",
+  "required": [
+   "formato_video",
+   "animacion",
+   "por_que_animacion",
+   "duracion_s",
+   "estructura",
+   "tono_narracion",
+   "estilo_visual",
+   "personajes",
+   "escenas_clave",
+   "musica",
+   "miniatura"
+  ],
+  "properties": {
+   "formato_video": {
+    "type": "string",
+    "description": "Tipo de video (top, versus, historia, mito o realidad, POV/humor, tutorial, «qué pasaría si», comparación…), distinto a los recientes"
+   },
+   "animacion": {
+    "type": "string",
+    "description": "UN código de HyperFrames permitido: hf:film | hf:story | hf:look | hf:motion | hf:overlays, con «+3d» si lleva tomas 3D de Blender. Prohibido «kit», «lemo», «mg», «cas» y prohibido repetir los de los últimos 3 videos"
+   },
+   "por_que_animacion": {
+    "type": "string"
+   },
+   "duracion_s": {
+    "type": "integer"
+   },
+   "estructura": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "parte",
+      "segundos",
+      "objetivo"
+     ],
+     "properties": {
+      "parte": {
+       "type": "string"
+      },
+      "segundos": {
+       "type": "string"
+      },
+      "objetivo": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "tono_narracion": {
+    "type": "string"
+   },
+   "estilo_visual": {
+    "type": "string"
+   },
+   "personajes": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "escenas_clave": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "musica": {
+    "type": "string"
+   },
+   "miniatura": {
+    "type": "object",
+    "required": [
+     "idea",
+     "texto",
+     "emocion",
+     "youtube",
+     "tiktok",
+     "facebook",
+     "instagram"
+    ],
+    "properties": {
+     "idea": {
+      "type": "string"
+     },
+     "texto": {
+      "type": "string"
+     },
+     "emocion": {
+      "type": "string"
+     },
+     "youtube": {
+      "type": "string"
+     },
+     "tiktok": {
+      "type": "string"
+     },
+     "facebook": {
+      "type": "string"
+     },
+     "instagram": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ "MINIS": {
+  "youtube": [
+   1280,
+   720,
+   "16:9 horizontal; texto grande de 2-4 palabras, cara con emoción fuerte, alto contraste; legible en pequeño"
+  ],
+  "tiktok": [
+   1080,
+   1920,
+   "9:16; gancho en el centro; nada importante en el 15% superior, 25% inferior ni franja derecha (botones)"
+  ],
+  "facebook": [
+   1080,
+   1920,
+   "9:16 reel; limpia y cálida, poco texto, protagonista claro"
+  ],
+  "instagram": [
+   1080,
+   1920,
+   "9:16; todo lo importante dentro del centro 1080x1350 (recorte 4:5) y legible en 1:1 de la cuadrícula"
+  ]
+ },
+ "REV_SCHEMA": {
+  "type": "object",
+  "required": [
+   "nota",
+   "titulo",
+   "problemas",
+   "cambios"
+  ],
+  "properties": {
+   "nota": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 10
+   },
+   "titulo": {
+    "type": "string",
+    "description": "título nuevo solo si el actual engaña; si no, vacío"
+   },
+   "problemas": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "cambios": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "escena",
+      "linea",
+      "texto",
+      "voz",
+      "por_que"
+     ],
+     "properties": {
+      "escena": {
+       "type": "integer"
+      },
+      "linea": {
+       "type": "integer"
+      },
+      "texto": {
+       "type": "string"
+      },
+      "voz": {
+       "type": "string"
+      },
+      "por_que": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

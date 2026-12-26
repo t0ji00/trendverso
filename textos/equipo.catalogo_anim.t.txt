@@ -1,0 +1,2 @@
+ÚNICOS estilos permitidos (HyperFrames): hf:film, hf:story, hf:look, hf:motion, hf:overlays.
+Añade «+3d» si el video lleva tomas 3D de Blender (p. ej. hf:film+3d). Prohibido cualquier otro estilo (kit, lemo, mg, cas).

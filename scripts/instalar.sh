@@ -16,11 +16,12 @@ if [ "$(uname)" = "Darwin" ]; then
   brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
   command -v node >/dev/null || brew install node
   command -v git  >/dev/null || brew install git
+  command -v cargo >/dev/null || brew install rust
   command -v python3 >/dev/null || brew install python
 else
   # Linux / WSL2 (Ubuntu o Debian)
   FALTA=""
-  for p in ffmpeg git python3 python3-venv python3-pip curl; do dpkg -s "$p" >/dev/null 2>&1 || FALTA="$FALTA $p"; done
+  for p in ffmpeg git build-essential cmake python3 python3-venv curl; do dpkg -s "$p" >/dev/null 2>&1 || FALTA="$FALTA $p"; done
   # Chrome headless de Remotion necesita estas librerías en Linux
   for p in libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libpango-1.0-0 libasound2t64 fonts-noto-color-emoji; do
     dpkg -s "$p" >/dev/null 2>&1 || FALTA="$FALTA $p"; done
@@ -36,6 +37,9 @@ else
     echo "  source ~/.bashrc && nvm install 22"
     exit 1
   fi
+  if ! command -v cargo >/dev/null && [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+    echo "Falta Rust. Instálalo desde https://rustup.rs y vuelve a correr este script."; exit 1
+  fi
 fi
 
 echo "== 2/7 Claude Code (los agentes piensan con tu suscripción de Claude)"
@@ -45,15 +49,17 @@ fi
 claude --version || true
 echo "   Si nunca has iniciado sesión: abre una Terminal, escribe  claude  y usa /login."
 
-echo "== 3/7 Python (pipeline y agentes)"
-[ -d .venv ] || python3 -m venv .venv
-.venv/bin/pip install -q --upgrade pip
-.venv/bin/pip install -q -r requirements.txt
+echo "== 3/7 Trendverso (Rust; la primera vez tarda unos minutos)"
+export PATH="$HOME/.cargo/bin:$PATH"
+cargo build --release
 
-echo "   Entorno del oído (Whisper) y del sonido (.venv-voz)…"
+echo "   Entorno de Python solo para el oído (Whisper) y bajar videos de referencia (yt-dlp)…"
 [ -d .venv-voz ] || python3 -m venv .venv-voz
 .venv-voz/bin/pip install -q --upgrade pip
-.venv-voz/bin/pip install -q faster-whisper numpy scipy soundfile
+.venv-voz/bin/pip install -q faster-whisper "yt-dlp[default]"
+
+echo "   Página del Studio…"
+npm --prefix studio/web install --no-audit --no-fund && npm --prefix studio/web run build
 
 echo "== 4/7 Animador Remotion"
 (cd animador-remotion && npm install --no-audit --no-fund)
@@ -90,7 +96,7 @@ fi
 chmod +x scripts/*.command scripts/*.sh 2>/dev/null || true
 
 echo "== 7/7 Revisión rápida"
-.venv/bin/python -m unittest discover -s tests -q || echo "   Aviso: alguna prueba falló (revisa el mensaje de arriba)."
+cargo test --release -q || echo "   Aviso: alguna prueba falló (revisa el mensaje de arriba)."
 
 cat <<TXT
 
@@ -99,11 +105,11 @@ Listo. Próximos pasos:
   2. Opcional: conecta OpenMotion (análisis de videos virales):  bash "scripts/Instalar OpenMotion.command"
   3. Haz un video (no publica nada):
        Mac: doble clic en scripts/Hacer video corto.command
-       Linux / WSL:  .venv/bin/python -m trendverso --live --until review
-  4. Mira a los agentes trabajar:  .venv/bin/python scripts/panel.py   y abre http://localhost:8765
+       Linux / WSL:  target/release/trendverso --live --until review
+  4. Abre el Studio:  "Abrir Trendverso Studio.command" (Linux: target/release/trendverso studio) en http://127.0.0.1:8766
 TXT
 
 if [ "$1" = "--prueba" ]; then
-  .venv/bin/python -m trendverso --live --until review
+  target/release/trendverso --live --until review
   echo "El video de prueba está en la última carpeta de output/."
 fi

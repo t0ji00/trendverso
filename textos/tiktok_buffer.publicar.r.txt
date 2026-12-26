@@ -1,0 +1,1 @@
+mutation P($i: CreatePostInput!) { createPost(input: $i) { __typename ... on PostActionSuccess { post { id dueAt } } ... on MutationError { message } } }

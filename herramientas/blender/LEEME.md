@@ -10,7 +10,7 @@
 Las imágenes no se suben a GitHub. Para bajarlas en otra máquina: `python3 herramientas/blender/polyhaven/descargar.py`.
 
 ## Cómo se usan
-`trendverso/toma3d.py` (`preparar_ayudas`) copia todo a la carpeta de cada toma y de las miniaturas. El agente no tiene internet para esto:
+`src/blender.rs` (`ayudas`) copia todo a la carpeta de cada toma y de las miniaturas. El agente no tiene internet para esto:
 solo usa lo que ya está bajado.
 
 ## Revisión de seguridad (22 dic 2026)

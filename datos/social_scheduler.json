@@ -1,0 +1,59 @@
+{
+ "VALID_PLATFORMS": [
+  "youtube",
+  "facebook",
+  "instagram",
+  "tiktok"
+ ],
+ "SKIP_VID": [
+  "video_v1",
+  "video_suelto",
+  "video_v2_pausas",
+  "video_antes",
+  "film"
+ ],
+ "REDES_PERMITIDAS": {
+  "facebook": [
+   "facebook",
+   "youtube",
+   "instagram"
+  ],
+  "youtube": [
+   "youtube",
+   "facebook",
+   "instagram"
+  ],
+  "instagram": [
+   "instagram",
+   "facebook",
+   "youtube"
+  ],
+  "satisfactorio": [
+   "youtube",
+   "facebook",
+   "tiktok"
+  ]
+ },
+ "AUTO_AGENDA_POR_ORIGEN": {
+  "facebook": [
+   "facebook",
+   "youtube",
+   "instagram"
+  ],
+  "youtube": [
+   "youtube",
+   "facebook",
+   "instagram"
+  ],
+  "instagram": [
+   "instagram",
+   "facebook",
+   "youtube"
+  ],
+  "satisfactorio": [
+   "youtube",
+   "facebook",
+   "tiktok"
+  ]
+ }
+}

@@ -1,0 +1,211 @@
+{
+ "FOCUS": {
+  "A": "Tu enfoque: los VIDEOS VIRALES de redes sociales de esta semana (TikTok, YouTube Shorts, Reels, X). Primero identifica el NICHO viral (el tipo de video que varios creadores están haciendo explotar), luego el video que más se está compartiendo dentro de ese nicho, y replica su fórmula con nuestro tema: sea historia, explicación, top, versus, curiosidades, «qué pasaría si», truco/tutorial, mito o realidad, sketch de humor animado o cualquier otro formato que esté funcionando.",
+  "B": "Tu enfoque: los VIDEOS VIRALES de redes sociales de esta semana (TikTok, YouTube Shorts, Reels, X). Busca de forma independiente (otro NICHO viral distinto al obvio, con sus videos virales como prueba) y elige el tema con más POTENCIAL DE RETENCIÓN Y DE COMPARTIR: una pregunta que la gente quiere ver resuelta, un giro, algo que se manda por DM y genera debate. Vale cultura latina y dominicana."
+ },
+ "PROPOSAL_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "title",
+   "hook",
+   "format",
+   "why_now",
+   "why_share",
+   "facts",
+   "risks",
+   "backups",
+   "music",
+   "viral_evidence",
+   "tecnicas",
+   "animacion",
+   "nicho",
+   "miniatura_nicho",
+   "desglose",
+   "formato_viral",
+   "estructura"
+  ],
+  "properties": {
+   "title": {
+    "type": "string"
+   },
+   "hook": {
+    "type": "string"
+   },
+   "format": {
+    "type": "string",
+    "enum": [
+     "explicativo",
+     "historia"
+    ]
+   },
+   "formato_viral": {
+    "type": "string",
+    "description": "Tipo de video que replicamos: historia | explicativo | top | versus | curiosidades | que_pasaria_si | truco | mito_o_realidad | humor | otro:<cuál>"
+   },
+   "estructura": {
+    "type": "string",
+    "description": "Estructura escena a escena del formato del video viral (p. ej. top 5 de menor a mayor con el nº1 sorpresa; humor: situación reconocible, escalada y remate final)"
+   },
+   "why_now": {
+    "type": "string"
+   },
+   "why_share": {
+    "type": "string"
+   },
+   "facts": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "fact",
+      "source"
+     ],
+     "properties": {
+      "fact": {
+       "type": "string"
+      },
+      "source": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "risks": {
+    "type": "string"
+   },
+   "viral_evidence": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "platform",
+      "url",
+      "views",
+      "what"
+     ],
+     "properties": {
+      "platform": {
+       "type": "string"
+      },
+      "url": {
+       "type": "string"
+      },
+      "views": {
+       "type": "string"
+      },
+      "what": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "nicho": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "why",
+     "creators_evidence"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "why": {
+      "type": "string"
+     },
+     "creators_evidence": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "3+ videos de creadores distintos: cuenta, plataforma, vistas, URL"
+     }
+    }
+   },
+   "tecnicas": {
+    "type": "string",
+    "description": "Título, gancho, voz y ritmo de los videos virales que lo inspiran"
+   },
+   "desglose": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "herramienta",
+     "video",
+     "tomas",
+     "ritmo"
+    ],
+    "properties": {
+     "herramienta": {
+      "type": "string",
+      "description": "manual"
+     },
+     "video": {
+      "type": "string",
+      "description": "URL del video viral desglosado"
+     },
+     "tomas": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "«0.0-1.8 s: qué se ve / texto / transición»"
+     },
+     "ritmo": {
+      "type": "string",
+      "description": "cortes por segundo, duración media de toma, gancho y cierre"
+     }
+    }
+   },
+   "miniatura_nicho": {
+    "type": "string",
+    "description": "Forma de las portadas del nicho a replicar: posición del texto, nº de palabras, estilo de letra, colores, flecha/círculo/división, protagonista"
+   },
+   "animacion": {
+    "type": "string",
+    "description": "ÚNICAMENTE HyperFrames: hf:film | hf:story | hf:look | hf:motion | hf:overlays, con «+3d» opcional si lleva tomas 3D de Blender. Prohibido kit, lemo, mg y cas"
+   },
+   "backups": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "music": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "energy",
+     "bpm",
+     "genre",
+     "why"
+    ],
+    "properties": {
+     "energy": {
+      "type": "string",
+      "enum": [
+       "alta",
+       "media",
+       "tranquila",
+       "suspenso",
+       "inspirador"
+      ]
+     },
+     "bpm": {
+      "type": "integer"
+     },
+     "genre": {
+      "type": "string"
+     },
+     "why": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

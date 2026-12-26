@@ -1,0 +1,6 @@
+
+TOMAS 3D YA RENDERIZADAS (obligatorio usarlas): son videos verticales 1080x1920, 30 fps, sin audio.
+‹1›
+Ponlas a pantalla completa en su tramo con <Sequence from={Math.round(t0*30)} durationInFrames={…}> y
+<OffthreadVideo src={staticFile(src)} muted /> (de 'remotion'); entra y sal con tu transición del estilo, y encima van
+los subtítulos y, si ayuda, un rótulo corto. No las tapes con otros dibujos. Revisa un cuadro de prueba dentro de cada toma.

@@ -1,0 +1,77 @@
+{
+ "ESQUEMA": {
+  "type": "object",
+  "properties": {
+   "tomas": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "toma": {
+       "type": "integer"
+      },
+      "prompt": {
+       "type": "string"
+      },
+      "accion_es": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "toma",
+      "prompt",
+      "accion_es"
+     ]
+    }
+   },
+   "extra": {
+    "type": "object",
+    "properties": {
+     "usar": {
+      "type": "boolean"
+     },
+     "escena": {
+      "type": "integer"
+     },
+     "t0": {
+      "type": "number"
+     },
+     "t1": {
+      "type": "number"
+     },
+     "imagen_prompt": {
+      "type": "string"
+     },
+     "video_prompt": {
+      "type": "string"
+     },
+     "descripcion": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "usar"
+    ]
+   }
+  },
+  "required": [
+   "tomas",
+   "extra"
+  ]
+ },
+ "REVISION": {
+  "type": "object",
+  "properties": {
+   "ok": {
+    "type": "boolean"
+   },
+   "problemas": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "ok",
+   "problemas"
+  ]
+ }
+}

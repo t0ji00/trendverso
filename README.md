@@ -43,26 +43,43 @@ Las capturas usan cuentas, canales, comentarios y cifras inventados.
 
 | Carpeta | Qué contiene |
 |---|---|
-| `trendverso/` | Pipeline y agentes: investigador, productor, guionista, corrector, editor, miniatura y evaluador |
-| `studio/` | Panel web (FastAPI + React) en `http://127.0.0.1:8766` y servidor MCP |
+| `src/` | El programa, en Rust: agentes, voz, sonido, montaje, publicaciones y servidor del Studio |
+| `textos/` y `datos/` | Instrucciones de los agentes y tablas; se incluyen al compilar |
+| `trendverso/satisfactorio/` | Motor en C de los videos de canicas |
+| `studio/` | Página del Studio (React), que se abre en `http://127.0.0.1:8766`, y su configuración |
 | `animador-remotion/` | Animación en React/Remotion |
 | `herramientas/` | Motor de video 3D en Blender, mundos, personajes y manos |
-| `scripts/` | Instalador, cola, sonido, voz y publicación |
+| `scripts/` | Instalador, cola y accesos directos para Mac |
 | `marca/` | Plantillas de tus reglas, lecciones y pronunciación |
-| `tests/` | Pruebas |
 
 ## Instalación
 
 ```bash
 bash scripts/instalar.sh
-.venv/bin/pip install fastapi "uvicorn[standard]" python-multipart pillow httpx pytest
-npm --prefix studio/web install && npm --prefix studio/web run build
-.venv/bin/python studio/server.py
+target/release/trendverso studio
 ```
 
-Copia `.env.example` a `.env` y pon tus claves. Tus canales van en `studio/cuentas.json`; los tokens, en `credentials/`, que git ignora. El programador automático de macOS sale de `scripts/com.trendverso.studio-scheduler.plist.example`.
+El instalador compila el programa, prepara la página del Studio y crea `.env`: pon ahí tus claves. Tus canales van en `studio/cuentas.json`; los tokens, en `credentials/`, que git ignora. El programador automático de macOS sale de `scripts/com.trendverso.studio-scheduler.plist.example`.
 
 Las skills de Remotion no se incluyen: instálalas desde su proyecto oficial. Los logotipos de `marca/logos-y-banners/` los pones tú (`marca_agua.png`, `mascota.svg`, `logo.png`).
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `trendverso --live --until evaluador` | Hace un video y lo deja listo para revisar |
+| `TRENDVERSO_MODE=mock trendverso` | Lo mismo con datos de prueba, sin gastar nada |
+| `trendverso --live --resume CARPETA --from montaje` | Retoma un video desde un paso |
+| `trendverso studio` · `trendverso mcp` | El Studio y su servidor MCP |
+| `trendverso agendar CARPETA` · `retirar` · `publicaciones` | Programa, quita o lista publicaciones |
+| `trendverso conectar youtube MARCA` · `meta` · `tiktok` | Conecta cuentas |
+| `trendverso rerender` · `mezclar` · `cambiar` · `parche` | Arregla un video ya hecho sin empezar de cero |
+| `trendverso satisfactorio` | Hace el siguiente video de canicas |
+| `trendverso eleven` · `openverse` · `flow` | Consigue música y efectos |
+
+## Por qué queda algo de Python
+
+El programa, el Studio, la mezcla de sonido y las publicaciones están hechos en Rust. Python se queda en tres sitios: los guiones de **Blender** (Blender solo se programa en Python), **Whisper**, que escucha la voz para revisar la pronunciación, y **yt-dlp**, que baja los videos de referencia.
 
 ## Seguridad al publicar
 
@@ -71,10 +88,8 @@ Las skills de Remotion no se incluyen: instálalas desde su proyecto oficial. Lo
 ## Pruebas
 
 ```bash
-.venv/bin/python -m pytest tests
+cargo test
 ```
-
-Tres pruebas de `tests/test_pipeline.py` corresponden a una versión anterior del pipeline y hoy fallan.
 
 ## Licencia
 

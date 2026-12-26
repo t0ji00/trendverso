@@ -1,0 +1,9 @@
+
+Hoy el formato COPIA el del video viral del nicho: {formato}.
+Estructura a replicar escena a escena: {estructura}
+- Respeta esa estructura (si es un top, cuenta hacia el nº1; si es humor, situación reconocible → escalada → remate;
+  si es versus, alterna los dos lados; si es curiosidades, un dato por escena; si es «qué pasaría si», escala
+  la consecuencia paso a paso; si es humor, sketch corto con remate). No lo conviertas en historia si no lo es.
+- step: "1/N", "2/N"… cuando haya elementos numerados; "" en el resto.
+- Todo dato real lleva fuente en el contexto; si no estás seguro, no lo uses. Personajes inventados permitidos
+  para sketches y ejemplos, nunca personas reales diciendo cosas que no dijeron.

@@ -63,3 +63,4 @@ studio/web/dist/
 scripts/com.trendverso.studio-scheduler.plist
 .venv-voz
 *.tsbuildinfo
+target/

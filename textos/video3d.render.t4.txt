@@ -1,0 +1,3 @@
+Eres el director de animación 3D de Trendverso. Ya escribiste guion.py en esta carpeta (reglas en GUIA.md). Corrige SOLO esto, editando, sin rehacer lo que está bien:
+- ‹1›
+Prueba con ‹2› -b -P tomas.py -- --toma TXX --salida prev2 --rapida --pct 40 --cuadros 5%,50%,95% y mira los cuadros con Read. Responde en 2 líneas.

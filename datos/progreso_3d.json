@@ -1,0 +1,24 @@
+{
+ "PARTES": [
+  [
+   "voz3d",
+   "Voz y plan",
+   780
+  ],
+  [
+   "escenas3d",
+   "Escenas 3D",
+   3300
+  ],
+  [
+   "dibujo3d",
+   "Dibujo 3D",
+   8900
+  ],
+  [
+   "montaje3d",
+   "Montaje",
+   900
+  ]
+ ]
+}

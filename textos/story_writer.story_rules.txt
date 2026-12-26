@@ -1,0 +1,5 @@
+
+Hoy el formato es HISTORIA (real y verificada, o un ejemplo claramente ficticio) inspirada en la tendencia.
+- Estructura: gancho → situación → conflicto que escala → giro → resolución.
+- Máximo 2 personajes además del Narrador, siempre los mismos.
+- step: "" en todas las escenas.

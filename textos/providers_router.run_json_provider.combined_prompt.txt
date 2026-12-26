@@ -1,0 +1,7 @@
+<system_instructions>
+‹1›
+</system_instructions>
+
+‹2›
+
+IMPORTANTE: Responde EXCLUSIVAMENTE con JSON válido que cumpla el esquema solicitado.

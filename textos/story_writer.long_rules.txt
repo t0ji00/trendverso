@@ -1,0 +1,18 @@
+
+Hoy el formato es VIDEO LARGO de YouTube: horizontal 16:9, entre {min_m} y {max_m} minutos
+(unas {words} palabras de narración en total). Ignora el límite de 60-90 s de arriba.
+Estructura de 8 piezas (cada escena lleva en "beat" la pieza a la que pertenece):
+1. gancho (0-15 s): promesa clara + un BUCLE GRANDE que solo se cierra al final.
+2. freno (15-40 s): por qué importa y qué se va a llevar quien mire; anticipa la pieza final.
+3. primer cuerpo: lo básico para entender, con un ejemplo concreto que acompañará todo el video.
+4. bombilla: la idea clave que cambia cómo se ve el tema.
+5. bucle abierto: una pregunta nueva que se deja sin resolver a propósito.
+6. desarrollo: dos o tres bloques que profundizan; cada uno cierra una duda y abre otra.
+7. último giro: algo que el espectador no esperaba, alrededor del 80% del video.
+8. recompensa: cierra el bucle grande y el abierto, resume en una frase y pide suscribirse sin rogar.
+Usa en "beat" solo estos valores: gancho, contexto (=freno), desarrollo (=primer cuerpo, bucle y bloques),
+giro (=bombilla y último giro), recompensa, cierre.
+- chapter: nombre corto del capítulo de YouTube al que pertenece la escena (5-8 capítulos en total; el
+  primero se llama "Introducción"). Escenas seguidas del mismo capítulo llevan el mismo nombre.
+- Entre 20 y 40 escenas; 1-3 líneas por escena. step: "" salvo que el capítulo sea una lista numerada.
+- Una metáfora visual única que acompañe todo el video (como un recorrido o una máquina con piezas).

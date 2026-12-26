@@ -100,8 +100,8 @@ export const BrandToolsView: React.FC<Props> = ({ health, onNotify }) => {
 {`{
   "mcpServers": {
     "trendverso-studio": {
-      "command": "${health?.workspace || "/ruta/a/trendverso"}/.venv/bin/python",
-      "args": ["${health?.workspace || "/ruta/a/trendverso"}/studio/mcp_server.py"]
+      "command": "${health?.workspace || "/ruta/a/trendverso"}/target/release/trendverso",
+      "args": ["mcp"]
     }
   }
 }`}

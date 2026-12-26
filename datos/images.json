@@ -1,0 +1,15 @@
+{
+ "SVG_SCHEMA": {
+  "type": "object",
+  "properties": {
+   "svg": {
+    "type": "string",
+    "description": "Documento SVG completo"
+   }
+  },
+  "required": [
+   "svg"
+  ],
+  "additionalProperties": false
+ }
+}

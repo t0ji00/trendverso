@@ -1,0 +1,1 @@
+Falta escena.json válido: {"nombre","lugar","paleta":0-6,"titulo","clips":[{"etapa":1-7,"titulo"} × 3 etapas distintas]}

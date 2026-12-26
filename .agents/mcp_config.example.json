@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "trendverso-studio": {
-      "command": ".venv/bin/python",
-      "args": ["studio/mcp_server.py"]
+      "command": "target/release/trendverso",
+      "args": ["mcp"]
     }
   }
 }

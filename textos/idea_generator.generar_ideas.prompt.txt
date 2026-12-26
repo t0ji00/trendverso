@@ -1,0 +1,5 @@
+Hoy es ‹1›. Escribe ‹2› ideas, una por cada combinación (indica su número en `combo`). Si una combinación no da para una buena idea, estírala, pero respeta el subtema:
+‹3›‹4›
+
+YA HECHO O YA PROPUESTO (no lo repitas ni con otras palabras):
+- ‹5›‹6›

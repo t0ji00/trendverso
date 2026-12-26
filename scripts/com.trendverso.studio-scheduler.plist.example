@@ -6,8 +6,8 @@
   <string>com.trendverso.studio-scheduler</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/RUTA/A/trendverso/.venv/bin/python</string>
-    <string>/RUTA/A/trendverso/scripts/ejecutar_programador.py</string>
+    <string>/TU/CARPETA/Library/Application Support/Trendverso/programador</string>
+    <string>programador</string>
   </array>
   <key>WorkingDirectory</key>
   <string>/RUTA/A/trendverso</string>

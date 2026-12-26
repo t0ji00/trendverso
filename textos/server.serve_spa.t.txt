@@ -1,0 +1,1 @@
+<html><body style='background:#07070b;color:#eee;font-family:sans-serif;padding:40px'><h2>Trendverso Studio</h2><p>Frontend compilándose o no encontrado en <code>studio/web/dist/</code>.</p></body></html>

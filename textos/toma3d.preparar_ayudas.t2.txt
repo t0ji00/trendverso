@@ -1,0 +1,7 @@
+
+GUÍAS (léelas antes de escribir código; en inglés, tú trabajas en español):
+- guias/camara/SKILL.md: lente, encuadre, movimiento de cámara, ritmo y PESO (que nada flote ni arranque y pare todo a la vez). Para el movimiento
+  que elijas, su ficha en guias/camara/references/camera-moves.md; para objetos que caen, frenan o cargan, references/motion-principles.md.
+- guias/modelado/SKILL.md: geometría que encaja y materiales. Si el protagonista de la toma se ve de cerca, lee references/detailing.md: nada de cajas
+  sueltas, usa biseles y detalle en 3 escalas. Antes de usar API de Blender, references/gotchas.md (usamos Blender 5.3).
+- Si una guía contradice este encargo, MANDA este encargo (EEVEE rápido, 30 fps, 9:16, tiempos de render, carpeta). No instales nada.

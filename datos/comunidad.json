@@ -1,0 +1,138 @@
+{
+ "REDES": [
+  "youtube",
+  "facebook",
+  "instagram"
+ ],
+ "PERMISOS_META": {
+  "facebook": {
+   "leer": "pages_read_user_content",
+   "responder": "pages_manage_engagement"
+  },
+  "instagram": {
+   "leer": "instagram_manage_comments",
+   "responder": "instagram_manage_comments"
+  }
+ },
+ "GUION": {
+  "finanzas": "Finanzas",
+  "cine": "Cine",
+  "marvel": "Comics"
+ },
+ "ESQUEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "respuestas"
+  ],
+  "properties": {
+   "respuestas": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "n",
+      "tipo",
+      "respuesta",
+      "idea"
+     ],
+     "properties": {
+      "n": {
+       "type": "integer"
+      },
+      "tipo": {
+       "type": "string",
+       "enum": [
+        "pregunta",
+        "opinion",
+        "elogio",
+        "critica",
+        "idea",
+        "spam",
+        "delicado"
+       ]
+      },
+      "respuesta": {
+       "type": "string"
+      },
+      "idea": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
+ "VOZ": {
+  "finanzas": "Videos de dinero para la vida diaria. Como un amigo que también cuida sus gastos: sin juzgar ni dar cátedra. No des asesoría personal ni recomiendes comprar algo concreto; si preguntan por su caso, da un paso general y sugiere hablar con un profesional.",
+  "cine": "Películas y series, y lo que nos enseñan. No reveles finales ni giros, y no inventes datos de la obra.",
+  "marvel": "Cómics, anime y manga. Es una página de fans, no oficial: no hables en nombre de Marvel ni inventes datos.",
+  "satisfactorio": "Satisfying marble animations. ANSWER IN ENGLISH, very short and casual, like a person who loves making these, never like a brand. Say it is made with code if they ask how."
+ },
+ "ESQ_REC": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "recomendaciones"
+  ],
+  "properties": {
+   "recomendaciones": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "marca",
+      "red",
+      "titulo",
+      "por_que",
+      "que_hacer",
+      "prioridad",
+      "confianza"
+     ],
+     "properties": {
+      "marca": {
+       "type": "string"
+      },
+      "red": {
+       "type": "string",
+       "enum": [
+        "",
+        "youtube",
+        "facebook",
+        "instagram",
+        "tiktok"
+       ]
+      },
+      "titulo": {
+       "type": "string"
+      },
+      "por_que": {
+       "type": "string"
+      },
+      "que_hacer": {
+       "type": "string"
+      },
+      "prioridad": {
+       "type": "string",
+       "enum": [
+        "alta",
+        "media",
+        "baja"
+       ]
+      },
+      "confianza": {
+       "type": "string",
+       "enum": [
+        "alta",
+        "media",
+        "baja"
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

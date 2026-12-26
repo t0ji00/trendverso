@@ -1,0 +1,29 @@
+{
+ "PASOS": [
+  [
+   "musica",
+   "Música",
+   60
+  ],
+  [
+   "escena",
+   "Mundo nuevo",
+   4800
+  ],
+  [
+   "imagen",
+   "Imagen 3D",
+   3900
+  ],
+  [
+   "montaje",
+   "Video y clips",
+   420
+  ],
+  [
+   "publish",
+   "Publicación",
+   5
+  ]
+ ]
+}

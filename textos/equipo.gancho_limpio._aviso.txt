@@ -1,0 +1,1 @@
+\b(es una )?(historia|escena|escenas|caso) fictici[ao]s?( y [^.:]{0,40})?[.:,]\s*|\bcread[oa] con (i ?a|inteligencia artificial)[.:,]\s*

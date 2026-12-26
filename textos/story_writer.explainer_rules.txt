@@ -1,0 +1,8 @@
+
+Hoy el formato es EXPLICATIVO: explica la tendencia (qué es, por qué importa o cómo funciona).
+- Divide la explicación en 3 a 6 pasos numerados que se ACUMULAN: cada paso suma una pieza.
+- step: "1/N", "2/N"… en las escenas de pasos; "" en el gancho y en el cierre.
+- on_screen_text de cada paso: el nombre corto del paso.
+- El cierre repasa todos los pasos juntos en una sola idea.
+- Los datos deben ser correctos y generales; si no estás seguro de un dato, no lo uses.
+- Puede haber un personaje guía (una mascota inventada) que acompaña la explicación.

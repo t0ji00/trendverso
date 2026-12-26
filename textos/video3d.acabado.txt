@@ -1,0 +1,1 @@
+scale=1080:1920:flags=lanczos,format=gbrp,curves=all='0/0 0.25/0.225 0.5/0.505 0.78/0.81 1/1',split[a][b];[b]scale=270:480,curves=all='0/0 0.62/0 1/0.9',gblur=sigma=9,scale=1080:1920:flags=bilinear[c];[a][c]blend=all_mode=screen:all_opacity=0.42,vignette=angle=0.42,noise=alls=5:allf=t+u,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p

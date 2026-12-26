@@ -1,0 +1,2 @@
+Abre con Read estas dos imágenes: la referencia ‹1› (primer cuadro esperado) y la hoja de 6 cuadros del clip ‹2›. El clip debía mostrar: ‹3›.
+Responde ok=false si ves: manos, caras o cuerpos deformes; objetos que se derriten o cambian de forma; texto o letras; logos; personas reales; objetos nuevos que no se pidieron; un estilo distinto al de la referencia; parpadeos o cortes. Si está bien, ok=true. En «problemas» explica en una frase en español.

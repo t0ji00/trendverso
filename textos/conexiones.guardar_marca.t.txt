@@ -1,0 +1,1 @@
+El identificador del canal de YouTube empieza por UC y tiene 24 caracteres. Se puede dejar vacío.

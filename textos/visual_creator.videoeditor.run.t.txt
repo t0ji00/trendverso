@@ -1,0 +1,1 @@
+Este ffmpeg no tiene el filtro 'subtitles' (libass): el video sale sin subtítulos quemados; súbelos aparte con subtitles.srt.

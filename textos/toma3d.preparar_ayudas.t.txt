@@ -1,0 +1,10 @@
+
+LUZ Y TEXTURAS REALES (Poly Haven, ya bajadas; el autor, 22 dic 2026). Úsalas en todas las escenas donde encajen: mira polyhaven_hoja.jpg y lee
+las instrucciones de ph.py.
+- Cielos: ‹1›.
+- Texturas: ‹2›.
+- `info = ph.cielo("atardecer_calido", sol_hacia=(0, 1))` sustituye al cielo en degradado y ya pone el sol: quita tu mundo, tu disco de sol y tu
+  luz SUN principal. Usa info["horizonte"] como color de la niebla, y poca niebla, para que no tape las texturas.
+- `ph.textura(material, "asfalto")` en las superficies GRANDES o cercanas (suelo, paredes, muebles). Los objetos con color propio siguen lisos.
+- Mantén la paleta del video: elige el cielo por la emoción de la escena y usa `tinte`. Debe seguir viéndose de la misma familia que el 2D.
+- En «estudio», «interior» y «ciudad_noche» usa camara=False (que no se vea la foto de un lugar real).

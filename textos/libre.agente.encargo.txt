@@ -1,0 +1,4 @@
+SKILLS OFICIALES DE REMOTION (instaladas en .claude/skills y .agents/skills): antes de escribir código lee .claude/skills/remotion-best-practices/SKILL.md y las reglas que apliquen a este video (animaciones, timing, secuencias, transiciones, textos, subtítulos, audio, 3D). Síguelas: evitan patrones web que se rompen al renderizar.
+MOVIMIENTO hf:motion (siempre, en cualquier estilo): lee también .claude/guias/hf-motion.md (principios de movimiento de HyperFrames) y aplícalos a cada entrada, salida, transición y texto, traducidos a Remotion (interpolate/spring con easing, nada de CSS transitions ni setTimeout).
+
+‹1›

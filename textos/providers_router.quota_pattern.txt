@@ -1,0 +1,1 @@
+hit your .{0,25}limit|usage limit|rate limit|quota exceeded|quota reached|individual quota|resource_exhausted|usage credits|too many requests|\b429\b|límite de uso del modelo|at capacity|over capacity|insufficient_quota|resets \d{1,2}(?::\d{2})?\s*[ap]m

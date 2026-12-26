@@ -1,0 +1,1 @@
+#|\b(system|popen|fopen|open|exec\w*|fork|socket|connect|remove|unlink|rename|malloc|free|asm|getenv|scanf|gets|dlopen|printf|exit|abort|goto)\b|__

@@ -1,0 +1,543 @@
+{
+ "SCHEMA": {
+  "type": "object",
+  "required": [
+   "reparto",
+   "tomas",
+   "claves"
+  ],
+  "properties": {
+   "claves": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "reparto": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "id"
+     ],
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "quien": {
+       "type": "string"
+      },
+      "piel": {
+       "type": "string",
+       "enum": [
+        "clara",
+        "media",
+        "morena",
+        "oscura",
+        "muy_oscura"
+       ]
+      },
+      "pelo": {
+       "type": "string",
+       "enum": [
+        "rizos",
+        "corto",
+        "largo",
+        "coleta",
+        "calvo",
+        "afro",
+        "peinado_atras",
+        "mono"
+       ]
+      },
+      "colorPelo": {
+       "type": "string",
+       "enum": [
+        "negro",
+        "castano",
+        "rubio",
+        "pelirrojo",
+        "canoso",
+        "morado"
+       ]
+      },
+      "barba": {
+       "type": "string",
+       "enum": [
+        "no",
+        "barba",
+        "bigote",
+        "candado"
+       ]
+      },
+      "lentes": {
+       "type": "string",
+       "enum": [
+        "no",
+        "normales",
+        "sol"
+       ]
+      },
+      "ropa": {
+       "type": "string",
+       "enum": [
+        "camiseta",
+        "chaqueta",
+        "traje",
+        "sudadera",
+        "vestido",
+        "bata"
+       ]
+      },
+      "colorRopa": {
+       "type": "string"
+      },
+      "colorInterior": {
+       "type": "string"
+      },
+      "colorPantalon": {
+       "type": "string"
+      },
+      "gorra": {
+       "type": "string"
+      },
+      "altura": {
+       "type": "number"
+      },
+      "complexion": {
+       "type": "number"
+      }
+     }
+    }
+   },
+   "tomas": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "t0",
+      "t1",
+      "fondo"
+     ],
+     "properties": {
+      "t0": {
+       "type": "number"
+      },
+      "t1": {
+       "type": "number"
+      },
+      "fondo": {
+       "type": "object",
+       "required": [
+        "tipo"
+       ],
+       "properties": {
+        "tipo": {
+         "type": "string",
+         "enum": [
+          "set",
+          "noticias",
+          "sala_cine",
+          "gamer",
+          "espacio",
+          "escenario",
+          "ciudad",
+          "estudio",
+          "formas",
+          "cine",
+          "alerta",
+          "cuarto"
+         ]
+        },
+        "color": {
+         "type": "string"
+        }
+       }
+      },
+      "transicion": {
+       "type": "string",
+       "enum": [
+        "zoom",
+        "barrido",
+        "deslizar",
+        "corte"
+       ]
+      },
+      "camara": {
+       "type": "string",
+       "enum": [
+        "acerca",
+        "aleja",
+        "paneo",
+        "quieta"
+       ]
+      },
+      "sacudida": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "personajes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "id",
+         "x"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         },
+         "escala": {
+          "type": "number"
+         },
+         "mira": {
+          "type": "integer",
+          "enum": [
+           1,
+           -1
+          ]
+         },
+         "habla": {
+          "type": "boolean"
+         },
+         "entra": {
+          "type": "string",
+          "enum": [
+           "abajo",
+           "izquierda",
+           "derecha",
+           "pop"
+          ]
+         },
+         "poses": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "required": [
+            "t",
+            "pose"
+           ],
+           "properties": {
+            "t": {
+             "type": "number"
+            },
+            "pose": {
+             "type": "string",
+             "enum": [
+              "reposo",
+              "presenta",
+              "senala",
+              "senala_arriba",
+              "saluda",
+              "brazos_arriba",
+              "explica",
+              "pensando",
+              "encoge",
+              "sorpresa",
+              "cruzados",
+              "celebra",
+              "manos_cadera",
+              "mano_pecho",
+              "pulgar_arriba",
+              "facepalm",
+              "risa",
+              "sostiene"
+             ]
+            }
+           }
+          }
+         },
+         "animos": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "required": [
+            "t",
+            "animo"
+           ],
+           "properties": {
+            "t": {
+             "type": "number"
+            },
+            "animo": {
+             "type": "string",
+             "enum": [
+              "feliz",
+              "neutral",
+              "sorpresa",
+              "serio",
+              "enojado",
+              "triste",
+              "picaro"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "publico": {
+       "type": "object",
+       "properties": {
+        "reaccion": {
+         "type": "string",
+         "enum": [
+          "nada",
+          "aplauso",
+          "sorpresa",
+          "celebra"
+         ]
+        },
+        "desde": {
+         "type": "number"
+        }
+       }
+      },
+      "tarjetas": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "at",
+         "texto",
+         "y"
+        ],
+        "properties": {
+         "at": {
+          "type": "number"
+         },
+         "hasta": {
+          "type": "number"
+         },
+         "texto": {
+          "type": "string"
+         },
+         "sub": {
+          "type": "string"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         },
+         "ancho": {
+          "type": "number"
+         },
+         "color": {
+          "type": "string"
+         },
+         "estilo": {
+          "type": "string",
+          "enum": [
+           "titulo",
+           "etiqueta",
+           "cita",
+           "sello",
+           "gigante"
+          ]
+         },
+         "resaltar": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "giro": {
+          "type": "number"
+         }
+        }
+       }
+      },
+      "objetos": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "tipo",
+         "x",
+         "y"
+        ],
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "enum": [
+           "planeta",
+           "calendario",
+           "claqueta",
+           "estrella",
+           "flecha",
+           "numero",
+           "linea_tiempo",
+           "rayo",
+           "corazon",
+           "signo"
+          ]
+         },
+         "at": {
+          "type": "number"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         },
+         "escala": {
+          "type": "number"
+         },
+         "color": {
+          "type": "string"
+         },
+         "texto": {
+          "type": "string"
+         },
+         "datos": {
+          "type": "object",
+          "properties": {
+           "dia": {
+            "type": "integer"
+           },
+           "mes": {
+            "type": "string"
+           },
+           "puntos": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "label": {
+               "type": "string"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "MINI_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "texto",
+   "resaltar",
+   "icono",
+   "color",
+   "poses",
+   "posTexto",
+   "estiloTexto",
+   "colorResalte",
+   "flecha",
+   "circulo",
+   "dividida"
+  ],
+  "properties": {
+   "posTexto": {
+    "type": "string",
+    "enum": [
+     "arriba",
+     "centro",
+     "abajo"
+    ],
+    "description": "dónde ponen el texto las portadas del nicho"
+   },
+   "estiloTexto": {
+    "type": "string",
+    "enum": [
+     "borde",
+     "caja"
+    ],
+    "description": "borde = letras blancas con contorno negro; caja = letras negras sobre cajas de color"
+   },
+   "colorResalte": {
+    "type": "string",
+    "description": "color hex de la palabra resaltada (amarillo, rojo, verde… como en el nicho)"
+   },
+   "flecha": {
+    "type": "boolean"
+   },
+   "circulo": {
+    "type": "boolean"
+   },
+   "dividida": {
+    "type": "boolean",
+    "description": "portada partida en dos (antes/después, versus)"
+   },
+   "texto": {
+    "type": "string",
+    "description": "2-6 palabras en MAYÚSCULAS, en 2-3 líneas separadas por |"
+   },
+   "resaltar": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "1-2 palabras del texto en amarillo"
+   },
+   "icono": {
+    "type": "string",
+    "description": "1 emoji que resuma el tema"
+   },
+   "color": {
+    "type": "string",
+    "description": "color de fondo intenso en hex (#rrggbb)"
+   },
+   "poses": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "pose",
+      "animo"
+     ],
+     "properties": {
+      "pose": {
+       "type": "string",
+       "enum": [
+        "senala_arriba",
+        "sorpresa",
+        "brazos_arriba",
+        "celebra",
+        "pensando",
+        "facepalm",
+        "mano_pecho",
+        "cruzados",
+        "encoge",
+        "senala"
+       ]
+      },
+      "animo": {
+       "type": "string",
+       "enum": [
+        "sorpresa",
+        "feliz",
+        "serio",
+        "enojado",
+        "triste",
+        "picaro"
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

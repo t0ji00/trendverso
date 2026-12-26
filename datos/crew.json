@@ -1,0 +1,686 @@
+{
+ "LOOKS": [
+  "cartoon-brillante",
+  "comic-pop",
+  "acuarela-calida",
+  "neon-synthwave",
+  "papel-recortado-color",
+  "retro-cine-70s",
+  "pastel-suave",
+  "noir-dramatico"
+ ],
+ "LOOK_DESC": {
+  "cartoon-brillante": "dibujo 2D plano y luminoso (tipo explicador moderno): cielos claros, colores saturados, sombras suaves",
+  "comic-pop": "viñetas de cómic con contornos gruesos, tramas de puntos, onomatopeyas y colores primarios vivos",
+  "acuarela-calida": "texturas de acuarela y papel, luz dorada, tonos cálidos y bordes suaves",
+  "neon-synthwave": "atardecer magenta/naranja, rejilla retro, luces de neón y brillos; nada de negro plano",
+  "papel-recortado-color": "capas de papel de colores con sombras entre capas y textura de cartulina",
+  "retro-cine-70s": "grano de película, colores ocres y turquesa, tipografía de cartel de cine de los 70",
+  "pastel-suave": "paleta pastel luminosa, formas redondeadas, ambiente amable",
+  "noir-dramatico": "claroscuro de cine negro con un solo color de acento (solo para crímenes o misterios)"
+ },
+ "LEMO_STYLES": [
+  "dark-keynote",
+  "flat-space-explainer",
+  "paper-popup",
+  "iso-infographic",
+  "lowpoly-island",
+  "assembly-line-diagram"
+ ],
+ "VERIFY_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "topic",
+   "checks",
+   "edits"
+  ],
+  "properties": {
+   "topic": {
+    "type": "string"
+   },
+   "checks": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "claim",
+      "status",
+      "source"
+     ],
+     "properties": {
+      "claim": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "verificado",
+        "dudoso",
+        "falso"
+       ]
+      },
+      "source": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "edits": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scene",
+      "line",
+      "text",
+      "reason"
+     ],
+     "properties": {
+      "scene": {
+       "type": "integer"
+      },
+      "line": {
+       "type": "integer"
+      },
+      "text": {
+       "type": "string"
+      },
+      "reason": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
+ "PRON_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "lines"
+  ],
+  "properties": {
+   "lines": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scene",
+      "line",
+      "say"
+     ],
+     "properties": {
+      "scene": {
+       "type": "integer"
+      },
+      "line": {
+       "type": "integer"
+      },
+      "say": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
+ "_CARD": [
+  "cero",
+  "uno",
+  "dos",
+  "tres",
+  "cuatro",
+  "cinco",
+  "seis",
+  "siete",
+  "ocho",
+  "nueve",
+  "diez",
+  "once",
+  "doce",
+  "trece",
+  "catorce",
+  "quince",
+  "dieciséis",
+  "diecisiete",
+  "dieciocho",
+  "diecinueve",
+  "veinte",
+  "veintiuno",
+  "veintidós",
+  "veintitrés",
+  "veinticuatro",
+  "veinticinco",
+  "veintiséis",
+  "veintisiete",
+  "veintiocho",
+  "veintinueve",
+  "treinta"
+ ],
+ "_ORD": [
+  "",
+  "primero",
+  "segundo",
+  "tercero",
+  "cuarto",
+  "quinto",
+  "sexto",
+  "séptimo",
+  "octavo",
+  "noveno",
+  "décimo"
+ ],
+ "_REGIOS": [
+  "alejandro",
+  "alfonso",
+  "benedicto",
+  "carlos",
+  "catalina",
+  "clemente",
+  "eduardo",
+  "enrique",
+  "felipe",
+  "fernando",
+  "francisco",
+  "gregorio",
+  "guillermo",
+  "inocencio",
+  "isabel",
+  "isabella",
+  "iván",
+  "jaime",
+  "jorge",
+  "juan",
+  "león",
+  "luis",
+  "maría",
+  "napoleón",
+  "nicolás",
+  "pablo",
+  "pedro",
+  "pío",
+  "ricardo",
+  "victoria"
+ ],
+ "ART_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "style",
+   "look",
+   "why",
+   "accent",
+   "mascot",
+   "watermark"
+  ],
+  "properties": {
+   "style": {
+    "type": "string",
+    "enum": [
+     "dark-keynote",
+     "flat-space-explainer",
+     "paper-popup",
+     "iso-infographic",
+     "lowpoly-island",
+     "assembly-line-diagram"
+    ]
+   },
+   "why": {
+    "type": "string"
+   },
+   "look": {
+    "type": "string",
+    "enum": [
+     "cartoon-brillante",
+     "comic-pop",
+     "acuarela-calida",
+     "neon-synthwave",
+     "papel-recortado-color",
+     "retro-cine-70s",
+     "pastel-suave",
+     "noir-dramatico"
+    ]
+   },
+   "accent": {
+    "type": "string",
+    "description": "color de acento en hex"
+   },
+   "mascot": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scene",
+      "action"
+     ],
+     "properties": {
+      "scene": {
+       "type": "integer"
+      },
+      "action": {
+       "type": "string",
+       "enum": [
+        "presenta",
+        "señala",
+        "sorprendido",
+        "piensa",
+        "celebra",
+        "despide",
+        "fuera"
+       ]
+      }
+     }
+    }
+   },
+   "watermark": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "corner",
+     "opacity"
+    ],
+    "properties": {
+     "corner": {
+      "type": "string",
+      "enum": [
+       "arriba-derecha",
+       "arriba-izquierda"
+      ]
+     },
+     "opacity": {
+      "type": "number",
+      "description": "0.7-0.9"
+     }
+    }
+   }
+  }
+ },
+ "DIRECTOR_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "title_card",
+   "shots",
+   "sfx",
+   "mascot",
+   "music"
+  ],
+  "properties": {
+   "title_card": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "text",
+     "t0",
+     "t1"
+    ],
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "t0": {
+      "type": "number"
+     },
+     "t1": {
+      "type": "number"
+     }
+    }
+   },
+   "shots": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scene",
+      "t0",
+      "t1",
+      "visual",
+      "motion",
+      "texts"
+     ],
+     "properties": {
+      "scene": {
+       "type": "integer"
+      },
+      "t0": {
+       "type": "number"
+      },
+      "t1": {
+       "type": "number"
+      },
+      "visual": {
+       "type": "string"
+      },
+      "motion": {
+       "type": "string"
+      },
+      "texts": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "text",
+         "at"
+        ],
+        "properties": {
+         "text": {
+          "type": "string"
+         },
+         "at": {
+          "type": "number"
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "sfx": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "t",
+      "type"
+     ],
+     "properties": {
+      "t": {
+       "type": "number"
+      },
+      "type": {
+       "type": "string",
+       "enum": [
+        "whoosh",
+        "swipe",
+        "pop",
+        "click",
+        "tick",
+        "riser",
+        "impact",
+        "boom",
+        "shimmer",
+        "ding",
+        "cash",
+        "glitch",
+        "scratch",
+        "boing"
+       ]
+      }
+     }
+    }
+   },
+   "mascot": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "t0",
+      "t1",
+      "action"
+     ],
+     "properties": {
+      "t0": {
+       "type": "number"
+      },
+      "t1": {
+       "type": "number"
+      },
+      "action": {
+       "type": "string",
+       "enum": [
+        "presenta",
+        "señala",
+        "sorprendido",
+        "piensa",
+        "celebra",
+        "despide"
+       ]
+      }
+     }
+    }
+   },
+   "music": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "t",
+      "type"
+     ],
+     "properties": {
+      "t": {
+       "type": "number"
+      },
+      "type": {
+       "type": "string",
+       "enum": [
+        "drop",
+        "stop",
+        "build",
+        "soft",
+        "swell",
+        "dip"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "CAPTION_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "facebook",
+   "post_tarjeta",
+   "instagram",
+   "youtube_titulo",
+   "youtube_descripcion",
+   "tiktok"
+  ],
+  "properties": {
+   "facebook": {
+    "type": "string"
+   },
+   "instagram": {
+    "type": "string"
+   },
+   "youtube_titulo": {
+    "type": "string"
+   },
+   "youtube_descripcion": {
+    "type": "string"
+   },
+   "tiktok": {
+    "type": "string"
+   },
+   "post_tarjeta": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "titulo",
+     "puntos",
+     "pregunta",
+     "nota"
+    ],
+    "properties": {
+     "titulo": {
+      "type": "string"
+     },
+     "puntos": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "pregunta": {
+      "type": "string"
+     },
+     "nota": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ "REFS_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "busquedas"
+  ],
+  "properties": {
+   "busquedas": {
+    "type": "array",
+    "maxItems": 6,
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "q",
+      "scene",
+      "uso",
+      "para"
+     ],
+     "properties": {
+      "q": {
+       "type": "string",
+       "description": "búsqueda corta en inglés para Wikimedia Commons"
+      },
+      "scene": {
+       "type": "integer"
+      },
+      "uso": {
+       "type": "string",
+       "enum": [
+        "referencia",
+        "insertar"
+       ]
+      },
+      "para": {
+       "type": "string",
+       "description": "qué se dibuja o muestra con ella"
+      }
+     }
+    }
+   }
+  }
+ },
+ "OK_LICENSES": [
+  "public domain",
+  "pd",
+  "cc0",
+  "cc by",
+  "cc-by"
+ ],
+ "LEARN_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "animacion",
+   "voz",
+   "guion",
+   "pronunciacion"
+  ],
+  "properties": {
+   "animacion": {
+    "type": "array",
+    "maxItems": 10,
+    "items": {
+     "type": "string"
+    }
+   },
+   "voz": {
+    "type": "array",
+    "maxItems": 8,
+    "items": {
+     "type": "string"
+    }
+   },
+   "guion": {
+    "type": "array",
+    "maxItems": 10,
+    "items": {
+     "type": "string"
+    }
+   },
+   "pronunciacion": {
+    "type": "array",
+    "maxItems": 10,
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "escrito",
+      "dice"
+     ],
+     "properties": {
+      "escrito": {
+       "type": "string"
+      },
+      "dice": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
+ "GUION_QA_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "ok",
+   "problemas",
+   "cambios"
+  ],
+  "properties": {
+   "ok": {
+    "type": "boolean"
+   },
+   "problemas": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "cambios": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scene",
+      "lines",
+      "on_screen_text"
+     ],
+     "properties": {
+      "scene": {
+       "type": "integer"
+      },
+      "lines": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "TODAS las líneas nuevas de la escena (las dice el Narrador)"
+      },
+      "on_screen_text": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}
