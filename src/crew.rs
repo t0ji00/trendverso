@@ -301,7 +301,7 @@ pub fn director_arte(ctx: &mut Ctx, s: &Settings) -> Result<()> {
     }
     ctx.save("art.json", &d)?;
     let wm = &d["watermark"];
-    log!("arte", "Marca de agua: {}, opacidad {:.2}", gsd(wm, "corner", "arriba-derecha"), num(&wm["opacity"]).unwrap_or(0.55));
+    log!("arte", "Marca de agua: opacidad {:.2}", num(&wm["opacity"]).unwrap_or(0.55));
     log!("arte", "Arte: estilo {}, acento {} ({})", gs(&d, "style"), gs(&d, "accent"), cut(&gs(&d, "why"), 80));
     Ok(())
 }

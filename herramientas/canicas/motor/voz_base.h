@@ -10,7 +10,8 @@ static void vz_mete(int k,int bajo){int n=0;if(vz_n>=VZ_MAX)return;Voz*z=&vz[vz_
   z->r=(bajo?.52f:.29f)*vz_S;z->tope=(bajo?1.25f:1.0f)*fmaxf(vz_S,.7f);z->maxv=bajo?.80f:1.1f;z->col=bajo?v(10.42f,.16f,.95f):vz_n?v(.45f,1,.25f):v(.10f,.85f,.80f);z->pieza=hexc(bajo?0x6A3BE0:vz_n?0x58C23A:0x12B5B0);vz_n++;}
 static float vz_onda(const Voz*z,float t){ // lo que se hunde la pieza que tocó de último, y cómo queda vibrando
   int i=0;if(t<z->T[0])return 0;while(i<z->n-1&&t>=z->T[i+1])i++;float d=t-z->T[i];if(d<z->c[i])return ml_her(d/z->c[i],z->c[i],z->in[i],z->out[i]);d-=z->c[i];return (z->bajo?1.1f:.7f)*fminf(fabsf(z->in[i]),8)/34*expf(-8*d)*sinf(34*d);}
-static void vz_mueve(Voz*z){float vy=-5;for(int i=0;i<z->n;i++){int u=i==z->n-1;float dt=u?1:z->T[i+1]-z->T[i],Tc=fminf(z->bajo?.10f:.06f,.24f*dt),F=fminf(dt-Tc,z->maxv),dy=u?0:z->p[i+1].y-z->p[i].y;int quieta=u||dt-Tc-F>.12f;if(!quieta)F=dt-Tc;int rueda=quieta&&!u&&vz_riel;if(rueda)dy=0;
+// Con riel, un silencio corto se salta de una vez: rodar en menos de .35 s daría un tirón
+static void vz_mueve(Voz*z){float vy=-5;for(int i=0;i<z->n;i++){int u=i==z->n-1;float dt=u?1:z->T[i+1]-z->T[i],Tc=fminf(z->bajo?.10f:.06f,.24f*dt),F=fminf(dt-Tc,z->maxv),dy=u?0:z->p[i+1].y-z->p[i].y;int quieta=u||dt-Tc-F>(vz_riel?.35f:.12f);if(!quieta)F=dt-Tc;int rueda=quieta&&!u&&vz_riel;if(rueda)dy=0;
     float H=30*F*F/8;H=fmaxf(z->tope*(1-expf(-H/z->tope)),.30f*fabsf(dy)+.02f);z->c[i]=Tc;z->vuelo[i]=F;z->h[i]=H;z->in[i]=fminf(vy,-.3f);z->out[i]=quieta?0:(dy+4*H)/F;vy=(dy-4*H)/F;}}
 static V vz_pos(const Voz*z,float t){ // punto de contacto de la canica (su centro va z->r más arriba)
   if(t<z->T[0]){float d=z->T[0]-t;V r=z->p[0];r.y+=5*d+15*d*d;return r;}int i=0;while(i<z->n-1&&t>=z->T[i+1])i++;V a=z->p[i];float d=t-z->T[i];if(i==z->n-1){a.y+=d<z->c[i]?ml_her(d/z->c[i],z->c[i],z->in[i],0):0;return a;}

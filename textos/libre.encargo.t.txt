@@ -46,9 +46,8 @@ COMPRUEBA TU TRABAJO (obligatorio):
   Revisa: que el estilo se note, que nada quede cortado ni encimado, que el subtítulo se lea, que no haya cuadros vacíos.
   Subtítulos: máximo 3 palabras por grupo y el ancho del texto nunca pasa de 820 px, con 130 px de margen a cada lado
   (tamaño de letra según el largo: fontSize = min(120, 820/(letras*0.64))). Comprueba en los cuadros de prueba que ningún subtítulo toque el borde.
-  Deja libre la franja de abajo (y > 1450) para los subtítulos: ningún cartel o fecha ahí. Deja libre la esquina de arriba a la derecha
-  (x > 640, y < 200): ahí va la marca de agua (siempre arriba a la DERECHA); ningún cartel, título ni letra puede entrar en esa zona,
-  ni siquiera parcialmente: centra o corre los carteles de arriba hacia la izquierda. Los textos dentro de carteles deben caber en su cartel.
+  Deja libre la franja de abajo (y > 1450) para los subtítulos: ningún cartel o fecha ahí. No pongas nada importante en los 210 px de arriba (y < 210):
+  los tapan los botones de las redes. La marca de agua la pone el programa: cambia sola de sitio y busca lugares despejados. Los textos dentro de carteles deben caber en su cartel.
   No dibujes marca de agua ni el nombre TRENDVERSO: el pipeline pone la marca de agua después (saldría doble).
   Los rótulos de cabecera deben caber en su cartel (calcula el tamaño de letra según el largo).
   Datos: cifras estimadas se rotulan como estimadas; no llames a personas reales con insultos (usa «desmentido», «falso», etc.).

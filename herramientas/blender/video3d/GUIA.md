@@ -105,6 +105,16 @@ Añade `from camaras import *`, `from gestos import *`, `from ambiente import *`
   5. **Luces:** 8 luces de punto por toma como máximo y solo 1 con sombra. De noche llama siempre a `junta_luces()` al final de la toma. Muchas luces pesan más que todos los efectos juntos.
   6. **Mira la toma en movimiento, no tres cuadros sueltos:** revisa al menos un cuadro de cada 10, de principio a fin, y busca cuerpos que se cruzan y cosas quietas.
 
+### Pasto (el autor, 26 dic 2026: «el pasto puede mejorar»)
+- Cada video donde se vea pasto lo mejora en algo concreto respecto al anterior. Mira antes `mejoras_logradas.md`, conserva lo ya ganado y escribe ahí qué cambió. Si la historia no pide pasto, no lo metas.
+- Hoy se nota de un solo color, parejo y pegado al piso como una alfombra. Por dónde mejorarlo, de lo que más se ve a lo que menos:
+  1. Hojas de distinto alto, ancho e inclinación, en matas con claros de tierra entre ellas; nunca una alfombra pareja.
+  2. Color que varía por zonas: verde vivo, seco y oscuro en la base; las puntas dejan pasar la luz a contraluz.
+  3. Más denso y con hojas más finas cerca de la cámara; más ralo y suave a lo lejos, sin una línea donde termina.
+  4. Viento en ondas que recorren el campo con `ondea()`, no todas las hojas a la vez.
+  5. Detalles sueltos: tréboles, flores pequeñas, hojas caídas, piedras. Las hojas se apartan alrededor de los pies y no los atraviesan.
+- Compruébalo en un cuadro de cerca y en uno abierto, y mide cuánto tarda: si la toma se dibuja mucho más lento, baja la cantidad de hojas lejanas.
+
 ### Ropa (el autor, 26 dic 2026: «la ropa de mujeres en todas las escenas»)
 - Prendas nuevas en `Actor`, con su color: `vestido`, `blusa`, `falda`, `pantalon`, `abrigo`. Opcionales: `largo=True` (vestido de noche o falda larga), `manga="sin"|"corta"|"larga"|"campana"`, `estampado="flores"|"lunares"|"rayas"`, `cinto=(r,g,b)`.
 - Ejemplos: calle `dict(blusa=(.62,.56,.46), falda=(.12,.18,.32))` · oficina `dict(blusa=(.20,.34,.44), pantalon=(.10,.10,.13))` · playa `dict(vestido=(.62,.42,.12), estampado="flores", manga="sin")` · gala `dict(vestido=(.05,.16,.13), largo=True)` · frío `dict(abrigo=(.46,.30,.14), pantalon=(.06,.06,.07), bufanda=(.50,.14,.10))`.
@@ -132,7 +142,7 @@ Añade `from camaras import *`, `from gestos import *`, `from ambiente import *`
 - **Cierre:** la última toma dura desde «si te sirvió/te gustó…» hasta el final: la persona a la izquierda o al centro, de cuerpo entero, pulgar arriba en «gusta», señala abajo cuando salen las redes, saluda al final. El montaje pone una placa entre y 1216 y 1522 px: no pongas nada importante ahí. Que la mano que saluda no salga del cuadro.
 
 ## Pantalla
-- Subtítulos en y≈1400 px (los pone el montaje; no escribas subtítulos). Marca de agua arriba a la derecha: deja libre x>640, y<200.
+- Subtítulos en y≈1400 px (los pone el montaje; no escribas subtítulos). La marca de agua la pone el programa: cambia sola de sitio y busca lugares despejados. Nada importante en y<210: ahí van los botones de las redes.
 - Un nombre escrito en un objeto se comprueba en la prueba: que no lo borre el brillo ni lo corte el borde. Contraste fuerte.
 - `"sin_subtitulos": [[13.6, 16.4]]` en `montaje.json` cuando el objeto ya dice la frase.
 

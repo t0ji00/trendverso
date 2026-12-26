@@ -16,7 +16,7 @@
 #define ESC vz_S
 #endif
 #endif
-static int nch;static Esc E0;
+static int nch,salta;static Esc E0;
 int main(int ac,char**av){FILE*f=fopen(av[1],"r");char ln[256];while(fgets(ln,256,f)){float a,b,c;int k,p,m;
     if(ln[0]=='E'&&sscanf(ln+1,"%d %f %f %d",&k,&a,&b,&p)==4)es[ne++]=(Esc){k,p%7,a,b};
     else if(ln[0]=='N'&&sscanf(ln+1,"%f %d %f %d",&a,&m,&c,&k)==4){nt[nn]=a;nm[nn]=m;nve[nn]=c;nv[nn++]=k;}
@@ -25,7 +25,7 @@ int main(int ac,char**av){FILE*f=fopen(av[1],"r");char ln[256];while(fgets(ln,25
   printf("canicas: %d (melodía",vz_n+1);for(int k=0;k<vz_n;k++)printf(", %s de %d notas",vz[k].bajo?"bajo":"acompañamiento",vz[k].n);printf(")\n");
   printf("GOLPES");for(int k=0;k<vz_n;k++)for(int i=0;i<vz[k].n;i++)if(vz[k].T[i]<tfin-.05f)printf(" %.3f",vz[k].T[i]);printf("\n"); // los segundos en que golpean las otras canicas
   for(int k=0;k<vz_n;k++){Voz*z=&vz[k];int n=0,ok=0;float mx=0;for(int i=0;i<z->n;i++)if(z->T[i]>=t0&&z->T[i]<t1){n++;float y=z->p[i].y,a=vz_pos(z,z->T[i]-.002f).y,b=vz_pos(z,z->T[i]).y,c=vz_pos(z,z->T[i]+.002f).y;ok+=(!i||a>y)&&fabsf(b-y)<.004f&&c<y;}
-    for(float t=t0;t<t1;t+=1/960.f){V d=sub(add(vz_pos(z,t+2/960.f),vz_pos(z,t)),mul(vz_pos(z,t+1/960.f),2));mx=fmaxf(mx,sqrtf(dot(d,d))*960);}printf("  voz %d: %d golpes, %d justo en su nota, tirón máx %.1f\n",k+1,n,ok,mx);}
+    for(float t=t0;t<t1;t+=1/960.f){V d=sub(add(vz_pos(z,t+2/960.f),vz_pos(z,t)),mul(vz_pos(z,t+1/960.f),2));mx=fmaxf(mx,sqrtf(dot(d,d))*960);}printf("  voz %d: %d golpes, %d justo en su nota, tirón máx %.1f\n",k+1,n,ok,mx);if(mx>30)salta++;}
   float dm[8][8];for(int i=0;i<64;i++)dm[i/8][i%8]=9;int fuera[8]={0},tot=0,tapa[8]={0},toca[8]={0};float X0[8],X1[8],Y0[8],Y1[8];for(int k=0;k<8;k++){X0[k]=Y0[k]=9;X1[k]=Y1[k]=-9;}
   for(float t=t0;t<t1;t+=1/30.f){escena(E0,t,-1);V C=cam,G=tgt;float fv=fov;escena(E0,t,-1);int n=vz_n+1;V p[8];p[0]=YO(t);for(int k=1;k<n;k++)p[k]=vz_centro(k-1,t);tot++;
     V fw=norm(sub(G,C)),rt=norm(v(-fw.z,0,fw.x)),up=crs(rt,fw);float foc=1.05f/tanf(fv*PI/360*1.02f);
@@ -37,4 +37,4 @@ int main(int ac,char**av){FILE*f=fopen(av[1],"r");char ln[256];while(fgets(ln,25
   for(int k=0;k<=vz_n;k++){printf("  canica %d: x %.2f a %.2f (límite .59), y %.2f a %.2f (límite 1.05); en el borde %d de %d; tapada %.0f%%; atraviesa %d;",k,X0[k],X1[k],Y0[k],Y1[k],fuera[k],tot,tapa[k]*100.f/12/tot,toca[k]);for(int j=0;j<k;j++)printf(" aire con la %d: %.2f",j,dm[k][j]);printf("\n");}
   int mal=0;static const char*q[3]={"la principal","la del acompañamiento","la del bajo"};for(int k=0;k<=vz_n;k++){const char*w=!k?q[0]:vz[k-1].bajo?q[2]:q[1];float a=fuera[k]*100.f/tot,b=tapa[k]*100.f/12/tot,c=toca[k]*100.f/tot;
     if(a>1){mal++;printf("FALLA: %s sale de cuadro el %.0f%% del tiempo\n",w,a);}if(b>12){mal++;printf("FALLA: algo tapa %s el %.0f%% del tiempo\n",w,b);}if(c>4){mal++;printf("FALLA: %s atraviesa piezas el %.0f%% del tiempo: quítalas de su fila o cambia la fila con voz_lado o voz_sitio\n",w,c);}}
-  if(nch>5){mal++;printf("FALLA: las canicas chocan en %d momentos\n",nch);}printf(mal?"CANICAS: hay que corregir\n":"CANICAS: APROBADAS, %d\n",vz_n+1);return 0;}
+  if(salta){mal++;printf("FALLA: una de las otras canicas da un salto de golpe\n");}if(nch>5){mal++;printf("FALLA: las canicas chocan en %d momentos\n",nch);}printf(mal?"CANICAS: hay que corregir\n":"CANICAS: APROBADAS, %d\n",vz_n+1);return 0;}

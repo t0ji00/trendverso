@@ -479,6 +479,8 @@ fn lecciones(ultimo: Option<&Value>) -> String {
 fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
     let k = escenas().iter().map(|e| e.k).max().unwrap_or(0).max(6) + 1;
     let d = estado_dir().join(format!("mundo-{k:02}"));
+    // Un mundo ya diseñado cuyo video se cortó antes de guardarlo: se comprueba en vez de empezar de cero
+    let hecho = PIEZAS_MUNDO[..3].iter().all(|n| d.join(n).is_file());
     std::fs::create_dir_all(&d)?;
     for f in ["mundos.h", "mundo_ejemplo.h", "mundo_ejemplo.glsl"] {
         std::fs::copy(aqui().join(f), d.join(f))?;
@@ -498,38 +500,49 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
     let permitido = format!("Read,Write,Edit,Glob,Grep,Bash({prueba}),Bash(ls:*)");
     let lug = lugares().join(", ");
     let lec = lecciones(ant.as_ref().map(|a| &a.ficha));
-    let mut fallas: Vec<String> = vec![];
+    let revisar = || probar(&d).or_else(|e| {
+        log!("satisfactorio", "La comprobación se cortó ({}); la repito una vez.", cut(&e.to_string(), 120));
+        probar(&d)
+    });
+    let previo = if hecho { Some(revisar()?) } else { None };
+    let mut fallas: Vec<String> = previo.as_ref().map(|x| x.0.clone()).unwrap_or_default();
+    let mut previo = previo.filter(|x| x.0.is_empty());
     let mut mejor: Option<(f64, Value, Vec<String>, Vec<Vec<u8>>)> = None;
     for ronda in 1..=2 {
-        log!("satisfactorio", "Escena nueva {k}, ronda {ronda}: el agente diseña el mundo y lo prueba (40-90 min)…");
-        let corrige = if fallas.is_empty() {
-            String::new()
+        let (f, m) = if let Some(x) = previo.take() {
+            log!("satisfactorio", "Escena nueva {k}: retomo el mundo que ya estaba diseñado.");
+            x
         } else {
-            format!("YA HAY UNA VERSIÓN en esta carpeta. Corrige esto:\n- {}", fallas.join("\n- "))
-        };
-        let paleta = ant.as_ref().map(|a| format!(" No uses la {}: es la del video anterior.", gi(&a.ficha, "paleta"))).unwrap_or_default();
-        let p = formato(
-            tx!("creador.encargo"),
-            &[
-                ("lugares", &lug),
-                ("lecciones", &lec),
-                ("total", &format!("{:.0}", total.round_ties_even())),
-                ("probar", &prueba),
-                ("puntos", &meta_puntos().to_string()),
-                ("ultimo", if ant.is_some() { " y ejemplo_ultimo.h (el último mundo publicado: hay que superarlo)" } else { "" }),
-                ("paleta", &paleta),
-                ("fallas", &corrige),
-            ],
-        );
-        let mut a = Agente::new("creador_satisfactorio", &p, &d);
-        (a.allowed, a.timeout, a.model) = (&permitido, 7200, "opus");
-        if let Err(e) = a.run(s) {
-            if !re!(r"(?i)tard[óo]|tiempo").is_match(&e.to_string()) {
-                return Err(e);
+            log!("satisfactorio", "Escena nueva {k}, ronda {ronda}: el agente diseña el mundo y lo prueba (40-90 min)…");
+            let corrige = if fallas.is_empty() {
+                String::new()
+            } else {
+                format!("YA HAY UNA VERSIÓN en esta carpeta. Corrige esto:\n- {}", fallas.join("\n- "))
+            };
+            let paleta = ant.as_ref().map(|a| format!(" No uses la {}: es la del video anterior.", gi(&a.ficha, "paleta"))).unwrap_or_default();
+            let p = formato(
+                tx!("creador.encargo"),
+                &[
+                    ("lugares", &lug),
+                    ("lecciones", &lec),
+                    ("total", &format!("{:.0}", total.round_ties_even())),
+                    ("probar", &prueba),
+                    ("puntos", &meta_puntos().to_string()),
+                    ("ultimo", if ant.is_some() { " y ejemplo_ultimo.h (el último mundo publicado: hay que superarlo)" } else { "" }),
+                    ("paleta", &paleta),
+                    ("fallas", &corrige),
+                ],
+            );
+            let mut a = Agente::new("creador_satisfactorio", &p, &d);
+            (a.allowed, a.timeout, a.model) = (&permitido, 7200, "opus");
+            if let Err(e) = a.run(s) {
+                if !re!(r"(?i)tard[óo]|tiempo").is_match(&e.to_string()) {
+                    return Err(e);
+                }
+                log!("satisfactorio", "El agente tardó demasiado; reviso lo que dejó.");
             }
-            log!("satisfactorio", "El agente tardó demasiado; reviso lo que dejó.");
-        }
-        let (f, m) = probar(&d)?;
+            revisar()?
+        };
         fallas = f;
         if !fallas.is_empty() {
             log!("satisfactorio", "Escena nueva {k}: {}", cut(&fallas[0], 200));
