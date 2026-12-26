@@ -125,7 +125,7 @@ def default_agents_config() -> dict[str, Any]:
         "auto_failover": True,
         "default_primary": "claude_code",
         "default_fallback": "agy",
-        "legacy_output_dir": "../Redes Sociales/output",
+        "legacy_output_dir": "../archivo/output",
         "roles": {},
     }
 

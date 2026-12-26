@@ -2,7 +2,7 @@
   "auto_failover": true,
   "default_primary": "claude_code",
   "default_fallback": "claude_code",
-  "legacy_output_dir": "../Redes Sociales/output",
+  "legacy_output_dir": "../archivo/output",
   "roles": {
     "generador_ideas": {
       "label": "Generador de ideas",

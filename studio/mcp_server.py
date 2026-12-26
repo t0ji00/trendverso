@@ -76,7 +76,7 @@ TOOLS = [
     },
     {
         "name": "trendverso_list_runs",
-        "description": "Lista los videos generados en trendverso/output y el archivo de solo lectura de Redes Sociales.",
+        "description": "Lista los videos generados en trendverso/output y el archivo de solo lectura.",
         "inputSchema": {
             "type": "object",
             "properties": {

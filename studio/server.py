@@ -870,7 +870,7 @@ def _resolve_run_dir(source: str, name: str) -> Path:
     elif source == "archive":
         leg = _legacy_output_dir()
         if not leg:
-            raise HTTPException(404, "Archivo de Redes Sociales no disponible")
+            raise HTTPException(404, "Archivo no disponible")
         base = leg.resolve()
     else:
         raise HTTPException(400, "Fuente inválida (usa local o archive)")

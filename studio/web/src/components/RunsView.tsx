@@ -98,7 +98,7 @@ export const RunsView: React.FC<Props> = ({ onNotify, onScheduleRun }) => {
           {[
             { id: "all", label: "Todos" },
             { id: "local", label: "Nuevos (trendverso)" },
-            { id: "archive", label: "Archivo (Redes Sociales · solo lectura)" },
+            { id: "archive", label: "Archivo (solo lectura)" },
           ].map((f) => (
             <button
               key={f.id}
@@ -163,7 +163,7 @@ export const RunsView: React.FC<Props> = ({ onNotify, onScheduleRun }) => {
                   <div className="flex items-center gap-2 text-xs font-mono">
                     {selected.readonly ? (
                       <span className="px-2 py-0.5 rounded bg-zinc-700/60 text-zinc-300 flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> Solo lectura (Redes Sociales)
+                        <Lock className="w-3 h-3" /> Solo lectura (archivo)
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Editable (Trendverso)</span>
