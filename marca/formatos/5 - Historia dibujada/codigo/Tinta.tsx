@@ -328,7 +328,7 @@ const S10: React.FC<SceneProps> = ({ t }) => (
     <Soldado x={270} y={1560} s={2.3} cara="serio" pose="saludo" />
     <Emu x={820} y={1560} s={2.2} f={-1} ojo="feliz" mira={-1} />
     <Cartel x={540} y={420} texto="¿DE QUÉ LADO?" k={ramp(t, 0.2, 0.6)} c={OCRE} tam={96} />
-    <text x={540} y={1880} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={42} fill={TINTA}>comenta 👇 · @trendversotv</text>
+    <text x={540} y={1880} textAnchor="middle" fontFamily="Fredoka" fontWeight={700} fontSize={42} fill={TINTA}>comenta 👇 · @mi_canal</text>
   </g>
 );
 const ESCENAS: Record<number, React.FC<SceneProps>> = { 1: S1, 2: S2, 3: S3, 4: S4, 5: S5, 6: S6, 7: S7, 8: S8, 9: S9, 10: S10 };

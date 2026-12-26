@@ -77,7 +77,7 @@ STORY_SCHEMA = {
 
 COMMON_RULES = """Eres el guionista de Trendverso ("Lo viral, convertido en historia").
 TEMA EN PANTALLA (campo "topic"): el nombre corto y reconocible del tema, 1-4 palabras, sin emojis
-("Star Wars", "La Casa de Alofoke", "Voltron", "El Titanic"). Abre el video en letras grandes.
+("Star Wars", "Voltron", "El Titanic"). Abre el video en letras grandes.
 PAUSAS: cada escena termina en una frase completa; nada de frases cortadas entre escenas.
 PRONUNCIACIÓN (campo "say" de cada línea): es la MISMA frase escrita para que una voz en español latino
 (dominicano) la lea perfecta: números, fechas, horas, porcentajes y dinero en palabras ("328 millones" →

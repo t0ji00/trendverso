@@ -84,7 +84,7 @@ const MARCA_META: Record<string, { label: string; cls: string }> = {
   finanzas: { label: "Finanzas", cls: "text-emerald-300" },
   marvel: { label: "Comics", cls: "text-rose-300" },
   cine: { label: "Cine", cls: "text-amber-300" },
-  satisfactorio: { label: "Tiny AI Wins", cls: "text-cyan-300" },
+  satisfactorio: { label: "My Marble World", cls: "text-cyan-300" },
 };
 // Lo anterior al 22 dic no lleva marca: esto dice en qué canal salió (igual que MARCA_LEGADO en studio/cuentas.py).
 const MARCA_LEGADO: Record<string, string> = { facebook: "finanzas", instagram: "marvel", youtube: "marvel" };

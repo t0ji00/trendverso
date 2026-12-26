@@ -1,4 +1,4 @@
-"""17 dic 2026 (el autor, ejemplos de @tvtoonsmx): estilo TUIT — cabecera con nuestro perfil (foto, Trendverso, @trendversotv, ···), texto negro normal y la imagen con esquinas redondeadas y algo de grano; la comparación va en dos columnas separadas por «//».
+"""17 dic 2026 (el autor, ejemplos de @tvtoonsmx): estilo TUIT — cabecera con nuestro perfil (foto, Trendverso, @mi_canal, ···), texto negro normal y la imagen con esquinas redondeadas y algo de grano; la comparación va en dos columnas separadas por «//».
 15 dic 2026 (el autor): los posts de Facebook van TIPO MEME. Hace post_facebook.jpg (1080x1350) con cuadros del propio video.
 Uso: python3 scripts/post_meme.py output/<carpeta> meme.json
 meme.json:
@@ -56,7 +56,7 @@ av = Image.open(_LG / ("perfil.jpg" if (_LG / "perfil.jpg").exists() else "logo.
 A = 118; av = llena(av, A, A); mk = Image.new("L", (A, A), 0); ImageDraw.Draw(mk).ellipse((0, 0, A - 1, A - 1), fill=255)
 img.paste(av, (M, 48), mk)
 dr.text((M + A + 28, 62), "Trendverso", font=ImageFont.truetype(FB, 42), fill=(15, 15, 15))
-dr.text((M + A + 28, 116), "@trendversotv", font=ImageFont.truetype(FR, 36), fill=(83, 100, 113))
+dr.text((M + A + 28, 116), "@mi_canal", font=ImageFont.truetype(FR, 36), fill=(83, 100, 113))
 for k in range(3): dr.ellipse((W - M - 92 + k * 32, 100, W - M - 72 + k * 32, 120), fill=(207, 217, 222))
 y = 48 + A + 44
 esc = spec.get("escenas") or [1]

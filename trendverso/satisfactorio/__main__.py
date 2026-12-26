@@ -1,4 +1,4 @@
-"""Hace un video satisfactorio para Tiny AI Wins (canal en inglés, sin voz): UN SOLO escenario que se va extendiendo con la música.
+"""Hace un video satisfactorio para My Marble World (canal en inglés, sin voz): UN SOLO escenario que se va extendiendo con la música.
 
 Música: las canciones propias de musica/satisfactorio/ (Flow Music) y, de reserva, obras clásicas con nuestro sintetizador. Ninguna se repite.
 Imagen: cada video estrena un mundo que inventa un agente (creador.py), en un lugar que nunca se ha usado: un solo sitio, sin cortes, que crece en siete etapas
@@ -40,7 +40,7 @@ def tema() -> str:
 def avisar(txt: str) -> None:
     log.warning(txt)
     try:
-        subprocess.run(["osascript", "-e", f'display notification "{txt[:180]}" with title "Tiny AI Wins"'], capture_output=True, timeout=5)
+        subprocess.run(["osascript", "-e", f'display notification "{txt[:180]}" with title "My Marble World"'], capture_output=True, timeout=5)
     except Exception:
         pass
 
@@ -155,7 +155,7 @@ def main() -> int:
     # 24 dic 2026 (el autor): comunidad en cada red; la pregunta cambia en cada video
     PREG = ("Which part was your favorite, and why?", "What place should we build next?", "Would you live in this little world?", "Where do you watch these: in bed, at work or on the bus?")
     preg = PREG[len(B.historial()) % len(PREG)]
-    texto = f"One little world that keeps growing, and every bounce lands on the beat{de}. {preg} Follow Tiny AI Wins for more oddly satisfying little worlds.\n\n{credito} Animation made with code."
+    texto = f"One little world that keeps growing, and every bounce lands on the beat{de}. {preg} Follow My Marble World for more oddly satisfying little worlds.\n\n{credito} Animation made with code."
     corto = f"{titulo if titulo[-1] in '.?!' else titulo + '.'} {preg} {tags}"
     base = f"tiny-{mus['clave']}"
     ficha = {"musica": mus["clave"], "semilla": semilla, "escenas": [k], "lugar": mundo["lugar"], "colores": [mundo["paleta"]], "nueva": k, "duracion": round(dur, 2)}
@@ -169,7 +169,7 @@ def main() -> int:
         et = max(1, min(len(marcas), int(c["etapa"]))); _, a, b = marcas[et - 1]; b = fin + 2.5 if et == len(marcas) else b
         if b - a > 15 and et == len(marcas): a = b - 15   # la última muestra siempre el final
         largo = min(b - a, 15.0); t = str(c["titulo"])[:80]
-        tx = f"{t}. Every bounce lands on the beat{de}. Full video on Tiny AI Wins.\n\n{credito} Animation made with code.\n\n{tags}"
+        tx = f"{t}. Every bounce lands on the beat{de}. Full video on My Marble World.\n\n{credito} Animation made with code.\n\n{tags}"
         time.sleep(1.1)   # cada carpeta lleva su propia hora
         cl = carpeta(f"{base}-clip{n}", t, tx, {"youtube_descripcion": tx}, {"clip.json": {"de": out.name, "escena": k, "etapa": et, "desde": round(a, 2)}, "solo_red.txt": "youtube\n"})
         if retener: (cl / "retener.txt").write_text("Espera al video completo.\n", encoding="utf-8")

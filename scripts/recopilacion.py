@@ -63,7 +63,7 @@ def clip_short(v, cut, n):
 partes, caps, t, mo = [], [], 0.0, 0.0
 items = cfg["videos"]
 v0 = glob.glob(f"output/{items[0]['id']}*/video.mp4")[0]
-tarjeta(T/"intro.png", v0, 12, "", cfg["titulo_intro"], "@trendversotv")
+tarjeta(T/"intro.png", v0, 12, "", cfg["titulo_intro"], "@mi_canal")
 p = clip_tarjeta(T/"intro.png", "intro", 3.5, mo); mo += 3.5; partes.append(p); t += dur(p)
 for i, it in enumerate(items, 1):
     d = Path(glob.glob(f"output/{it['id']}*/")[0]); v = d/"video.mp4"; cut = srt_cut(d, dur(v))

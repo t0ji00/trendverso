@@ -17,7 +17,7 @@ _H = {1: "ciento", 2: "doscientos", 3: "trescientos", 4: "cuatrocientos", 5: "qu
 
 DEFAULT = {
     # marcas y plataformas
-    "Alofoke": "Alofoque", "TikTok": "Tik Tok", "YouTube": "Yutub", "IG": "Instagram", "X": "equis",
+    "TikTok": "Tik Tok", "YouTube": "Yutub", "IG": "Instagram", "X": "equis",
     "Facebook": "Feisbuk", "WhatsApp": "Guatsap", "Netflix": "Nétflix", "Disney": "Disni", "Marvel": "Márvel",
     "Google": "Gúgol", "Apple": "Ápol", "iPhone": "Ai fon", "Microsoft": "Máicrosoft", "Amazon": "Ámazon",
     "Spotify": "Espotifai", "PlayStation": "Pléisteishon", "Xbox": "Equis box", "Nintendo": "Nintendo",

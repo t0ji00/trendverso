@@ -265,7 +265,7 @@ export const SetTrendverso: React.FC<{ t: number }> = ({ t }) => {
       </g>
       <TextoAjustado texto="LO QUE ES TENDENCIA, AQUÍ SE EXPLICA" x={435} y={545} maxAncho={160} maxPx={34} maxLineas={6} minPx={20} color="#1d1220" />
       <TextoAjustado texto="DATOS REALES. HISTORIAS QUE ENGANCHAN." x={650} y={555} maxAncho={150} maxPx={30} maxLineas={6} minPx={18} color="#1d1220" />
-      <TextoAjustado texto="SÍGUENOS @TRENDVERSOTV" x={540} y={780} maxAncho={320} maxPx={40} maxLineas={2} color="#ffffff" />
+      <TextoAjustado texto="SÍGUENOS @MI_CANAL" x={540} y={780} maxAncho={320} maxPx={40} maxLineas={2} color="#ffffff" />
       {/* nota adhesiva */}
       <g transform="rotate(6 690 920)" {...sw}><rect x={630} y={870} width={130} height={110} fill="#ffd166" /></g>
       <TextoAjustado texto="SIN SPOILERS* *casi" x={695} y={925} maxAncho={110} maxPx={26} maxLineas={4} minPx={16} color="#1d1220" />
@@ -321,7 +321,7 @@ export const SetNoticias: React.FC<{ t: number }> = ({ t }) => {
       <rect x={0} y={1180} width={260} height={90} fill="#111827" />
       <text x={130} y={1238} textAnchor="middle" fontFamily="Poppins" fontWeight="700" fontSize={40} fill="#fbbf24">EN VIVO</text>
       <g clipPath="url(#tickclip)"><clipPath id="tickclip"><rect x={260} y={1180} width={W - 260} height={90} /></clipPath>
-        <text x={1100 - tick} y={1240} fontFamily="Poppins" fontWeight="700" fontSize={42} fill="#fff">SÍGUENOS @TRENDVERSOTV · LO QUE ES TENDENCIA, AQUÍ SE EXPLICA · </text></g>
+        <text x={1100 - tick} y={1240} fontFamily="Poppins" fontWeight="700" fontSize={42} fill="#fff">SÍGUENOS @MI_CANAL · LO QUE ES TENDENCIA, AQUÍ SE EXPLICA · </text></g>
       <rect x={0} y={1270} width={W} height={650} fill="#0f172a" />
       <path d="M60 1380 L1020 1380 L1080 1600 L0 1600z" fill="#1e3a8a" {...sw} />
       <rect x={0} y={1600} width={W} height={60} fill="#172554" {...sw} />

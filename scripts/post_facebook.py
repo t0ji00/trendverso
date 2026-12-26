@@ -51,5 +51,5 @@ if spec.get("nota"):
     assert dr.textlength(spec["nota"], font=f4) < W - 140, "nota muy larga"
     dr.text((70, H - (340 if HIST else 110)), spec["nota"], font=f4, fill=(220, 220, 220))
 assert y < H - (360 if HIST else 120), f"el texto no cabe (y={y}); acorta el título o los puntos"
-dr.text((70, H - (300 if HIST else 70)), "@trendversotv", font=ImageFont.truetype(F, 34), fill="white")
+dr.text((70, H - (300 if HIST else 70)), "@mi_canal", font=ImageFont.truetype(F, 34), fill="white")
 out = d / ("historia.jpg" if HIST else "post_facebook.jpg"); bg.save(out, quality=92); print(out, y)

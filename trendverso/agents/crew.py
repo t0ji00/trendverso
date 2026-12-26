@@ -483,7 +483,7 @@ class Captioner(Agent):
                     "que resuma lo que se habla en el video (no el gancho de suspenso), 'puntos': 3-4 frases de máximo 14 palabras con lo más útil o los datos "
                     "verificados del video, 'pregunta' de máximo 10 palabras para comentar, y 'nota' de máximo 8 palabras con la fuente o aclaración (o vacía). "
                     "Instagram: OBLIGATORIO MENOS DE 400 CARACTERES EN TOTAL (ideal 160-340 chars, regla Meta Insights), "
-                    "gancho en la primera línea + 1 frase corta con valor + 'Sigue a @trendversotv' y SOLO 2-3 hashtags "
+                    "gancho en la primera línea + 1 frase corta con valor + 'Sigue a @mi_canal' y SOLO 2-3 hashtags "
                     "(incluye #Trendverso). YouTube: título ≤ 95 caracteres con #shorts; si el video trata de una película o serie, "
                     "OBLIGATORIO empezar el título con 'Resumen de película: ' o 'Resumen de serie: ' (regla del autor, 20 dic 2026, "
                     "para que siempre quede claro de qué se trata). Descripción "

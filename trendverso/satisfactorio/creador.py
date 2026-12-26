@@ -125,7 +125,7 @@ def probar(d: Path) -> tuple[list[str], dict[str, float]]:
     return prob, m
 
 
-ENCARGO = """Eres el creador de mundos de canicas de Tiny AI Wins, un canal de videos satisfactorios en 3D. Inventa y programa UN mundo para un video entero de {total} segundos.
+ENCARGO = """Eres el creador de mundos de canicas de My Marble World, un canal de videos satisfactorios en 3D. Inventa y programa UN mundo para un video entero de {total} segundos.
 
 REGLAS DEL AUTOR:
 - UN SOLO ESCENARIO POR VIDEO. Todo pasa en el mismo lugar, sin un solo corte. El lugar SE VA EXTENDIENDO: empieza pequeño y crece con la música en siete etapas.

@@ -74,8 +74,8 @@ def test_meta_no_borra_las_paginas_que_la_clave_nueva_no_ve(base, monkeypatch):
 def test_marcas(base):
     m = X.guardar_marca({"nombre": "Canción Ñu", "instagram": "@nuevo"})
     assert m == "cancionnu" and C.cuentas()[m]["instagram"] == "nuevo"
-    X.guardar_marca({"nombre": "Tiny", "facebook": "Tiny", "tiktok": "tinyaiwinstv"}, "tiny")
-    assert C.cuentas()["tiny"]["tiktok"] == "tinyaiwinstv" and C.cuentas()["tiny"]["origen"] == "tiny"
+    X.guardar_marca({"nombre": "Tiny", "facebook": "Tiny", "tiktok": "mis_canicas"}, "tiny")
+    assert C.cuentas()["tiny"]["tiktok"] == "mis_canicas" and C.cuentas()["tiny"]["origen"] == "tiny"
     for malo in ({"nombre": "Cine", "instagram": "z"}, {"nombre": "Z", "instagram": "cineig"}, {"nombre": "Z", "tiktok": "https://x"}, {"nombre": "Z"}):
         with pytest.raises(ValueError):
             X.guardar_marca(malo)

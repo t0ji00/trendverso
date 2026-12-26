@@ -44,7 +44,7 @@ if [ -n "$T" ]; then
     *"[YOUTUBE]"*)   PL=youtube;   EXTRA="TV_PLATAFORMA=youtube TARGET_SECONDS=58 TV_RANGO=60-70"   # 24 dic 2026 (el autor): dos partes de 60-70 s (trendverso/partes.py). «VIDEO ÚNICO» en el tema = una sola de 80-110 s
       grep -q "VIDEO ÚNICO" "$NF" && EXTRA="TV_PLATAFORMA=youtube TARGET_SECONDS=66 TV_RANGO=60-70"
       grep -q "PARTE 2 DE:" "$NF" && MOD="trendverso.partes" ;;
-    *"[SATISFACTORIO]"*) PL=satisfactorio; MOD="trendverso.satisfactorio" ;;   # 23 dic 2026: Tiny AI Wins, en inglés y sin voz; sin agentes
+    *"[SATISFACTORIO]"*) PL=satisfactorio; MOD="trendverso.satisfactorio" ;;   # 23 dic 2026: My Marble World, en inglés y sin voz; sin agentes
   esac
 fi
 [ -n "$NF" ] && EXTRA="$EXTRA TV_NICHO_FILE=$NF"

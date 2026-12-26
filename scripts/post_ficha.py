@@ -45,5 +45,5 @@ f4 = ImageFont.truetype(FM, 24)
 if spec.get("nota"):
     assert dr.textlength(spec["nota"], font=f4) < W - 400, "nota muy larga"
     dr.text((60, H - 62), spec["nota"], font=f4, fill=(130, 125, 115))
-fh = ImageFont.truetype(F, 28); dr.text((W - 60 - dr.textlength("@trendversotv", font=fh), H - 64), "@trendversotv", font=fh, fill=TINTA)
+fh = ImageFont.truetype(F, 28); dr.text((W - 60 - dr.textlength("@mi_canal", font=fh), H - 64), "@mi_canal", font=fh, fill=TINTA)
 out = d / "post_instagram.jpg"; im.save(out, quality=93); print(out, y)

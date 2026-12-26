@@ -60,7 +60,7 @@ REDES_PERMITIDAS = {
     "facebook": ("facebook", "youtube", "instagram"),
     "youtube": ("youtube", "facebook", "instagram"),
     "instagram": ("instagram", "facebook", "youtube"),
-    "satisfactorio": ("youtube", "facebook", "tiktok"),   # Tiny AI Wins, en inglés (23 dic 2026)
+    "satisfactorio": ("youtube", "facebook", "tiktok"),   # My Marble World, en inglés (23 dic 2026)
 }
 AUTO_AGENDA_POR_ORIGEN = {
     "facebook": ["facebook", "youtube", "instagram"],

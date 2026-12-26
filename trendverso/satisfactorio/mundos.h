@@ -1,4 +1,4 @@
-// MUNDOS (el autor, 24 dic 2026: detalles y fondos en cada video de Tiny AI Wins). Ponen un lugar de juguete alrededor de la máquina:
+// MUNDOS (el autor, 24 dic 2026: detalles y fondos en cada video de My Marble World). Ponen un lugar de juguete alrededor de la máquina:
 // 0 ciudad · 1 taller · 2 jardín · 3 ciudad de noche · 4 sala de piano · 5 montañas. Nunca tapan ni tocan la acción: primero se recorre
 // la escena entera y se marca dónde pasan las piezas, las canicas y la vista de la cámara. Solo adornan (N0 = piezas de la acción).
 static int mundo=-1,N0=0;static float sy0,rtren;static V centro;static int fijo,conpiso,vertical;

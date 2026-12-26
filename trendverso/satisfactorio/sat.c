@@ -1,4 +1,4 @@
-// Motor de videos satisfactorios (Tiny AI Wins): siete máquinas de canicas que tocan la partitura.
+// Motor de videos satisfactorios (My Marble World): siete máquinas de canicas que tocan la partitura.
 // Uso: sat partitura.txt W H f0 f1 fps semilla -> rgb24 por stdout. Partitura: "E tipo t0 t1 paleta", "N t midi vel voz", "F t" (acorde final)
 #include <stdio.h>
 #include <stdlib.h>

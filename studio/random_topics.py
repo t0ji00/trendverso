@@ -18,7 +18,7 @@ NICHE_LABELS: dict[str, str] = {
     "youtube": "Cine con enseñanza · 2 partes de 60-70s",
     "instagram": "Comics y anime · Análisis con enseñanza · 60-70s",
     "tiktok": "Resumen / Tendencia · 60-90s",
-    "satisfactorio": "Tiny AI Wins · satisfactorio en inglés, sin voz · 70-78s",
+    "satisfactorio": "My Marble World · satisfactorio en inglés, sin voz · 70-78s",
 }
 
 TEMPLATE_FILES: dict[str, str] = {

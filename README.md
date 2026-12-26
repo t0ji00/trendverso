@@ -4,6 +4,41 @@ Fábrica multiagente de videos cortos (9:16) y largos (16:9). Investiga tendenci
 
 Esta es la **versión pública**: contiene el código, sin cuentas, claves, videos, música, logotipos ni las reglas editoriales del canal original. Los archivos de `marca/` son plantillas para que escribas las tuyas.
 
+## Capturas
+
+| **Estudio en Vivo** | **Cola de Producción** |
+|---|---|
+| ![Estudio en Vivo](docs/capturas/estudio.png) | ![Cola de Producción](docs/capturas/cola.png) |
+| **Agentes y Tokens** | **Videos y Revisión** |
+| ![Agentes y Tokens](docs/capturas/agentes.png) | ![Videos y Revisión](docs/capturas/videos.png) |
+| **Programador** | **Calendario** |
+| ![Programador](docs/capturas/programador.png) | ![Calendario](docs/capturas/calendario.png) |
+| **Comunidad** | **Conexiones** |
+| ![Comunidad](docs/capturas/comunidad.png) | ![Conexiones](docs/capturas/conexiones.png) |
+| **Marca y Herramientas** |  |
+| ![Marca y Herramientas](docs/capturas/marca.png) |  |
+
+Las capturas usan cuentas, canales, comentarios y cifras inventados.
+
+## Qué hace el Studio
+
+1. **Estudio en Vivo:** avance de cada agente, consola en directo, uso de tokens y botones para iniciar, probar sin gastar, pausar y detener. El lanzamiento rápido sortea un tema del nicho.
+2. **Cola de Producción:** agrega temas por marca y red, pide ideas originales a la IA, elige animación y voz, y ordena lo pendiente, lo que hay que rehacer y lo que hay que volver a renderizar.
+3. **Agentes y Tokens:** proveedor, modelo y esfuerzo de cada rol, con respaldo automático si uno llega a su límite.
+4. **Videos y Revisión:** reproductor, nota del evaluador, miniaturas, corrección del guion por línea y botones para rehacer, volver a renderizar o aprobar.
+5. **Programador:** programa en YouTube, Facebook e Instagram con miniatura y subtítulos, y revisa duración, descripción y portada antes de subir.
+6. **Calendario:** cada marca y cada red por separado, por canales, mes o lista, con los huecos libres.
+7. **Comunidad:** lee los comentarios, sugiere respuestas, pasa buenas ideas al guionista, resume los resultados por cuenta y recomienda qué cambiar.
+8. **Conexiones:** estado de cada cuenta por marca, última y próxima publicación, reconexión y alta de marcas nuevas.
+9. **Marca y Herramientas:** edita las reglas, lecciones, pronunciación y formatos que leen los agentes, y revisa los programas instalados y el servidor MCP.
+
+## Formatos de video
+
+- **Animación en código** con Remotion, con voz, subtítulos y sonido sincronizados.
+- **Video completo en 3D** con Blender (`herramientas/blender/video3d/`): personajes de palitos, mundos y lugares propios, movimientos y un revisor cuadro a cuadro.
+- **Resúmenes de películas y series** en dos partes.
+- **Videos satisfactorios de canicas** en 3D (`trendverso/satisfactorio/`).
+
 ## Cómo está organizado
 
 | Carpeta | Qué contiene |
@@ -11,7 +46,7 @@ Esta es la **versión pública**: contiene el código, sin cuentas, claves, vide
 | `trendverso/` | Pipeline y agentes: investigador, productor, guionista, corrector, editor, miniatura y evaluador |
 | `studio/` | Panel web (FastAPI + React) en `http://127.0.0.1:8766` y servidor MCP |
 | `animador-remotion/` | Animación en React/Remotion |
-| `herramientas/` | Ayudas para Blender y manos en 3D |
+| `herramientas/` | Motor de video 3D en Blender, mundos, personajes y manos |
 | `scripts/` | Instalador, cola, sonido, voz y publicación |
 | `marca/` | Plantillas de tus reglas, lecciones y pronunciación |
 | `tests/` | Pruebas |

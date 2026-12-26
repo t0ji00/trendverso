@@ -1,4 +1,4 @@
-"""Pasos de los videos de canicas (Tiny AI Wins) en Estudio en Vivo. No pasan por Investigador ni Guionista:
+"""Pasos de los videos de canicas (My Marble World) en Estudio en Vivo. No pasan por Investigador ni Guionista:
 sin esto, Studio los mostraba «en Investigador» y avisaba que se había bloqueado (el autor, 23 dic 2026)."""
 from __future__ import annotations
 import re
@@ -50,7 +50,7 @@ def ajustar(res: dict[str, Any], ev: list[dict[str, Any]], inicio: datetime, aho
     recs = [r for r in res.get("recs", []) if "Investigador" not in r.get("txt", "")]
     if vivo and not acabado and not error:
         recs.insert(0, {"lvl": "ok", "txt": "Video de canicas: no usa Investigador ni Guionista. Avanza por partes de imagen."})
-    info = {"title": f"Tiny AI Wins · {titulo}", "platform": "satisfactorio"} if not acabado else res.get("info", {})
+    info = {"title": f"My Marble World · {titulo}", "platform": "satisfactorio"} if not acabado else res.get("info", {})
     res.update(steps=pasos, current=actual, overdue_step=None, progress_pct=pct, remaining=round(resta),
                eta=(ahora + timedelta(seconds=resta)).isoformat() if actual and vivo else None, info=info, recs=recs)
     return res

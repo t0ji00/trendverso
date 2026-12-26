@@ -160,7 +160,7 @@ const Video3D: React.FC<{ plan: any }> = ({ plan }) => {
       <PausaRapida t={t} p={plan.pausa}><Capas t={t} src={staticFile(plan.base)} T={m.transiciones || []} /></PausaRapida>
       {tit && lista && <Titulo s={t - tit.t0} d={tit.t1 - tit.t0} texto={String(tit.texto || "")} resalta={String(tit.resalta || "")} />}
       <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
-        {m.cierre && <Cierre t={t} a={m.cierre.t0} sigue={m.cierre.sigue} usuario={m.usuario || "@trendversotv"} />}
+        {m.cierre && <Cierre t={t} a={m.cierre.t0} sigue={m.cierre.sigue} usuario={m.usuario || "@mi_canal"} />}
         {lista && !calla && !tit && <Subs t={t} G={G} y={m.cierre && t >= m.cierre.t0 - 0.05 ? 1165 : 1400} />}
       </svg>
       <Audio src={staticFile(plan.audio)} />

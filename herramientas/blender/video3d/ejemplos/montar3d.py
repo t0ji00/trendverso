@@ -78,7 +78,7 @@ def cierre(c, t):
     caja(c, 76, Y - 176 + 12, 928, 306, 44); c.set_source_rgba(0, 0, 0, .35 * k); c.fill(); caja(c, 76, Y - 176, 928, 306, 44); c.set_source_rgba(*OSC, .95 * k); c.fill_preserve(); c.set_source_rgba(.56, .70, .75, .4 * k); c.set_line_width(3); c.stroke()
     for i, r in enumerate(("yt", "ig", "fb", "tt")):
         q = rebote((a - .22 - i * .08) / .3); q > .02 and a > .22 + i * .08 and red(c, r, 246 + i * 196, Y - 90, 96 * q, 1)
-    fuente(c, 50); c.move_to(120, Y + 62); c.set_source_rgba(.95, .93, .88, lim((a - .2) / .25)); c.show_text("@trendversotv")
+    fuente(c, 50); c.move_to(120, Y + 62); c.set_source_rgba(.95, .93, .88, lim((a - .2) / .25)); c.show_text("@mi_canal")
     s = 1 - .09 * ba; c.save(); c.translate(822, Y + 44); c.scale(s, s); w = 288; caja(c, -w / 2, -43, w, 86, 43); q = [mix(z, z * .22 + .03, on) for z in AM]; c.set_source_rgba(*q, k); c.fill_preserve(); c.set_source_rgba(*AM, k); c.set_line_width(4); c.stroke()
     p = lim((t - 86.15) / .5)
     if 0 < p < 1: caja(c, -w / 2 - 34 * p, -43 - 34 * p, w + 68 * p, 86 + 68 * p, 43 + 34 * p); c.set_source_rgba(*AM, 1 - p); c.stroke()

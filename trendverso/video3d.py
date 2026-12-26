@@ -335,7 +335,7 @@ def render(ctx, settings) -> Path:
     except Exception:
         m = {}
     plan["base"] = f"runs/{slug}/base3d.mp4"
-    plan["montaje"] = {"transiciones": _transiciones(m, tomas, plan.get("pausa")), "titulos": m.get("titulos") or [], "sin_subtitulos": m.get("sin_subtitulos") or [], "cierre": _cierre(plan), "usuario": "@trendversotv"}
+    plan["montaje"] = {"transiciones": _transiciones(m, tomas, plan.get("pausa")), "titulos": m.get("titulos") or [], "sin_subtitulos": m.get("sin_subtitulos") or [], "cierre": _cierre(plan), "usuario": "@mi_canal"}
     (pub / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     pc = d / "cuadros" / f"f{int((m.get('portada') or {}).get('cuadro') or 60):05d}.jpg"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(pc if pc.exists() else d / "cuadros" / "f00060.jpg"), str(pub / "miniatura3d.png")], stdin=subprocess.DEVNULL)

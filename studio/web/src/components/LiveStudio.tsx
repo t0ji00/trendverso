@@ -341,7 +341,7 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
               <option value="facebook">Facebook (Finanzas · Pro + Cotidianas · 60-70s)</option>
               <option value="youtube">Cine con enseñanza (2 partes)</option>
               <option value="instagram">Comics y anime · análisis con enseñanza (60-70s)</option>
-              <option value="satisfactorio">Tiny AI Wins (satisfactorio en inglés, sin voz)</option>
+              <option value="satisfactorio">My Marble World (satisfactorio en inglés, sin voz)</option>
               <option value="tiktok">TikTok (Tendencia / Resumen)</option>
             </select>
 

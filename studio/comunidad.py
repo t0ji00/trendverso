@@ -377,7 +377,7 @@ def al_guionista(k: str, texto: str = "") -> dict[str, Any]:
     c = _uno(k)
     sec = GUION.get(c["marca"])
     if not sec:
-        raise ValueError("Tiny AI Wins no lleva guion.")
+        raise ValueError("My Marble World no lleva guion.")
     t = re.sub(r"https?://\S+|@[\w.\-]+|\+?\d[\d\s().-]{7,}\d|\S+@\S+", "", texto or c["idea"] or c["texto"])
     t = re.sub(r"\s+", " ", t).strip(" -#")[:220]
     if not t:
@@ -454,7 +454,7 @@ def recomendar() -> int:
     viejas = [x for x in d["recomendaciones"] if x.get("estado") in ("hecha", "descartada")][-20:]
     r = ask_json(load_settings(), model=os.getenv("MODEL_COMUNIDAD", "sonnet"), effort="medium", role="comunidad", schema=ESQ_REC, system=(
         "Eres el analista de crecimiento del autor, que publica videos cortos animados. Miras los números REALES de cada cuenta y das entre 5 y 9 recomendaciones útiles, de la más importante a la menos. "
-        "MARCAS: finanzas (dinero para la vida diaria), marvel (cómics, anime y manga, página de fans no oficial), cine (películas y series con enseñanza, desde el 24 dic en dos partes de un minuto), satisfactorio (Tiny AI Wins: canicas 3D en inglés, sin voz). "
+        "MARCAS: finanzas (dinero para la vida diaria), marvel (cómics, anime y manga, página de fans no oficial), cine (películas y series con enseñanza, desde el 24 dic en dos partes de un minuto), satisfactorio (My Marble World: canicas 3D en inglés, sin voz). "
         "REGLAS QUE NO CAMBIAN: una publicación al día por cuenta, a las 8:00; cada marca publica solo en sus cuentas; todo video deja una enseñanza; nada de promocionar con dinero, comprar seguidores, usar canciones con derechos ni dibujar personajes de franquicia. "
         "En cómics el autor NO quiere rankings, listas de poderes, curiosidades, noticias ni «¿qué pasaría si…?»: solo análisis con acción, corazón y una enseñanza. Los videos no se vuelven a subir. "
         "CÓMO: habla claro, español latino neutro, sin jerga de marketing. por_que cita el video o la cifra concreta que lo demuestra, copiada tal cual de los datos; no calcules porcentajes ni inventes cifras. que_hacer = una acción pequeña y concreta que se pueda "

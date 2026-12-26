@@ -105,7 +105,7 @@ def conectar_meta_cuentas(env: dict[str, str], pedir) -> list[str]:
     vinculado, aunque sea la de otra marca."""
     datos = pedir("me/accounts", env.get("META_USER_TOKEN", ""), limit=100,
                   fields="id,name,username,access_token,instagram_business_account{id,username}").get("data") or []
-    por_usuario = {str(p.get("name") or "").lower(): p for p in datos}   # Tiny AI Wins no tiene nombre de usuario
+    por_usuario = {str(p.get("name") or "").lower(): p for p in datos}   # My Marble World no tiene nombre de usuario
     por_usuario.update({str(p["username"]).lower(): p for p in datos if p.get("username")})
     por_ig = {str((p.get("instagram_business_account") or {}).get("username") or "").lower(): p for p in datos}
     antes = _meta()   # una clave nueva que vea menos páginas no borra las demás
@@ -117,7 +117,7 @@ def conectar_meta_cuentas(env: dict[str, str], pedir) -> list[str]:
             out["facebook"][marca] = {"page_id": p["id"], "nombre": p.get("name"), "token": p["access_token"]}
         if c.get("facebook"):
             lineas.append(f"Facebook  {marca}: " + (f"CONECTADA ({p.get('name')})" if p else f"FALTA autorizar la página {c['facebook']}"))
-        if not c.get("instagram"):   # Tiny AI Wins no usa Instagram
+        if not c.get("instagram"):   # My Marble World no usa Instagram
             continue
         q = por_ig.get(c["instagram"].lower())
         if q:

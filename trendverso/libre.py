@@ -476,7 +476,7 @@ def render(ctx: RunContext, settings: Settings) -> Path:
     try:   # 19 dic 2026 (el autor): mismo formato visual y transiciones; solo la historia se narra escena a escena
         if (ctx.run_dir / "plataforma.txt").read_text().strip() == "youtube":
             extra += ("\nPELÍCULA/SERIE (el autor, 19 dic 2026): mantén el formato visual habitual de Trendverso "
-                      "(gancho fuerte primero, luego las transiciones, subtítulos en su posición normal y cierre con @trendversotv). "
+                      "(gancho fuerte primero, luego las transiciones, subtítulos en su posición normal y cierre con @mi_canal). "
                       "No muevas los subtítulos arriba ni cambies la plantilla. Acompaña la narración escena a escena mostrando "
                       "claramente el avance de la trama, los objetos clave y la luz acorde a cada giro.\n")
     except Exception:

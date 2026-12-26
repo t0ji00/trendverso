@@ -165,7 +165,7 @@
       "description": "Escribe en inglés los prompts de video de cada toma (y propone una toma extra con imagen) para Google Veo/Omni."
     },
     "creador_satisfactorio": {
-      "label": "Creador de canicas (Tiny AI Wins)",
+      "label": "Creador de canicas (My Marble World)",
       "team": "5 · Edición",
       "provider": "claude_code",
       "model": "claude-opus-5-6",

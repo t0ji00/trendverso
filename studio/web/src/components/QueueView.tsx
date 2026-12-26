@@ -214,7 +214,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
             <option value="facebook">Finanzas (Pro + Cotidianas · 60-70s)</option>
             <option value="youtube">Cine con enseñanza (2 partes)</option>
             <option value="instagram">Comics y anime · análisis con enseñanza (60-70s)</option>
-            <option value="satisfactorio">Tiny AI Wins · satisfactorio en inglés, sin voz (70-78s)</option>
+            <option value="satisfactorio">My Marble World · satisfactorio en inglés, sin voz (70-78s)</option>
             <option value="tiktok">TikTok (Resumen / Tendencia)</option>
           </select>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
