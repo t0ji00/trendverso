@@ -149,7 +149,7 @@ fn sitios_marca(w: u32, h: u32, lw: u32) -> Vec<(u32, u32)> {
         return vec![(der, 40), (36, 40), (der, h * 2 / 5), (36, h * 2 / 5)];
     }
     let (e, der) = (|y: u32| y * h / 1920, (w * 960 / 1080).saturating_sub(lw));
-    [230, 500, 850, 1180].iter().flat_map(|y| [(der, e(*y)), (w * 60 / 1080, e(*y))]).collect()
+    [230, 365, 500, 850].iter().flat_map(|y| [(der, e(*y)), (w * 60 / 1080, e(*y))]).collect()
 }
 
 /// Cuánto estorbaría la marca en un sitio de un cuadro gris: bordes, contraste (letras grandes, caras) y un fondo tan
@@ -190,7 +190,7 @@ fn recorrido(notas: &[Vec<f64>], cortes: &[usize]) -> Vec<(usize, usize)> {
         let costo = |b: usize, i: usize| {
             let v = notas[a..b].iter().map(|x| x[i]);
             // El promedio y también el peor momento: un cartel que aparece a mitad del tramo cuenta
-            v.clone().sum::<f64>() / (b - a) as f64 + v.fold(0.0, f64::max) + usos[i]
+            v.clone().sum::<f64>() / (b - a) as f64 + 2.0 * v.fold(0.0, f64::max) + usos[i]
         };
         let (b, i) = fines
             .iter()
