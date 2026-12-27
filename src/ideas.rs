@@ -166,7 +166,11 @@ fn combinaciones(red: &str, n: usize) -> Vec<Value> {
         .into_iter()
         .map(|x| x.1)
         .collect();
-    let tipo = |f: &str| if re!("riesgo|quincena|familiar").is_match(f) { "riesgo" } else { "cifra" };
+    let tipo = |f: &str| match f {
+        f if f.starts_with("decisión grande") => "decision",
+        f if re!("riesgo|quincena|familiar").is_match(f) => "riesgo",
+        _ => "cifra",
+    };
     let mut van: HashMap<String, usize> = HashMap::new();
     (0..n)
         .map(|i| {
@@ -311,6 +315,7 @@ pub fn al_azar(red: &str, menos: &str) -> Value {
     let nicho = match (red.as_str(), st.as_str()) {
         ("facebook", "cifra") => "Finanzas · Cifra en el tiempo · 60-70s".into(),
         ("facebook", "riesgo") => "Finanzas · Escena de riesgo · 60-70s".into(),
+        ("facebook", "decision") => "Finanzas · Decisión grande · 60-70s".into(),
         _ => etiqueta(&red),
     };
     json!({
@@ -363,6 +368,7 @@ mod tests {
         for r in ["facebook", "youtube", "instagram"] {
             let c = combinaciones(r, 12);
             assert!(r != "youtube" || c.iter().filter(|x| caso_real(&gs(x, "formato"))).count() == 6);
+            assert!(r != "facebook" || c.iter().filter(|x| gs(x, "style") == "decision" && gs(x, "formato").starts_with("decisión grande")).count() == 4);
             assert!(c.len() == 12 && c.iter().all(|x| !gs(x, "subtema").is_empty() && !gs(x, "formato").is_empty()), "{r}");
         }
     }

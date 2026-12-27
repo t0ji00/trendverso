@@ -6,6 +6,11 @@
  ],
  "FORMATOS": {
   "facebook": [
+   "decisión grande: ¿vale la pena?, con todas las cuentas puestas una junto a la otra",
+   "decisión grande: dos personas con el mismo sueldo eligen distinto y se comparan diez años después",
+   "decisión grande: el costo que aparece después de firmar",
+   "decisión grande: qué tiene que cumplirse antes de decir que sí",
+   "decisión grande: cuando sale mal, ¿qué te salva?",
    "cifra pequeña en el tiempo: «Si <acción pequeña> con <monto redondo>, ¿qué pasa en <plazo>?»",
    "cuenta al revés: ¿cuánto falta para llegar a una meta redonda poniendo un monto pequeño?",
    "dos personas ponen el mismo dinero en momentos distintos y terminan muy diferente",
@@ -57,6 +62,54 @@
  },
  "SUBTEMAS": {
   "facebook": [
+   [
+    "decision",
+    "comprar el primer departamento"
+   ],
+   [
+    "decision",
+    "comprar un segundo departamento para rentarlo"
+   ],
+   [
+    "decision",
+    "alquilar o comprar casa"
+   ],
+   [
+    "decision",
+    "la inicial y los gastos de cierre que nadie menciona"
+   ],
+   [
+    "decision",
+    "comprar en planos"
+   ],
+   [
+    "decision",
+    "empezar a invertir con poco"
+   ],
+   [
+    "decision",
+    "la bolsa cae y tienes dinero dentro"
+   ],
+   [
+    "decision",
+    "fondo diversificado o una sola acción"
+   ],
+   [
+    "decision",
+    "comprar un auto caro"
+   ],
+   [
+    "decision",
+    "auto nuevo, usado o seguir en transporte"
+   ],
+   [
+    "decision",
+    "pagar la deuda o invertir ese dinero"
+   ],
+   [
+    "decision",
+    "terreno, casa o dinero invertido"
+   ],
    [
     "cifra",
     "ahorro mensual"
@@ -336,7 +389,7 @@
   ]
  },
  "REGLAS": {
-  "facebook": "GUÍA DE FINANZAS (el autor, 23 dic 2026, 22:45; manda sobre cualquier regla anterior de finanzas). Marca «Mi canal - Finanzas»: finanzas personales para público dominicano y latino de 25 a 55 años.\n\nQUÉ FUNCIONÓ EN LA PÁGINA (17 reels revisados el 23 dic 2026): la mayoría quedó entre 200 y 550 vistas y despegaron dos: «Quinientos pesos al mes: ¿cuánto tienes en treinta años?» (7,4 mil vistas) y «Te llaman del banco por un retiro sospechoso: ¿qué haces?» (11 mil vistas, escena ficticia con doña Marisol). Comparten una situación que le puede pasar mañana a cualquiera, una pregunta directa al espectador en la primera frase, y una cifra redonda o un personaje con nombre que vive la escena. No rindió cobrar en redes (263 y 308 vistas): se sale de lo que promete la página.\n\nTEMAS: solo ahorro, deudas, tarjetas, crédito, presupuesto, fondo de emergencia, interés compuesto, inflación, remesas y estafas. PROHIBIDO: monetización de redes, ganar dinero como creador y noticias de plataformas. Dos tipos de idea, alternados:\nA) CIFRA PEQUEÑA EN EL TIEMPO: «Si <acción pequeña> con <monto redondo y cercano>, ¿qué pasa en <plazo>?». Como mucho en uno de cada dos videos, cambiando acción, monto y giro; no se repite el de los quinientos pesos.\nB) ESCENA DE RIESGO: un personaje común con nombre (doña, don, un joven que cobra su primera quincena) enfrenta una llamada, un mensaje, una firma o una oferta, y el espectador tiene que decidir qué haría.\n\nGANCHO: la primera frase dura menos de 4 segundos, tiene como mucho 16 palabras y ya contiene lo que se va a entender o a hacer distinto: el APRENDIZAJE empieza ahí, no al final. Va pegada a una situación concreta y termina en pregunta directa con «tú» o en una tensión clara. Prohibido: «hoy vas a aprender», «en este video», un dato suelto, contexto o un refrán. Título, texto en pantalla del inicio y miniatura prometen lo mismo que el gancho.\n\nESTRUCTURA (60-70 s, narración continua): 1) pregunta o escena; 2) la respuesta que todo el mundo espera; 3) otra opción con una cifra intermedia, o el primer paso del personaje; 4) el giro que nadie calcula; 5) el total junto a lo que pusiste, o la consecuencia de la decisión; 6) UNA SOLA ENSEÑANZA: una decisión que se puede tomar hoy y su porqué, con un ejemplo cotidiano y sin sermón; 7) pregunta final para comentar («¿con cuánto empezarías tú?», «¿tú habrías colgado?»).\n\nREGLAS: habla de tú, cercano, como contándoselo a un conocido, en español claro y sin jerga de un solo país. Montos en pesos si son de la vida diaria. Las cifras se calculan con código. Cualquier tasa se presenta como ejemplo, nunca como garantía, y se dice en pantalla. No prometas ganancias ni recomiendes comprar un activo concreto. Máximo 2 datos externos, cada uno con su fuente verificada. Las escenas con personajes son ficticias: aviso breve en pantalla, en texto pequeño, y en la descripción. En las escenas de estafa se enseña a reconocerla y a protegerse, nunca cómo hacerla.\nPara cada idea: `title` es el gancho, tal como lo diría la voz. En `prompt` pon el tipo (A o B), el giro, las cuentas que hay que calcular con código o lo que hay que verificar, y la ENSEÑANZA en una frase. En `cierre`, la pregunta para comentar.",
+  "facebook": "GUÍA DE FINANZAS (el autor, 23 dic 2026, 22:45; manda sobre cualquier regla anterior de finanzas). Marca «Mi canal - Finanzas»: finanzas personales para público dominicano y latino de 25 a 55 años.\n\nQUÉ FUNCIONÓ EN LA PÁGINA (17 reels revisados el 23 dic 2026): la mayoría quedó entre 200 y 550 vistas y despegaron dos: «Quinientos pesos al mes: ¿cuánto tienes en treinta años?» (7,4 mil vistas) y «Te llaman del banco por un retiro sospechoso: ¿qué haces?» (11 mil vistas, escena ficticia con doña Marisol). Comparten una situación que le puede pasar mañana a cualquiera, una pregunta directa al espectador en la primera frase, y una cifra redonda o un personaje con nombre que vive la escena. No rindió cobrar en redes (263 y 308 vistas): se sale de lo que promete la página.\n\nTEMAS: ahorro, deudas, tarjetas, crédito, presupuesto, fondo de emergencia, interés compuesto, inflación, remesas y estafas; y desde el 27 dic 2026 (el autor) también inversiones, bolsa, bienes raíces (comprar un departamento o varios, comprar o alquilar, comprar para rentar) y compras grandes (si vale la pena un auto caro). PROHIBIDO: monetización de redes, ganar dinero como creador y noticias de plataformas. Tres tipos de idea, alternados:\nA) CIFRA PEQUEÑA EN EL TIEMPO: «Si <acción pequeña> con <monto redondo y cercano>, ¿qué pasa en <plazo>?». Como mucho en uno de cada dos videos, cambiando acción, monto y giro; no se repite el de los quinientos pesos.\nB) ESCENA DE RIESGO: un personaje común con nombre (doña, don, un joven que cobra su primera quincena) enfrenta una llamada, un mensaje, una firma o una oferta, y el espectador tiene que decidir qué haría. C) DECISIÓN GRANDE: comprar un departamento o el segundo, alquilar o comprar, un auto caro, empezar a invertir o qué hacer cuando la bolsa cae. Un personaje común con nombre está a punto de decidir; se compara con las cuentas completas (inicial, cuota, intereses, mantenimiento, seguro, meses vacío, lo que pierde de valor) y se ve también el caso en que sale mal. La respuesta es «depende de esto» con una regla para revisar los números propios, nunca «compra» ni «no compres». Precios, impuestos y requisitos cambian según el país: se dice.\n\nGANCHO: la primera frase dura menos de 4 segundos, tiene como mucho 16 palabras y ya contiene lo que se va a entender o a hacer distinto: el APRENDIZAJE empieza ahí, no al final. Va pegada a una situación concreta y termina en pregunta directa con «tú» o en una tensión clara. Prohibido: «hoy vas a aprender», «en este video», un dato suelto, contexto o un refrán. Título, texto en pantalla del inicio y miniatura prometen lo mismo que el gancho.\n\nESTRUCTURA (60-70 s, narración continua): 1) pregunta o escena; 2) la respuesta que todo el mundo espera; 3) otra opción con una cifra intermedia, o el primer paso del personaje; 4) el giro que nadie calcula; 5) el total junto a lo que pusiste, o la consecuencia de la decisión; 6) UNA SOLA ENSEÑANZA: una decisión que se puede tomar hoy y su porqué, con un ejemplo cotidiano y sin sermón; 7) pregunta final para comentar («¿con cuánto empezarías tú?», «¿tú habrías colgado?»).\n\nREGLAS: habla de tú, cercano, como contándoselo a un conocido, en español claro y sin jerga de un solo país. Montos en pesos si son de la vida diaria. Las cifras se calculan con código. Cualquier tasa se presenta como ejemplo, nunca como garantía, y se dice en pantalla. No prometas ganancias ni recomiendes comprar un activo concreto. Máximo 2 datos externos, cada uno con su fuente verificada. Las escenas con personajes son ficticias: aviso breve en pantalla, en texto pequeño, y en la descripción. En las escenas de estafa se enseña a reconocerla y a protegerse, nunca cómo hacerla.\nPara cada idea: `title` es el gancho, tal como lo diría la voz. En `prompt` pon el tipo (A o B), el giro, las cuentas que hay que calcular con código o lo que hay que verificar, y la ENSEÑANZA en una frase. En `cierre`, la pregunta para comentar.",
   "youtube": "NICHO: UNA sola película o serie por video y LO QUE NOS ENSEÑA, SIN SPOILERS: el dilema del protagonista y una lección concreta para la vida diaria (ponla en `prompt`). Cada idea es un título REAL y concreto (campo `obra` con el nombre exacto en español latino), nunca una categoría. Comprueba con WebSearch que existe, su año y dónde se ve en Latinoamérica; si la plataforma no está confirmada, dilo en `prompt`. El título del video empieza con «Resumen de película: <NOMBRE>» o «Resumen de serie: <NOMBRE>» y añade el dilema o la enseñanza, sin revelar giros ni el final. Se hace en DOS videos cortos: la parte 1 llega hasta la decisión difícil y termina en un problema incompleto que deja una duda, y la parte 2 la responde y explica qué nos enseña; elige obras con un dilema que aguante los dos. PRIORIDAD (el autor, 27 dic 2026): las películas basadas en hechos reales, sobre todo de personajes históricos, deportistas y personas destacadas. En las combinaciones que lo piden, la obra tiene que partir de un caso real: comprueba con WebSearch cuál fue y ponlo en `prompt`, junto con lo que la película cambió o inventó si se sabe, para no contar ficción como si hubiera pasado.",
   "instagram": "NICHO: análisis de cómics de Marvel, DC y otras editoriales (alterna), con comentario propio. También entran ANIME y MANGA (cuando el subtema lo diga, la idea es de anime o manga, nunca de cómic). Cada idea defiende UNA tesis sobre un cómic, anime o manga publicado y concreto: por qué emociona, qué decisión lo sostiene o qué dice de nosotros. Pon en `prompt` la serie, el número (en anime o manga: el arco, tomo o capítulo) y los autores (compruébalos con WebSearch), la tesis, dos o tres razones la enseñanza que deja para la vida diaria y una metáfora visual cuyo protagonista sea una persona común ligada al lado cotidiano del personaje (oficio, edad o ambiente), con dos objetos normales de ese mundo; nunca un oficio o lugar sin relación. PROHIBIDO: recontar la trama escena por escena, noticias, teorías, «¿qué pasaría si…?», rankings, versus, perfiles de poder, costos y datos editoriales. En anime, el título nombra la obra o al protagonista y no revela el final ni muertes de una obra que siga saliendo; nada de copiar su estilo de dibujo, peinados, uniformes ni símbolos. El título plantea la idea en palabras que entiende quien no lee cómics ni ve anime, como se lo contarías a un amigo; nunca coletillas como «el cómo importa»."
  },

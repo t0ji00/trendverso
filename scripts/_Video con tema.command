@@ -57,6 +57,8 @@ if [ -n "$NF" ] && { [ "$PL" = facebook ] || [ "$PL" = instagram ] || [ "$PL" = 
   N3=$(cat logs/cada_3d 2>/dev/null || echo 3); C3=$(cat logs/cuenta_3d 2>/dev/null || echo 0); D3=0
   if grep -q "PARTE 2 DE:" "$NF"; then D3=2; elif grep -q "ESTILO: 3D COMPLETO" "$NF"; then D3=1; elif ! grep -q "ESTILO: 2D" "$NF"; then D3=1; fi   # 24 dic 2026, 15:03 (el autor): TODAS las escenas en 3D con palitos
   grep -q "MOTOR 3D: BLENDER" "$NF" && EXTRA="$EXTRA VIDEO3D_MOTOR=blender"   # 26 dic 2026 (el autor): todos se dibujan con Three.js; esta línea en el tema vuelve a Blender
+  SB="$(cd .. && pwd)/prueba-motores/para-probar/three/armado/blender.sh"
+  grep -q "MOTOR 3D: SIN BLENDER" "$NF" && { [ -x "$SB" ] || { cp "$NF" logs/temas/; echo "Falta $SB: tema devuelto a la cola" > "$LOG"; exit 1; }; EXTRA="$EXTRA BLENDER=$SB"; }   # 27 dic 2026 (el autor): prueba sin Blender; quitar la línea del tema vuelve a Blender
   if [ $D3 = 1 ]; then echo 0 > logs/cuenta_3d; EXTRA="$(echo "$EXTRA" | sed 's/TV_PAUSA_GANCHO=[0-9.]*//; s/TV_INTRO_TRAILER=1//') TV_3D_COMPLETO=1"; elif [ $D3 = 2 ]; then EXTRA="$(echo "$EXTRA" | sed 's/TV_PAUSA_GANCHO=[0-9.]*//; s/TV_INTRO_TRAILER=1//')"; else echo $((C3 + 1)) > logs/cuenta_3d; fi   # la parte 2 copia el estilo de la 1 y no cuenta
 fi
 # 24 dic 2026 (el autor): «los demás también hagámoslos así»: TODOS los videos de marca van con palitos EN 3D para adultos (trendverso/palitos.py), salvo que el tema diga «ESTILO: 2D».

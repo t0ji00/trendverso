@@ -15,6 +15,48 @@
   "satisfactorio": [],
   "facebook": [
    {
+    "style": "decision",
+    "title": "Con lo que pagas de alquiler, ¿podrías estar pagando tu propio departamento?",
+    "prompt": "Karla compara su alquiler con la cuota de un préstamo de ejemplo. Calcula con código inicial, cuota, intereses, mantenimiento y seguro. Giro: la cuota parecida no es el costo parecido. ENSEÑANZA: compara el costo completo de cada mes, no solo la cuota.",
+    "cierre": "¿Tú alquilas o compraste?"
+   },
+   {
+    "style": "decision",
+    "title": "Compras un segundo departamento para rentarlo: ¿se paga solo?",
+    "prompt": "Don Julio suma la renta y resta cuota, mantenimiento, impuestos, arreglos y dos meses vacío al año, todo de ejemplo y calculado con código. Giro: los meses vacíos deciden el negocio. ENSEÑANZA: haz la cuenta con meses vacíos antes de firmar.",
+    "cierre": "¿Comprarías uno para rentar?"
+   },
+   {
+    "style": "decision",
+    "title": "Tienes para la inicial de un departamento: ¿ya puedes comprarlo?",
+    "prompt": "Luis junta la inicial y se queda sin un peso. Verifica qué gastos de cierre suele haber y aclara que cambian según el país. Giro: el primer arreglo llega sin ahorro. ENSEÑANZA: la inicial no cuenta si te deja sin fondo de emergencia.",
+    "cierre": "¿Qué gasto de tu casa no esperabas?"
+   },
+   {
+    "style": "decision",
+    "title": "Ese auto caro lo puedes pagar: ¿pero cuánto te cuesta de verdad?",
+    "prompt": "Rafael mira solo la cuota. Suma con código seguro, combustible, mantenimiento y lo que pierde de valor en cinco años, con cifras de ejemplo. Giro: al final tiene un auto que vale mucho menos de lo que puso. ENSEÑANZA: suma cinco años completos antes de decidir.",
+    "cierre": "¿Cuánto de tu sueldo se va en tu auto?"
+   },
+   {
+    "style": "decision",
+    "title": "La bolsa cae y tu inversión vale menos: ¿vendes hoy?",
+    "prompt": "Marta abre la aplicación y ve números rojos. Compara vender y esperar con un ejemplo que también muestre años malos; verifica un dato histórico con fuente. Giro: lo que decide es cuándo necesita ese dinero. ENSEÑANZA: no metas en la bolsa lo que vas a necesitar pronto.",
+    "cierre": "¿Venderías o esperarías?"
+   },
+   {
+    "style": "decision",
+    "title": "Pones todo en una sola acción o lo repartes: ¿qué te deja dormir?",
+    "prompt": "Dos hermanos invierten lo mismo, uno en una empresa inventada y otro repartido en muchas. Calcula un caso bueno y uno malo. No nombres acciones reales. ENSEÑANZA: repartir no evita perder, evita perderlo todo de golpe.",
+    "cierre": "¿Tú cuál serías de los dos?"
+   },
+   {
+    "style": "decision",
+    "title": "Te sobran mil pesos al mes: ¿pagas la deuda o los inviertes?",
+    "prompt": "Pedro tiene una tarjeta con saldo. Compara con código el interés que paga y un rendimiento de ejemplo que no está garantizado. Giro: pagar una deuda cara es una ganancia segura. ENSEÑANZA: compara las dos tasas antes de invertir.",
+    "cierre": "¿Tú qué harías primero?"
+   },
+   {
     "style": "cifra",
     "title": "Si le quitas veinte pesos diarios al antojo, ¿cuánto juntas en un año?",
     "prompt": "Cuenta con 20 pesos por día: el año, cinco años sin interés y cinco años con una tasa de ejemplo. Giro: lo que pesa no es el antojo, es no decidirlo. ENSEÑANZA: elige un solo gasto pequeño y págate esa cantidad a ti primero.",
