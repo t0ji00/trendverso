@@ -113,6 +113,26 @@
   ],
   "youtube": [
    {
+    "title": "Película basada en hechos reales sobre un personaje histórico y su decisión más difícil",
+    "prompt": "Elige UNA película sobre un personaje histórico real, centrada en una sola decisión que cambió su vida o la de su país. Verifica qué pasó de verdad y qué inventó la película, confirma dónde verla en Latinoamérica y no reveles el desenlace. Dedica la segunda mitad a lo que nos enseña la historia, con una lección concreta para la vida diaria.",
+    "cierre": "¿La vas a ver? Déjalo en los comentarios"
+   },
+   {
+    "title": "Película basada en hechos reales de un deportista al que daban por perdido",
+    "prompt": "Elige UNA película sobre un deportista o un equipo real, centrada en el momento en que lo más fácil era rendirse. Verifica qué pasó de verdad y qué inventó la película, confirma dónde verla en Latinoamérica y no reveles el desenlace. Dedica la segunda mitad a lo que nos enseña la historia, con una lección concreta para la vida diaria.",
+    "cierre": "¿La vas a ver? Déjalo en los comentarios"
+   },
+   {
+    "title": "Película basada en hechos reales de una persona destacada antes de que la conocieran",
+    "prompt": "Elige UNA película sobre una persona real destacada en la ciencia, el arte, la música o los negocios, centrada en lo que le costó llegar. Verifica qué pasó de verdad y qué inventó la película, confirma dónde verla en Latinoamérica y no reveles el desenlace. Dedica la segunda mitad a lo que nos enseña la historia, con una lección concreta para la vida diaria.",
+    "cierre": "¿La vas a ver? Déjalo en los comentarios"
+   },
+   {
+    "title": "Película basada en hechos reales de alguien a quien nadie le creyó",
+    "prompt": "Elige UNA película sobre un caso real en el que una persona común dijo la verdad cuando nadie le creía. Verifica qué pasó de verdad y qué inventó la película, confirma dónde verla en Latinoamérica y no reveles el desenlace. Dedica la segunda mitad a lo que nos enseña la historia, con una lección concreta para la vida diaria.",
+    "cierre": "¿La vas a ver? Déjalo en los comentarios"
+   },
+   {
     "title": "Thriller psicológico reciente en tendencia que atrapa desde el minuto uno",
     "prompt": "Busca UNA sola película o serie de thriller psicológico estrenada recientemente o en tendencia actual en streaming. Confirma en qué plataforma se ve en Latinoamérica, da la premisa SIN SPOILERS y usa el gancho «Esta película/serie te recomiendo verla: <NOMBRE>…». Dedica la segunda mitad a lo que nos enseña la historia, con una lección concreta para la vida diaria.",
     "cierre": "¿La vas a ver? Déjalo en los comentarios"

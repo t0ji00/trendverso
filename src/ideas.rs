@@ -45,8 +45,23 @@ fn leer(red: &str) -> Vec<Value> {
     read_json(&archivo(red)).and_then(|v| v.as_array().cloned()).unwrap_or_default()
 }
 
+/// Películas y series sobre casos reales: tienen prioridad en las sugerencias de cine.
+fn caso_real(t: &str) -> bool {
+    t.to_lowercase().contains("hechos reales")
+}
+
+/// Las ideas sin usar, de la más nueva a la más vieja y con los casos reales primero.
 pub fn nuevas(red: &str) -> Vec<Value> {
-    leer(red).into_iter().rev().filter(|i| gs(i, "estado") == "nueva").collect()
+    let mut v: Vec<Value> = leer(red).into_iter().rev().filter(|i| gs(i, "estado") == "nueva").collect();
+    v.sort_by_key(|i| !caso_real(&gs(i, "formato")));
+    v
+}
+
+/// Una al azar; dos de cada tres veces sale un caso real, si hay.
+fn preferida<'a>(v: &[&'a Value], campo: &str) -> &'a Value {
+    let reales: Vec<&Value> = v.iter().copied().filter(|i| caso_real(&gs(i, campo))).collect();
+    let de = if !reales.is_empty() && azar(3) < 2 { &reales } else { v };
+    de[azar(de.len())]
 }
 
 /// Cambia el estado de las ideas que cumplan; dice si tocó alguna.
@@ -160,7 +175,14 @@ fn combinaciones(red: &str, n: usize) -> Vec<Value> {
             let k = van.entry(g.clone()).or_default();
             // En finanzas, el formato tiene que ser del mismo tipo que el subtema
             let f: Vec<&String> = formas.iter().filter(|f| red != "facebook" || tipo(f) == g).collect();
-            let forma = f[if red == "facebook" { *k } else { i } % f.len()];
+            // En cine, la mitad de cada tanda son casos reales
+            let (reales, otras): (Vec<&String>, Vec<&String>) = f.into_iter().partition(|f| red == "youtube" && caso_real(f));
+            let forma = if reales.is_empty() {
+                otras[if red == "facebook" { *k } else { i } % otras.len()]
+            } else {
+                let de = if i % 2 == 0 { &reales } else { &otras };
+                de[i / 2 % de.len()]
+            };
             let c = json!({"style": g, "subtema": lote[*k % lote.len()], "formato": forma});
             *k += 1;
             c
@@ -261,7 +283,7 @@ pub fn al_azar(red: &str, menos: &str) -> Value {
         let v = nuevas(&red);
         let libres: Vec<&Value> = v.iter().filter(|i| normal(&gs(i, "title")) != ex).collect();
         if !libres.is_empty() {
-            let i = libres[azar(libres.len())];
+            let i = preferida(&libres, "formato");
             return json!({
                 "ok": true, "platform": red, "niche": format!("{} · idea original", etiqueta(&red)), "style": gs(i, "style"),
                 "title": i["title"], "prompt": i["prompt"], "cierre": i["cierre"], "voice_mode": i["voice_mode"],
@@ -284,7 +306,7 @@ pub fn al_azar(red: &str, menos: &str) -> Value {
     if v.is_empty() {
         v = banco.iter().filter(|i| normal(&gs(i, "title")) != ex).collect();
     }
-    let i = v[azar(v.len())];
+    let i = preferida(&v, "title");
     let st = gs(i, "style");
     let nicho = match (red.as_str(), st.as_str()) {
         ("facebook", "cifra") => "Finanzas · Cifra en el tiempo · 60-70s".into(),
@@ -340,6 +362,7 @@ mod tests {
     fn combinaciones_completas() {
         for r in ["facebook", "youtube", "instagram"] {
             let c = combinaciones(r, 12);
+            assert!(r != "youtube" || c.iter().filter(|x| caso_real(&gs(x, "formato"))).count() == 6);
             assert!(c.len() == 12 && c.iter().all(|x| !gs(x, "subtema").is_empty() && !gs(x, "formato").is_empty()), "{r}");
         }
     }
