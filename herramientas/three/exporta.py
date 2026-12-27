@@ -114,7 +114,10 @@ try:
         if a.foto:
             for f in range(F0 - 25, F1 + 3): a.tabla[f] = a.col.paso(huesos(actua(max(seg(f), t0 if f < F0 else 0))[a.nom]), piso)
     [cuadro(f) for f in range(F0 - 1, F1 + 2)]; lineal(); lut()
-    # cielo
+    # cielo: un lugar cerrado puede venir sin él o con un color liso (la oficina, 27 dic 2026); entra el de estudio con la misma luz, casi nada si no tenía
+    if not (sc.world and sc.world.node_tree and any(n.type == "TEX_ENVIRONMENT" for n in sc.world.node_tree.nodes)):
+        import ph; lisos = [n for n in (sc.world.node_tree.nodes if sc.world and sc.world.node_tree else []) if n.type == "BACKGROUND"]
+        ph.cielo("estudio", (0, -1), 2 * float(lisos[0].inputs["Strength"].default_value) if lisos else .001, camara=False, sol=False, color_fondo=tuple(lisos[-1].inputs["Color"].default_value[:3]) if lisos else (.05, .05, .05)); print("SIN CIELO: entra el de estudio")
     nt = sc.world.node_tree; env = next(n for n in nt.nodes if n.type == "TEX_ENVIRONMENT"); bg = next(n for n in nt.nodes if n.type == "BACKGROUND" and n.inputs["Color"].is_linked); cubo(env.image, next(n for n in nt.nodes if n.type == "MAPPING").inputs["Rotation"].default_value[2], bg.inputs["Strength"].default_value, visto=not any(n.type == "LIGHT_PATH" for n in nt.nodes))
     # lo que hace Three.js (naturaleza.ts): los pedidos van tal cual; las mallas sencillas que reemplaza no salen
     NAT = json.loads(sc.get("naturaleza", "[]")); SOL = next((o for o in sc.objects if o.type == "LIGHT" and o.data.type == "SUN" and not o.hide_render), None)
