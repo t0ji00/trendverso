@@ -222,7 +222,8 @@ try:
                 for st in ly.strips:
                     for cb in st.channelbags: [cb.fcurves.remove(fc) for fc in list(cb.fcurves) if fc.data_path == "hide_render"]
     sc.frame_start, sc.frame_end = F0, F1 + 1; print("OBJETOS", len(sc.objects), "TRIANGULOS", sum(len(p.vertices) - 2 for o in sc.objects if o.type == "MESH" for p in o.data.polygons)); print("RAROS", RARO)
-    bpy.ops.export_scene.gltf(filepath=f"{OUT}/{NOM}.glb", export_format="GLB", export_yup=True, export_apply=False, export_animations=True, export_animation_mode="SCENE", export_force_sampling=True, export_anim_slide_to_zero=True, export_frame_range=True, export_vertex_color="ACTIVE", export_tangents=False, export_lights=False, export_extras=True, export_cameras=False, export_image_format="AUTO", export_optimize_animation_size=True, export_morph_normal=False)
+    sc.frame_set(F0)      # la pose de base sale de este cuadro; si no, Blender usa el 0 y un parpadeo antes de la toma deja los párpados escondidos
+    bpy.ops.export_scene.gltf(filepath=f"{OUT}/{NOM}.glb", export_format="GLB", export_yup=True, export_apply=False, export_animations=True, export_animation_mode="SCENE", export_force_sampling=True, export_anim_slide_to_zero=True, export_frame_range=True, export_vertex_color="ACTIVE", export_tangents=False, export_lights=False, export_extras=True, export_cameras=False, export_image_format="AUTO", export_optimize_animation_size=True, export_current_frame=True, export_morph_normal=False)
     print("EXPORTADO", NOM)
 except Exception: traceback.print_exc(); print("ERROR EXPORTAR")
 sys.stdout.flush(); os._exit(0)
