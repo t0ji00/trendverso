@@ -497,7 +497,8 @@ pub fn mezclar(dir: &Path, musica: &Value, fija: Option<&str>) -> Result<()> {
         bail!("la voz dura menos de un segundo");
     }
     voz.resize(n, 0.0);
-    chasquidos(&mut voz);
+    let palabras: Vec<(usize, usize)> = arr(&t, "words").iter().map(|w| ((gf(w, "t0") * S) as usize, (gf(w, "t1") * S) as usize)).collect();
+    chasquidos(&mut voz, &palabras);
     let nivel = suave(&maximo(&voz.iter().map(|v| v.abs()).collect::<Mono>(), SR / 20), SR * 8 / 100);
     let mut habla: Vec<bool> = nivel.iter().map(|v| *v > 0.04).collect();
     let primera = habla.iter().position(|b| *b).unwrap_or(0) as f64 / S;
@@ -775,7 +776,8 @@ pub fn mezclar(dir: &Path, musica: &Value, fija: Option<&str>) -> Result<()> {
 }
 
 /// Silencia ruiditos sueltos: menos de 0,25 s de sonido con silencio a los dos lados.
-fn chasquidos(v: &mut [f64]) {
+/// Una palabra corta dicha bajito entre dos pausas también es así («muere», Flash, 27 dic 2026): lo que el oído reconoció no se toca.
+fn chasquidos(v: &mut [f64], palabras: &[(usize, usize)]) {
     let e = suave(&v.iter().map(|x| x.abs()).collect::<Mono>(), SR / 100);
     let mut segs: Vec<(usize, usize)> = vec![];
     let mut ini = None;
@@ -795,7 +797,8 @@ fn chasquidos(v: &mut [f64]) {
     for (i, &(a, b)) in segs.iter().enumerate() {
         let antes = a - if i > 0 { segs[i - 1].1 } else { 0 };
         let despues = segs.get(i + 1).map_or(v.len(), |s| s.0) - b;
-        if b - a < SR / 4 && antes > SR * 3 / 10 && despues > SR * 3 / 10 {
+        let dicho: usize = palabras.iter().map(|p| b.min(p.1).saturating_sub(a.max(p.0))).sum();
+        if dicho * 2 < b - a && b - a < SR / 4 && antes > SR * 3 / 10 && despues > SR * 3 / 10 {
             let fin = (b + SR / 50).min(v.len());
             v[a.saturating_sub(SR / 100)..fin].fill(0.0);
         }
@@ -907,7 +910,11 @@ mod tests {
     fn quita_chasquidos() {
         let mut v = vec![0.0; 3 * SR];
         v[SR..SR + 2000].fill(0.5);
-        chasquidos(&mut v);
+        let mut dicho = v.clone();
+        chasquidos(&mut v, &[(0, SR / 2)]);
         assert!(v.iter().all(|x| *x == 0.0));
+        // El mismo sonido dentro de una palabra del guion se queda
+        chasquidos(&mut dicho, &[(SR - 500, SR + 3000)]);
+        assert!(dicho[SR + 1000] == 0.5);
     }
 }
