@@ -5,7 +5,7 @@ use crate::modelos::Ctx;
 use crate::util::*;
 use crate::{animacion, log, sv, tx};
 use anyhow::{Result, bail};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const Q: &str = "video_editor";
 
@@ -39,7 +39,18 @@ pub fn editar(ctx: &mut Ctx, s: &Settings) -> Result<()> {
     Ok(())
 }
 
+const FALLO: &str = "La animación HyperFrames falló dos veces";
+
+/// La marca de un intento anterior que falló no debe dejar sin programar el que sale bien. Las demás marcas se respetan.
+fn quitar_marca(dir: &Path) {
+    let f = dir.join("retener.txt");
+    if read_lossy(&f).is_some_and(|t| t.starts_with(FALLO)) {
+        let _ = std::fs::rename(&f, dir.join("retener_resuelto.txt"));
+    }
+}
+
 fn animado(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
+    quitar_marca(&ctx.dir);
     let e = match animacion::render(ctx, s) {
         Ok(v) => {
             log!(Q, "Video listo (animador libre, {}): {}", animacion::elegida(ctx), ps(&v));
@@ -61,7 +72,7 @@ fn animado(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
             if es_limite(&e) {
                 bail!("Límite del plan alcanzado: el video espera (hit your limit). {}", cut(&e, 200));
             }
-            let m = format!("La animación HyperFrames falló dos veces; video detenido (sin respaldo kit/lemo): {}", cut(&e, 240));
+            let m = format!("{FALLO}; video detenido (sin respaldo kit/lemo): {}", cut(&e, 240));
             log!(Q, "{m}");
             std::fs::write(ctx.dir.join("retener.txt"), &m)?;
             bail!(m)
@@ -129,4 +140,22 @@ fn subtitulos(ctx: &Ctx) -> Result<()> {
     let s: Vec<String> =
         l.iter().enumerate().map(|(i, (a, b, x))| format!("{}\n{} --> {}\n{x}\n", i + 1, srt_time(*a), srt_time(*b))).collect();
     Ok(std::fs::write(ctx.dir.join("subtitles.srt"), s.join("\n"))?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn solo_quita_su_marca() {
+        let d = std::env::temp_dir().join(format!("tv_marca_{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("retener.txt");
+        std::fs::write(&f, "Chequeo técnico: negro").unwrap();
+        quitar_marca(&d);
+        assert!(f.exists());
+        std::fs::write(&f, format!("{FALLO}; video detenido")).unwrap();
+        quitar_marca(&d);
+        assert!(!f.exists() && d.join("retener_resuelto.txt").exists());
+    }
 }
