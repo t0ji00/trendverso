@@ -48,6 +48,7 @@ Studio solo escucha en esta Mac. Para abrirlo desde tu teléfono se usa [Tailsca
 - **Video completo en 3D** (`herramientas/blender/video3d/` y `herramientas/three/`): personajes de palitos, mundos y lugares propios, dibujo con Three.js, detección de choques y una sola revisión antes de dibujar.
 - **Resúmenes de películas y series** en dos partes.
 - **Marca de agua** que cambia sola de sitio en los cortes de escena, cada 5 a 10 segundos, fuera de los subtítulos y de los botones de TikTok, Reels y Shorts. Los videos de canicas y sus clips llevan la suya.
+- **Voz con matices**: antes de grabar, un paso marca susurros, énfasis y cambios de tono, y Eleven v4 los actúa. Las marcas nunca llegan a los subtítulos. Se apaga con `ELEVENLABS_MODEL=eleven_multilingual_v2`.
 - **Videos satisfactorios de canicas** en 3D: `trendverso/satisfactorio/` calcula el recorrido, con una canica por melodía, y `herramientas/canicas/` lo dibuja con Three.js.
 
 ## Cómo está organizado

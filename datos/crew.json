@@ -128,6 +128,38 @@
    }
   }
  },
+ "TONO_SCHEMA": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "lines"
+  ],
+  "properties": {
+   "lines": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scene",
+      "line",
+      "tono"
+     ],
+     "properties": {
+      "scene": {
+       "type": "integer"
+      },
+      "line": {
+       "type": "integer"
+      },
+      "tono": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
  "_CARD": [
   "cero",
   "uno",

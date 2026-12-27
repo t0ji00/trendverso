@@ -220,6 +220,49 @@ pub fn pronunciacion(ctx: &mut Ctx, s: &Settings) -> Result<()> {
     ctx.save_story()
 }
 
+/// Marca dónde susurrar, subir la voz o cambiar de tono. Solo toca las frases que aún no tienen marcas.
+/// Si falla, el video sigue con la voz sin marcas.
+pub fn tonos(ctx: &mut Ctx, s: &Settings) -> Result<()> {
+    // Con la voz ya grabada no se marca nada: cambiaría el audio de un video dibujado
+    if ctx.dir.join("audio/voz.wav").exists() {
+        return Ok(());
+    }
+    marcar_tonos(ctx, s)
+}
+
+pub fn marcar_tonos(ctx: &mut Ctx, s: &Settings) -> Result<()> {
+    if s.is_mock() || s.voice_provider != "elevenlabs" || !crate::voz::modelo_actua(&s.elevenlabs_model) {
+        return Ok(());
+    }
+    let Some(st) = ctx.story.as_ref().filter(|st| st.scenes.iter().flat_map(|e| &e.lines).any(|l| !l.marcada())) else { return Ok(()) };
+    let l: Value = st
+        .scenes
+        .iter()
+        .flat_map(|e| e.lines.iter().enumerate().map(|(n, l)| json!({"scene": e.index, "line": n, "say": l.voz()})))
+        .collect();
+    let sys = tx!("crew.tonos.system"; ordenes(&["Voz"]));
+    let d = match Pedido::new("pronunciacion", &sys, &dumps_in(&l, 1), dato!("crew", "TONO_SCHEMA")).model(&s.model_pronounce).json(s) {
+        Ok(d) => d,
+        Err(e) => {
+            log!("tonos", "Sin marcas de tono ({}); la voz sigue sin ellas.", cut(&e.to_string(), 160));
+            return Ok(());
+        }
+    };
+    let (mut n, mut mal) = (0, 0);
+    for e in arr(&d, "lines") {
+        let Some(l) = linea(ctx.story.as_mut().unwrap(), e).filter(|l| !l.marcada()) else { continue };
+        let antes = std::mem::replace(&mut l.tono, gs(e, "tono").trim().to_string());
+        if l.marcada() {
+            n += 1;
+        } else {
+            l.tono = antes;
+            mal += 1;
+        }
+    }
+    log!("tonos", "Tono de voz marcado en {n} frases{}.", if mal > 0 { format!(" ({mal} descartadas: cambiaban las palabras)") } else { String::new() });
+    ctx.save_story()
+}
+
 // --- Arte -------------------------------------------------------------------------
 
 /// Últimos valores distintos de una clave en art.json de otros videos.

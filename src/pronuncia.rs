@@ -193,9 +193,57 @@ pub fn sin_marcas(t: &str) -> String {
     re!(r"\[\[en:(.*?)\]\]").replace_all(t, "$1").into_owned()
 }
 
+/// Marcas de actuación del guion y cómo se le piden a Eleven v4.
+const TONOS: [(&str, &str); 8] = [
+    ("susurro", "whispering"),
+    ("fuerte", "strong, serious voice"),
+    ("curioso", "curious, intrigued voice"),
+    ("animado", "excited, brighter voice"),
+    ("serio", "low, serious voice"),
+    ("calido", "warm, conversational voice"),
+    ("alarma", "voice rising, alarmed"),
+    ("broma", "amused voice"),
+];
+
+pub fn sin_tonos(t: &str) -> String {
+    let t = re!(r"\{[^{}]*\}|\*").replace_all(t, " ");
+    let t = re!(r"\s{2,}").replace_all(&t, " ");
+    re!(r"\s+([,.;:?!])").replace_all(t.trim(), "$1").into_owned()
+}
+
+/// "{susurro} ¿Aceptas?" → "[whispering] ¿Aceptas?"; "*cinco* años" → "CINCO años". Lo desconocido se quita.
+pub fn con_tonos(t: &str) -> String {
+    let (mut o, mut i) = (vec![], 0);
+    let limpio = |x: &str| sin_marcas(&spoken(x));
+    for m in re!(r"\{([^{}]*)\}|\*([^*]+)\*").captures_iter(t) {
+        let g = m.get(0).unwrap();
+        o.push(limpio(&t[i..g.start()]));
+        if let Some(p) = m.get(2) {
+            o.push(limpio(p.as_str()).to_uppercase());
+        } else if let Some(x) = TONOS.iter().find(|x| x.0 == m[1].trim().to_lowercase()) {
+            o.push(format!("[{}]", x.1));
+        }
+        i = g.end();
+    }
+    o.push(limpio(&t[i..]));
+    let o = o.into_iter().filter(|x| !x.trim().is_empty()).collect::<Vec<_>>().join(" ").replace('*', "");
+    re!(r"\s+([,.;:?!])").replace_all(o.trim(), "$1").into_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tonos() {
+        let t = "{serio} Pagas *cinco* años. {susurro} ¿Aceptas? {raro} Con [[en:Spider-Man]], no.";
+        assert_eq!(con_tonos(t), "[low, serious voice] Pagas CINCO años. [whispering] ¿Aceptas? Con Spider-Man, no.");
+        assert_eq!(sin_tonos(t), "Pagas cinco años. ¿Aceptas? Con [[en:Spider-Man]], no.");
+        let mut l = crate::modelos::Line { speaker: String::new(), text: "Hola".into(), say: "Hola, tú".into(), tono: "{susurro} Hola, *tú*".into() };
+        assert_eq!(l.actuada(), "{susurro} Hola, *tú*");
+        l.say = "Otra cosa".into();
+        assert_eq!(l.actuada(), "Otra cosa");
+    }
 
     #[test]
     fn numeros() {

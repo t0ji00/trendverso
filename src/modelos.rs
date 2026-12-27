@@ -55,9 +55,27 @@ pub struct Line {
     pub text: String,
     #[serde(default, deserialize_with = "n")]
     pub say: String,
+    /// La misma frase de `say` con marcas de actuación: {susurro}, {fuerte}, *palabra*…
+    #[serde(default, deserialize_with = "n", skip_serializing_if = "String::is_empty")]
+    pub tono: String,
 }
 
 impl Line {
+    /// La frase con sus marcas; si la frase cambió después de marcarla, va sin marcas.
+    pub fn actuada(&self) -> &str {
+        if self.marcada() { &self.tono } else { self.voz() }
+    }
+
+    /// ¿Las marcas corresponden a la frase de ahora?
+    pub fn marcada(&self) -> bool {
+        let igual = |a: &str, b: &str| {
+            let f = |t: &str| t.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+            f(a) == f(b)
+        };
+        !self.tono.is_empty() && igual(&crate::pronuncia::sin_tonos(&self.tono), self.voz())
+    }
+
+
     /// Lo que se lee en voz alta
     pub fn voz(&self) -> &str {
         if self.say.is_empty() { &self.text } else { &self.say }

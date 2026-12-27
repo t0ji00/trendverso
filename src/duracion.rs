@@ -54,6 +54,7 @@ pub fn ajustar(ctx: &mut Ctx, s: &Settings) -> Result<()> {
             log!("duracion", "No pude corregir el guion ({})", cut(&e.to_string(), 160));
             continue;
         }
+        crate::crew::marcar_tonos(ctx, s)?;
         voz::generar(ctx, s)?;
         voz::tiempos(ctx, s)?;
     }

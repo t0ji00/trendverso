@@ -506,8 +506,9 @@ pub fn revisor_guion(ctx: &mut Ctx, s: &Settings) -> Result<()> {
 type Paso = (&'static str, fn(&mut Ctx, &Settings) -> Result<()>);
 
 pub fn editor(ctx: &mut Ctx, s: &Settings) -> Result<()> {
-    let pasos: [Paso; 9] = [
+    let pasos: [Paso; 10] = [
         ("Pronouncer", crew::pronunciacion),
+        ("Tonos", crew::tonos),
         ("VoiceGenerator", voz::generar),
         ("Timing", voz::tiempos),
         ("ArtDirector", crew::director_arte),

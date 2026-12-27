@@ -5,7 +5,7 @@ use crate::dif::{Dif, Op};
 use crate::http;
 use crate::media::*;
 use crate::modelos::*;
-use crate::pronuncia::{number_words, sin_marcas, spoken};
+use crate::pronuncia::{con_tonos, number_words, sin_marcas, sin_tonos, spoken};
 use crate::textos::dumps;
 use crate::util::*;
 use crate::wav;
@@ -19,6 +19,11 @@ const EDGE: [[&str; 3]; 2] = [
     ["es-MX-JorgeNeural", "es-ES-AlvaroNeural", "es-CO-GonzaloNeural"],
     ["es-DO-RamonaNeural", "es-MX-DaliaNeural", "es-ES-ElviraNeural"],
 ];
+
+/// Modelos que obedecen marcas como [whispering].
+pub fn modelo_actua(m: &str) -> bool {
+    ["eleven_v4", "eleven_v3"].iter().any(|x| m.starts_with(x))
+}
 
 fn genero(estilo: &str) -> &'static str {
     let s = estilo.to_lowercase();
@@ -125,7 +130,14 @@ impl<'a> Voz<'a> {
         }
     }
 
+    /// Solo Eleven v4 (y v3) actúa las marcas de tono; las demás voces reciben la frase limpia.
+    fn actua(&self) -> bool {
+        self.tipo == Tipo::Eleven && modelo_actua(&self.s.elevenlabs_model)
+    }
+
     pub fn decir(&self, text: &str, voz: &str, out: &Path) -> Result<PathBuf> {
+        let limpio = if self.actua() { text.to_string() } else { sin_tonos(text) };
+        let text = limpio.as_str();
         match self.tipo {
             Tipo::Simulada => {
                 wav::silencio(out, (text.split_whitespace().count() as f64 / 2.6).max(1.0))?;
@@ -152,7 +164,8 @@ impl<'a> Voz<'a> {
     }
 
     fn eleven(&self, text: &str, voz: &str, out: &Path) -> Result<PathBuf> {
-        let mut text = sin_marcas(&spoken(text)).trim().to_string();
+        let v4 = self.actua();
+        let mut text = if v4 { con_tonos(text) } else { sin_marcas(&spoken(text)).trim().to_string() };
         if !text.is_empty() && !text.ends_with(['.', '!', '?', '…']) {
             text.push('.');
         }
@@ -175,9 +188,13 @@ impl<'a> Voz<'a> {
             "text": text, "model_id": self.s.elevenlabs_model, "language_code": "es",
             "voice_settings": {"stability": st, "similarity_boost": 0.8, "style": sty, "use_speaker_boost": true, "speed": 1.0},
         });
+        if v4 {
+            let st = if self.estable { 0.75 } else { 0.5 };
+            body["voice_settings"] = json!({"stability": st, "similarity_boost": 0.8, "use_speaker_boost": true, "clone_strength": 0.0});
+        }
         for (k, v) in [("previous_text", &self.contexto.0), ("next_text", &self.contexto.1)] {
             if !v.is_empty() {
-                body[k] = json!(sin_marcas(v));
+                body[k] = json!(sin_marcas(&sin_tonos(v)));
             }
         }
         let url = format!("https://api.elevenlabs.io/v1/text-to-speech/{voz}?output_format=mp3_44100_192");
@@ -299,10 +316,11 @@ impl<'a> Voz<'a> {
         let todas: Vec<(&Scene, usize, &Line)> =
             st.scenes.iter().flat_map(|s| s.lines.iter().enumerate().map(move |(n, l)| (s, n, l))).collect();
         let h: Vec<String> = todas.iter().map(|x| rom(x.2.voz())).collect();
+        let act: Vec<String> = todas.iter().map(|x| rom(x.2.actuada())).collect();
         let mut arch = vec![];
         for (i, (s, n, l)) in todas.iter().enumerate() {
             self.rodear(&h, i);
-            arch.push(self.decir(&h[i], &voces[&l.speaker], &dir.join(format!("scene{:02}_line{n:02}.mp3", s.index)))?);
+            arch.push(self.decir(&act[i], &voces[&l.speaker], &dir.join(format!("scene{:02}_line{n:02}.mp3", s.index)))?);
         }
         self.contexto = Default::default();
         let oido = match oido_varios(&arch, &self.s.whisper_model) {
@@ -330,7 +348,7 @@ impl<'a> Voz<'a> {
                     self.rodear(&h, i);
                     self.estable = true;
                     let otra = self
-                        .decir(&h[i], &voces[&todas[i].2.speaker], f)
+                        .decir(&act[i], &voces[&todas[i].2.speaker], f)
                         .and_then(|_| oido_varios(std::slice::from_ref(f), &self.s.whisper_model))
                         .map(|o| dicho(&o, f));
                     match otra {
@@ -500,6 +518,9 @@ fn sin_colas(p: &Path) -> PathBuf {
     if ff(&sv!["-i", ps(p), "-af", tx!("voice_generator.sin_colas.af"), ps(&out)]).is_err() || !out.exists() {
         return p.into();
     }
+    if read_lossy(&p.with_extension("texto")).is_some_and(|t| t.contains("[whispering]")) {
+        let _ = nivelar(&out);
+    }
     let _ = sin_golpe(&out);
     seguido(&out);
     out
@@ -514,6 +535,31 @@ fn seguido(p: &Path) {
     } else {
         let _ = std::fs::remove_file(&tmp);
     }
+}
+
+/// Sube los susurros, que salen unos 15 dB por debajo, hasta que se oigan con música y en un teléfono.
+fn nivelar(p: &Path) -> Result<()> {
+    const META: f32 = -24.0;
+    let mut a = wav::leer(p)?;
+    let w = (a.sr as usize / 50) * a.ch;
+    let pot: Vec<f32> = a.x.chunks(w).map(|c| c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).collect();
+    let db = |x: f32| 10.0 * (x + 1e-10).log10();
+    // Nivel de cada momento: media de medio segundo, contando solo donde hay voz
+    let gan: Vec<f32> = (0..pot.len())
+        .map(|i| {
+            let v: Vec<f32> = pot[i.saturating_sub(12)..(i + 13).min(pot.len())].iter().copied().filter(|x| db(*x) > -52.0).collect();
+            if v.len() < 4 { 0.0 } else { (META - db(v.iter().sum::<f32>() / v.len() as f32)).clamp(0.0, 15.0) }
+        })
+        .collect();
+    let suave: Vec<f32> =
+        (0..gan.len()).map(|i| { let v = &gan[i.saturating_sub(4)..(i + 5).min(gan.len())]; v.iter().sum::<f32>() / v.len() as f32 }).collect();
+    for (i, c) in a.x.chunks_mut(w).enumerate() {
+        let (g0, g1, n) = (suave[i], suave[(i + 1).min(suave.len() - 1)], c.len() as f32);
+        for (k, v) in c.iter_mut().enumerate() {
+            *v = (*v * 10f32.powf((g0 + (g1 - g0) * k as f32 / n) / 20.0)).clamp(-0.97, 0.97);
+        }
+    }
+    wav::escribir(p, &a)
 }
 
 fn sin_golpe(p: &Path) -> Result<()> {
@@ -656,7 +702,7 @@ fn grabar(ctx: &Ctx, s: &Settings, v: &mut Voz, st: &mut Story, voces: &HashMap<
     for e in &st.scenes {
         let mut partes = vec![];
         for (n, l) in e.lines.iter().enumerate() {
-            partes.push(sin_colas(&v.decir(&rom(l.voz()), &voces[&l.speaker], &archivo(e, n, v.ext()))?));
+            partes.push(sin_colas(&v.decir(&rom(l.actuada()), &voces[&l.speaker], &archivo(e, n, v.ext()))?));
         }
         if !partes.is_empty() {
             audios.push((e.index, concat_audio(&partes, &dir.join(format!("scene{:02}", e.index)), s.line_pause)?));
@@ -682,7 +728,7 @@ pub fn regrabar(ctx: &Ctx, s: &Settings, escenas: &[i64]) -> Result<()> {
         v.tanda(&jobs)?;
     }
     for e in el {
-        let p = e.lines.iter().enumerate().map(|(n, l)| v.decir(&rom(l.voz()), &voz, &archivo(e, n))).collect::<Result<Vec<_>>>()?;
+        let p = e.lines.iter().enumerate().map(|(n, l)| v.decir(&rom(l.actuada()), &voz, &archivo(e, n))).collect::<Result<Vec<_>>>()?;
         concat_audio(&p, &dir.join(format!("scene{:02}", e.index)), s.line_pause)?;
         log!("voice_generator", "Escena {} grabada de nuevo.", e.index);
     }
