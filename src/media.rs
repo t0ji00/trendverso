@@ -208,16 +208,16 @@ fn recorrido(notas: &[Vec<f64>], cortes: &[usize]) -> Vec<(usize, usize)> {
 pub fn watermark(dir: &Path, video: &Path) {
     let art = read_json(&dir.join("art.json")).unwrap_or_default();
     let op = num(&art["watermark"]["opacity"]).unwrap_or(0.8).clamp(0.7, 0.9);
-    poner_marca("marca_agua.png", video, op);
+    poner_marca("marca_agua.png", video, op, 1.0);
 }
 
-/// Pone la marca de `marca/logos-y-banners`. Si falta el archivo o algo falla, el video se queda como estaba.
-pub fn poner_marca(logo: &str, video: &Path, op: f64) {
+/// Pone la marca de `marca/logos-y-banners`; `hasta` es la parte de la altura donde puede ir (1.0 = toda). Si falta el archivo o algo falla, el video se queda como estaba.
+pub fn poner_marca(logo: &str, video: &Path, op: f64, hasta: f64) {
     let logo = crate::config::root("marca/logos-y-banners").join(logo);
     if !logo.exists() || !video.exists() {
         return;
     }
-    match marca_movil(&logo, video, op) {
+    match marca_movil(&logo, video, op, hasta) {
         Ok(n) => log!("lemo", "Marca de agua aplicada: cambia de sitio {} veces ({:.0}%).", n.saturating_sub(1), op * 100.0),
         Err(e) => {
             log!("lemo", "No pude poner la marca de agua: {e}");
@@ -226,7 +226,7 @@ pub fn poner_marca(logo: &str, video: &Path, op: f64) {
     }
 }
 
-fn marca_movil(logo: &Path, video: &Path, op: f64) -> Result<usize> {
+fn marca_movil(logo: &Path, video: &Path, op: f64, hasta: f64) -> Result<usize> {
     let d = duration(video)?;
     let tam = run(
         Command::new(find_bin("ffprobe").unwrap_or("ffprobe".into()))
@@ -238,7 +238,8 @@ fn marca_movil(logo: &Path, video: &Path, op: f64) -> Result<usize> {
     let (lw0, lh0) = image::image_dimensions(logo)?;
     let lw = 300;
     let lh = lw * lh0 / lw0;
-    let sitios = sitios_marca(w, h, lw);
+    let mut sitios = sitios_marca(w, h, lw);
+    sitios.retain(|s| s.1 as f64 <= h as f64 * hasta);
     // El video en gris y a un cuarto, para ver qué queda debajo de cada sitio y dónde cambia la escena
     let (mw, mh) = ((w / 4) as usize, (h / 4) as usize);
     let gris = tempfile::Builder::new().suffix(".gray").tempfile()?;
@@ -314,6 +315,6 @@ mod tests {
     #[ignore]
     fn marca_en_video() {
         let v = PathBuf::from(std::env::var("VIDEO").unwrap());
-        println!("{}", marca_movil(Path::new(&std::env::var("LOGO").unwrap()), &v, 0.8).unwrap());
+        println!("{}", marca_movil(Path::new(&std::env::var("LOGO").unwrap()), &v, 0.8, 0.3).unwrap());
     }
 }

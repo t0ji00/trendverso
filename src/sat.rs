@@ -810,7 +810,8 @@ fn hacer() -> Result<()> {
     let video = {
         let copia = out.join("video.mp4");
         std::fs::copy(&video, &copia)?;
-        poner_marca("marca_canicas.png", &copia, 0.8);
+        // Solo en el cielo: más abajo roza las canicas
+        poner_marca("marca_canicas.png", &copia, 0.8, 0.3);
         copia
     };
     let mut salidas = vec![out.clone()];
