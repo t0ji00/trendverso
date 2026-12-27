@@ -2,7 +2,7 @@
 //! `sat.c` calcula piezas, canicas y cámara; `herramientas/canicas` lo dibuja con Three.js.
 use crate::config::*;
 use crate::ia::Agente;
-use crate::media::{dur, ff};
+use crate::media::{dur, ff, poner_marca};
 use crate::procesos::{abrir_studio, yo};
 use crate::sat_musica::{self as musica, Partitura};
 use crate::textos::{dumps, dumps_in, format as formato};
@@ -806,7 +806,13 @@ fn hacer() -> Result<()> {
     if retener {
         write_atomic(&out.join("retener.txt"), "el autor lo revisa antes de publicar.\n".as_bytes())?;
     }
-    std::fs::copy(&video, out.join("video.mp4"))?;
+    // La marca va en la copia que se publica y de ahí salen los clips; la miniatura ya se tomó del video limpio
+    let video = {
+        let copia = out.join("video.mp4");
+        std::fs::copy(&video, &copia)?;
+        poner_marca("tiny-ai-wins-marca.png", &copia, 0.8);
+        copia
+    };
     let mut salidas = vec![out.clone()];
     let clips = &arr(&mundo, "clips")[..arr(&mundo, "clips").len().min(3)];
     for (n, c) in clips.iter().enumerate() {

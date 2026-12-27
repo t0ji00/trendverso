@@ -206,12 +206,17 @@ fn recorrido(notas: &[Vec<f64>], cortes: &[usize]) -> Vec<(usize, usize)> {
 
 /// Marca de agua del canal sobre el video ya montado: cada 5 a 10 segundos se desvanece y aparece en otro sitio.
 pub fn watermark(dir: &Path, video: &Path) {
-    let logo = crate::config::root("marca/logos-y-banners/marca_agua.png");
+    let art = read_json(&dir.join("art.json")).unwrap_or_default();
+    let op = num(&art["watermark"]["opacity"]).unwrap_or(0.8).clamp(0.7, 0.9);
+    poner_marca("marca_agua.png", video, op);
+}
+
+/// Pone la marca de `marca/logos-y-banners`. Si falta el archivo o algo falla, el video se queda como estaba.
+pub fn poner_marca(logo: &str, video: &Path, op: f64) {
+    let logo = crate::config::root("marca/logos-y-banners").join(logo);
     if !logo.exists() || !video.exists() {
         return;
     }
-    let art = read_json(&dir.join("art.json")).unwrap_or_default();
-    let op = num(&art["watermark"]["opacity"]).unwrap_or(0.8).clamp(0.7, 0.9);
     match marca_movil(&logo, video, op) {
         Ok(n) => log!("lemo", "Marca de agua aplicada: cambia de sitio {} veces ({:.0}%).", n.saturating_sub(1), op * 100.0),
         Err(e) => {
