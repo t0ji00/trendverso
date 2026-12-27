@@ -21,7 +21,8 @@ static V vm_mide(float t){ // lo que pide este momento: costado, avance y altura
 #define VM_CM 4096
 static V vm_c[VM_CM];static float vm_s[VM_CM];static int vm_cn;
 static float vm_su(float t){if(!vm_cn)return ml_sube(t)*(1-ss(tfin-1.5f,tfin,t));int c=(int)(t/VM_CP);float s=0,z=0;for(int i=c-12;i<=c+13;i++){float d=(i*VM_CP-t)/.18f,g=expf(-.5f*d*d);s+=g*vm_s[i<0?0:i>=vm_cn?vm_cn-1:i];z+=g;}return s/z;}
-static void vm_mide_todo(void){int n=(int)fminf(tfin/VM_CP+2,VM_CM);for(int i=0;i<n;i++)vm_s[i]=vm_su(i*VM_CP);vm_cn=n;for(int i=0;i<n;i++){float t=i*VM_CP;N=nb=0;NA=-1;ml_t=t;esc_nueva(vm_e,t,0,1,0);float su=vm_su(t);cam.y+=su;tgt.y+=su;vm_c[i]=vm_mide(t);}}
+#include "momentos_mundo.h"
+static void vm_mide_todo(void){int n=(int)fminf(tfin/VM_CP+2,VM_CM);for(int i=0;i<n;i++)vm_s[i]=vm_su(i*VM_CP);vm_cn=n;for(int i=0;i<n;i++){float t=i*VM_CP;N=nb=0;NA=-1;ml_t=t;esc_nueva(vm_e,t,0,1,0);float su=vm_su(t);cam.y+=su;tgt.y+=su;mo_camara(t);vm_c[i]=vm_mide(t);}}
 static void vm_camara(float t){float fu=1-ss(tfin-3.2f,tfin-.4f,t);if(fu<=0||!vm_cn)return;V m=v(0,0,0);float z=0;int c=(int)(t/VM_CP); // el recorrido entero se mide una vez y se suaviza: la cámara nunca da tirones
   for(int i=c-20;i<=c+21;i++){float d=(i*VM_CP-t)/.32f,g=expf(-.5f*d*d);m=add(m,mul(vm_c[i<0?0:i>=vm_cn?vm_cn-1:i],g));z+=g;}m=mul(m,fu/z);
   V f=norm(sub(tgt,cam)),rt=norm(v(-f.z,0,f.x)),up=crs(rt,f),w=add(add(mul(rt,m.x),mul(f,m.y)),mul(up,m.z));cam=add(cam,w);tgt=add(tgt,w);}
@@ -33,7 +34,7 @@ static void vm_prepara(Esc e){if(vm_listo||M<4)return;vm_listo=1;vm_dentro=1;vm_
   N=n;nb=m;NA=na;cam=c;tgt=g;fov=fv;vz_riel=vm_riel;vz_mete(0,0);vz_mete(1,1);
   for(int k=0;k<vz_n;k++){Voz*z=&vz[k];int b=z->bajo;for(int i=0;i<z->n;i++){float t=z->T[i],al=z->a[i];V p;if(voz_sitio)p=voz_sitio(b,t,al);else{p=vm_riel(k,t);p.y+=(al-.5f)*(b?.35f:.6f)*vz_S-.05f;
       float ce=b?.40f:.42f;if((i&&t-z->T[i-1]<ce)||(i<z->n-1&&z->T[i+1]-t<ce))p=add(p,mul(vm_lado(cl(idx(t),-9,M-1)),(b?(i&1?.18f:-.18f):(i&1?.32f:0)*(vm_l[0]<0?-1:1))*vz_S));}z->p[i]=p;}vz_mueve(z);}
-  if(vz_n)vm_mide_todo();N=n;nb=m;NA=na;cam=c;tgt=g;fov=fv;vm_dentro=0;}
+  mo_prepara();mo_mide_camara();if(vz_n)vm_mide_todo();fu_prepara();N=n;nb=m;NA=na;cam=c;tgt=g;fov=fv;vm_dentro=0;}
 static float vm_giro(int k,float t){V d=sub(vm_riel(k,t+.15f),vm_riel(k,t-.15f));return atan2f(d.z,d.x);}
 static void vm_pedestal(int k,V p,float w,V c,float g,float b){float S=vz_S,th=.08f*S,y=p.y-th-(1-b)*1.2f,a=(k?.42f:.23f)*S,h=fmaxf(.01f,(y-th-sy)*.5f);V cr=hexc(0xFFF1D6);
   for(int j=0;j<2;j++)boxy(v(p.x,y-.001f*j,p.z),w+j*PI/4,v(a*b,th,a*b),c,g,.10f);boxy(v(p.x,y-th*1.4f,p.z),w,v(a*1.12f*b,th*.4f,a*1.12f*b),cr,.1f+.4f*g,.08f);
@@ -46,7 +47,7 @@ static void vm_piezas(float t){float S=vz_S;for(int k=0;k<vz_n;k++){Voz*z=&vz[k]
           if(j%4==2&&m.y>sy+.1f){float h=(m.y-sy)*.5f;boxy(v(m.x,sy+h-.02f,m.z),0,v(.035f*S,h,.035f*S),hexc(0xC9A46A),0,.3f);}}}}}
     for(int i=1;i<(b?6:9);i++){V p=vz_centro(k,t-.030f*i-.05f);float q=z->r*(b?.20f:.30f)*(1-i/(b?6.f:9.f))+.01f;boxy(p,t*3+i*.7f,v(q,q,q),mix(z->pieza,v(1,1,1),.25f),.60f-.05f*i,.05f);}}}
 static void vm_mundo(Esc e,float t,int s,int todo,float u){ml_t=t;ml_prepara();vm_prepara(e);ml_t=t;esc_nueva(e,t,s,todo,u);
-  if(todo){float su=vm_su(t);cam.y+=su;tgt.y+=su;vm_camara(t);
-    int n0=N;vm_piezas(t);for(int i=n0;i<N;i++){Box*b=&B[i];V d=sub(b->c,cam);float q=ss(1.2f,2.6f,sqrtf(dot(d,d)));if(q<1)b->h=mul(b->h,fmaxf(q,.001f));}
+  if(todo){float su=vm_su(t);cam.y+=su;tgt.y+=su;mo_camara(t);vm_camara(t);mo_inicio(t);
+    int nm0=NA<0?N:NA;mo_mueve(0,nm0,t);int n0=N;vm_piezas(t);mo_mueve(n0,N,t);mo_aros(t);mo_fuegos(t);for(int i=n0;i<N;i++){Box*b=&B[i];V d=sub(b->c,cam);float q=ss(1.2f,2.6f,sqrtf(dot(d,d)));if(q<1)b->h=mul(b->h,fmaxf(q,.001f));}
     if(NA>=0&&NA<n0){static Box w[MB];int m=N-n0,a=NA;memcpy(w,B+n0,m*sizeof(Box));memmove(B+a+m,B+a,(n0-a)*sizeof(Box));memcpy(B+a,w,m*sizeof(Box));NA=a+m;}} // son piezas, no decorado
   for(int k=0;k<vz_n;k++){bola(s<0?0:s,vz_centro(k,t),vz[k].r,vz[k].col);nb++;}}

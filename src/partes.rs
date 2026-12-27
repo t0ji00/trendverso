@@ -137,6 +137,41 @@ pub fn slug(t: &str, n: usize) -> String {
     cut(&re!(r"[^a-z0-9]+").replace_all(&t.to_lowercase(), "-"), n).trim_matches('-').to_string()
 }
 
+/// Archivo y texto del tema de la parte 2.
+fn tema_segunda(run: &Path) -> (String, String) {
+    let t = gsd(&j(&run.join("story.json")), "title", &fname(run));
+    let t = re!(r"\s*\(Parte 1\)").replace_all(&t, "").into_owned();
+    let n = format!("000-youtube-{}-parte2.txt", slug(&t, 40));
+    (n, format!("[YOUTUBE] TEMA FIJO: {t} (Parte 2).\nPARTE 2 DE: {}\nVOZ: normal\n", fname(run)))
+}
+
+/// El tema de la parte 2 si lo que se está dibujando ahora es una parte 1.
+pub fn por_venir() -> Option<(String, String)> {
+    let r = ls(&root("output")).into_iter().filter(|d| d.is_dir() && fname(d).starts_with('2')).next_back()?;
+    let dibuja = r.join("video3d").is_dir() && !r.join("video.mp4").exists();
+    (gi(&datos(&r), "parte") == 1 && dibuja && !r.join("parte2.txt").exists()).then(|| tema_segunda(&r))
+}
+
+pub fn es_segunda(tema: &str) -> bool {
+    tema.contains("PARTE 2 DE:")
+}
+
+/// Carpeta de la parte 2 dentro de `base`, sin avisar todavía a la parte 1.
+pub fn adelantar(nf: &Path, base: &Path) -> Result<PathBuf> {
+    let p1 = primera(nf)?;
+    animacion_de(&p1);
+    carpeta_segunda(&p1, base)
+}
+
+/// La parte 1 sabe cuál es su parte 2.
+pub fn anotar_segunda(run: &Path) -> Result<()> {
+    let d = datos(run);
+    if gi(&d, "parte") != 2 {
+        return Ok(());
+    }
+    write_atomic(&root("output").join(gs(&d, "de")).join("parte2.txt"), (fname(run) + "\n").as_bytes())
+}
+
 pub fn crear_segunda(run: &Path) -> Result<()> {
     if gi(&datos(run), "parte") != 1 || run.join("parte2.txt").exists() {
         return Ok(());
@@ -145,10 +180,9 @@ pub fn crear_segunda(run: &Path) -> Result<()> {
         log!("partes", "La parte 1 quedó retenida: no pongo la parte 2 en la cola.");
         return Ok(());
     }
-    let t = gsd(&j(&run.join("story.json")), "title", &fname(run));
-    let t = re!(r"\s*\(Parte 1\)").replace_all(&t, "").into_owned();
-    let f = logs().join("temas").join(format!("000-youtube-{}-parte2.txt", slug(&t, 40)));
-    write_atomic(&f, format!("[YOUTUBE] TEMA FIJO: {t} (Parte 2).\nPARTE 2 DE: {}\nVOZ: normal\n", fname(run)).as_bytes())?;
+    let (n, t) = tema_segunda(run);
+    let f = logs().join("temas").join(n);
+    write_atomic(&f, t.as_bytes())?;
     log!("partes", "Parte 1 lista. La parte 2 va de primera en la cola: {}", fname(&f));
     Ok(())
 }
@@ -166,18 +200,49 @@ pub fn fecha_minima(run: &Path, red: &str, jobs: &[Value]) -> Option<DateTime<Lo
         .and_then(|t| parse_dt(&t))
 }
 
-fn preparar(nf: &Path) -> Result<(PathBuf, &'static str)> {
+fn primera(nf: &Path) -> Result<PathBuf> {
     let txt = read_lossy(nf).context("no encuentro el tema")?;
     let m = re!(r"PARTE 2 DE:\s*(\S.*)").captures(&txt).context("el tema no dice de qué video es la parte 2")?;
     let p1 = root("output").join(m[1].trim());
     if !p1.is_dir() {
         bail!("No encuentro la parte 1: {}", fname(&p1));
     }
+    Ok(p1)
+}
+
+fn carpeta_segunda(p1: &Path, base: &Path) -> Result<PathBuf> {
+    let n = fname(p1);
+    let nom = re!(r"^\d{8}-\d{6}-").replace(&n, "");
+    let nom = re!(r"-?parte-?1?$").replace(&nom, "");
+    let d = base.join(format!("{}-{}-parte-2", Local::now().format("%Y%m%d-%H%M%S"), cut(&nom, 40).trim_matches('-')));
+    std::fs::create_dir_all(&d)?;
+    for x in ["pick.json", "investigacion.json", "trends.json", "plataforma.txt", "marca.txt"] {
+        if p1.join(x).exists() {
+            std::fs::copy(p1.join(x), d.join(x))?;
+        }
+    }
+    write_atomic(&d.join("parte.json"), json!({"parte": 2, "de": n}).to_string().as_bytes())?;
+    Ok(d)
+}
+
+/// La parte 2 se anima igual que la 1.
+fn animacion_de(p1: &Path) {
+    if p1.join("video3d").is_dir() {
+        set_env("TV_3D_COMPLETO", "1");
+    } else if let Some(a) = read_lossy(&p1.join("animacion.txt")).filter(|a| a.trim().starts_with("hf:")) {
+        set_env("ANIMACION", &a.trim().replace(' ', ""));
+    }
+}
+
+fn preparar(nf: &Path) -> Result<(PathBuf, &'static str)> {
+    let p1 = primera(nf)?;
     let ya = p1.join("parte2.txt");
     if let Some(n) = read_lossy(&ya) {
         let d = root("output").join(n.trim());
         if d.is_dir() && !d.join("video.mp4").exists() {
-            let paso = if d.join("audio/mix.wav").exists() && d.join("storyboard.json").exists() {
+            let paso = if d.join("adelanto.json").exists() && !d.join("storyboard.json").exists() {
+                "voz_lista"
+            } else if d.join("audio/mix.wav").exists() && d.join("storyboard.json").exists() {
                 "montaje"
             } else if d.join("revision_guion.json").exists() {
                 "editor"
@@ -187,17 +252,7 @@ fn preparar(nf: &Path) -> Result<(PathBuf, &'static str)> {
             return Ok((d, paso));
         }
     }
-    let n = fname(&p1);
-    let base = re!(r"^\d{8}-\d{6}-").replace(&n, "");
-    let base = re!(r"-?parte-?1?$").replace(&base, "");
-    let d = root("output").join(format!("{}-{}-parte-2", Local::now().format("%Y%m%d-%H%M%S"), cut(&base, 40).trim_matches('-')));
-    std::fs::create_dir_all(&d)?;
-    for x in ["pick.json", "investigacion.json", "trends.json", "plataforma.txt", "marca.txt"] {
-        if p1.join(x).exists() {
-            std::fs::copy(p1.join(x), d.join(x))?;
-        }
-    }
-    write_atomic(&d.join("parte.json"), json!({"parte": 2, "de": n}).to_string().as_bytes())?;
+    let d = carpeta_segunda(&p1, &root("output"))?;
     write_atomic(&ya, (fname(&d) + "\n").as_bytes())?;
     Ok((d, "productor"))
 }
@@ -227,11 +282,7 @@ pub fn main() -> i32 {
         }
         Ok((d, paso)) => {
             let p1 = root("output").join(gs(&datos(&d), "de"));
-            if p1.join("video3d").is_dir() {
-                set_env("TV_3D_COMPLETO", "1");
-            } else if let Some(a) = read_lossy(&p1.join("animacion.txt")).filter(|a| a.trim().starts_with("hf:")) {
-                set_env("ANIMACION", &a.trim().replace(' ', ""));
-            }
+            animacion_de(&p1);
             crate::flujo::main(&sv!["--live", "--resume", ps(&d), "--from", paso, "--until", "evaluador"])
         }
     }

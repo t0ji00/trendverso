@@ -71,7 +71,7 @@ fn carpetas_responden(d: &Path) -> Result<()> {
 
 /// Momento a mitad del video donde se pide el like, para poner la pausa animada.
 pub fn buscar_pausa(lineas: &[Value], palabras: &[Value], dur: f64) -> Option<Value> {
-    let pide = re!(r"(?i)\blikes?\b|me gusta|s[ií]gue(me|nos)\b");
+    let pide = re!(r"(?i)\blikes?\b|me gusta|\bfollow\b|s[ií]gue(me|nos)\b");
     let t0 = |i: usize| gf(&lineas[i], "t0");
     let i = (0..lineas.len())
         .filter(|&i| pide.is_match(&gs(&lineas[i], "texto")) && 0.22 * dur < t0(i) && t0(i) < 0.74 * dur)
@@ -84,7 +84,7 @@ pub fn buscar_pausa(lineas: &[Value], palabras: &[Value], dur: f64) -> Option<Va
     }
     let ws: Vec<&Value> = palabras.iter().filter(|w| (a - 0.05..b).contains(&gf(w, "t0"))).collect();
     let en = |r: &regex::Regex| ws.iter().find(|w| r.is_match(&gs(w, "w"))).map(|w| gf(w, "t0"));
-    let sigue = en(re!(r"(?i)^s[ií]gue"));
+    let sigue = en(re!(r"(?i)^s[ií]gue|^follow"));
     let like = en(re!(r"(?i)^likes?\b|^gusta")).unwrap_or(sigue.map_or(a + 0.9, |s| s - 0.45));
     let sigue = sigue.unwrap_or(like + 0.5);
     let r = |x| round(x, 3);
@@ -718,6 +718,12 @@ mod tests {
         let w = [json!({"w": "like", "t0": 25.6}), json!({"w": "sígueme", "t0": 26.2})];
         let p = buscar_pausa(&l, &w, 60.0).unwrap();
         assert_eq!((gf(&p, "t0"), gf(&p, "t1"), gf(&p, "like"), gf(&p, "sigue")), (25.0, 27.12, 25.6, 26.2));
+        // «seguir» no es el momento del ícono: es «follow»
+        let l = [json!({"texto": "uno", "t0": 0.0, "t1": 20.0}), json!({"texto": "Recuerda, tu like y tu follow me ayudan a seguir haciendo este tipo de videos", "t0": 25.0, "t1": 29.0}),
+                 json!({"texto": "fin", "t0": 30.0, "t1": 60.0})];
+        let w = [json!({"w": "like", "t0": 25.8}), json!({"w": "follow", "t0": 26.4}), json!({"w": "seguir", "t0": 27.3})];
+        let p = buscar_pausa(&l, &w, 60.0).unwrap();
+        assert_eq!((gf(&p, "t1"), gf(&p, "like"), gf(&p, "sigue")), (29.12, 25.8, 26.4));
         assert!(buscar_pausa(&l[..1], &w, 60.0).is_none());
     }
 

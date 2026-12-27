@@ -71,8 +71,13 @@ fn contexto(s: &Settings) -> String {
     tx!("researchers.context.t"; s.language, hoy, largo, extra)
 }
 
+/// Cine abre en plena acción o con el dato real (el autor, 27 dic 2026); las demás marcas, con el aprendizaje.
+fn gancho() -> &'static str {
+    if red() == "youtube" { tx!("equipo.gancho_cine") } else { tx!("equipo.gancho_aprendizaje") }
+}
+
 fn replica_viral() -> String {
-    let g = tx!("equipo.gancho_aprendizaje");
+    let g = gancho();
     match red().as_str() {
         "facebook" => tx!("equipo.replica_viral.t"; g, tx!("equipo.ensenanza_finanzas"), guia_finanzas()),
         "youtube" => format!(
@@ -294,7 +299,7 @@ pub fn guionista(ctx: &mut Ctx, s: &Settings) -> Result<()> {
         _ => {}
     }
     if matches!(red().as_str(), "facebook" | "instagram" | "youtube") {
-        x += &format!("\n{}", tx!("equipo.gancho_aprendizaje"));
+        x += &format!("\n{}", gancho());
     }
     x += &format!("\n{}", comunidad(ctx));
     guion::escribir(ctx, s, &x)?;
@@ -319,7 +324,7 @@ fn reglas_red() -> String {
         "youtube" => tx!("equipo.reglas_red.r3"),
         _ => return String::new(),
     };
-    tx!("equipo.reglas_red.t"; r, tx!("equipo.gancho_aprendizaje"))
+    tx!("equipo.reglas_red.t"; r, gancho())
 }
 
 fn reglas_pron() -> String {
@@ -519,7 +524,9 @@ pub fn editor(ctx: &mut Ctx, s: &Settings) -> Result<()> {
         ("VideoEditor", montaje::editar),
     ];
     let revisado = ctx.dir.join("revision_guion.json").exists();
-    for (n, f) in pasos.into_iter().skip(revisado as usize) {
+    // Adelantado mientras se dibujaba el video anterior: pronunciación, tonos, voz y tiempos ya están
+    let saltar = if env_si("TV_VOZ_LISTA") { 4 } else { revisado as usize };
+    for (n, f) in pasos.into_iter().skip(saltar) {
         log!("editor", "Editor → {n}");
         let d = ctx.dir.clone();
         crate::medida::etapa(&d, if n == "VideoEditor" { "montar" } else { n }, || f(ctx, s))?;

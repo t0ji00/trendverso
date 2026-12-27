@@ -4,3 +4,4 @@
 - Cada mundo son tres archivos en `trendverso/satisfactorio/escenas/`: `.h` (recorrido y piezas), `.glsl` (piso y cielo) y `.json` (ficha). La guía del creador es `textos/creador.encargo.txt`.
 - `trendverso probar-mundo`, dentro de la carpeta del mundo, mide golpes, choques y encuadre y deja `hoja.png` y `movimiento.png`.
 - Se instala con `npm ci`. El paquete de dibujo se rehace solo en `salidas/bundle` cuando cambia `src/`.
+- `motor/momentos.h` escoge las notas altas y los tramos con la partitura; `motor/momentos_mundo.h` mueve las piezas y suaviza la cámara; `motor/fuegos.h` hace el inicio y los fuegos. `motor/camara.c` y `camara.py` miden el giro: aceleración menor de 20.

@@ -7,11 +7,13 @@ static int ml_listo,ml_toca[MN],ml_sig[MN],ml_ant[MN],ml_fr[MN];static float ml_
 static int ml_cmp(const void*a,const void*b){float x=*(const float*)a,y=*(const float*)b;return (x>y)-(x<y);}
 static float ml_pct(float*w,int n,float q){if(n<1)return 0;qsort(w,n,sizeof(float),ml_cmp);return w[(int)(q*(n-1)+.5f)];}
 static float ml_f(int i){return nve[Mi[i]];}
+#include "momentos.h"
 static void ml_prepara(void){if(ml_listo||M<2)return;ml_listo=1;static float w[MN],ref[MN];int n,a;
   for(int i=0;i<M;i++){n=0;for(int j=0;j<M;j++)if(fabsf(mt[j]-mt[i])<2.4f)w[n++]=ml_f(j);ref[i]=fmaxf(ml_pct(w,n,.70f),1e-3f);ml_toca[i]=ml_f(i)>=.75f*ref[i];}
   ml_toca[0]=1;a=0;for(int i=1;i<M;i++)if(ml_toca[i]){if(mt[i]-mt[a]<.12f)ml_toca[(ml_f(i)>ml_f(a)&&a>0)?a:i]=0;if(ml_toca[i])a=i;} // dos notas casi juntas: se queda la más fuerte
   if(!ml_toca[M-1]){if(a>0&&mt[M-1]-mt[a]<.12f)ml_toca[a]=0;ml_toca[M-1]=1;} // la última siempre: de ahí sale el acorde final, sin saltar de sitio
   for(int v_=0;v_<3;v_++){a=0;for(int i=1;i<M;i++)if(ml_toca[i]){if(mt[i]-mt[a]>1.35f){int b=-1;float s,mejor=-1;for(int j=a+1;j<i;j++){s=ml_f(j)*fminf(mt[j]-mt[a],mt[i]-mt[j]);if(s>mejor){mejor=s;b=j;}}if(b>0)ml_toca[b]=1;}a=i;}} // nunca se queda demasiado en el aire si hay notas
+  mo_elige(ref);
   a=-1;for(int i=0;i<M;i++){ml_ant[i]=a;if(ml_toca[i])a=i;}int s=M;for(int i=M-1;i>=0;i--){ml_sig[i]=s;if(ml_toca[i])s=i;}
   n=0;for(int i=0;i<M;i++)if(ml_toca[i]&&ml_sig[i]<M)w[n++]=mt[ml_sig[i]]-mt[i];float med=ml_pct(w,n,.5f);
   n=0;for(int i=0;i<M;i++)if(ml_toca[i])w[n++]=nm[Mi[i]];float g=ml_pct(w,n,.05f),h=ml_pct(w,n,.95f);if(h-g<5){float c=(g+h)/2;g=c-2.5f;h=c+2.5f;}
@@ -32,7 +34,7 @@ static float ml_onda(int a,float d,float T,float in,float out){ // la pieza golp
 // ---- para los mundos nuevos: las mismas ayudas del motor (hop, spr, gl), pero siguiendo la melodía
 static int ml_hay;static float ml_in[MN],ml_out[MN],ml_c[MN],ml_h[MN];
 static void ml_saltos(const V*p,float tope){if(ml_hay||M<2)return;ml_hay=1;ml_prepara();float vy=-2.5f;
-  for(int i=0;i<M;i=ml_sig[i]){int n=ml_sig[i];float dt=(n<M?mt[n]:fmaxf(tfin,mt[M-1]+.05f))-mt[i];ml_c[i]=ml_tc(i,dt);float T=dt-ml_c[i],dy=n<M?p[n].y-p[i].y:0,H=ml_h[i]=ml_H(i,T,30,tope,dy);
+  for(int i=0;i<M;i=ml_sig[i]){int n=ml_sig[i];float dt=(n<M?mt[n]:fmaxf(tfin,mt[M-1]+.05f))-mt[i];ml_c[i]=ml_tc(i,dt);float T=dt-ml_c[i],dy=n<M?p[n].y-p[i].y:0,H=ml_h[i]=mo_H(i,ml_H(i,T,30,tope,dy),tope);
     ml_in[i]=fminf(vy,-.3f);ml_out[i]=(dy+4*H)/T;vy=(dy-4*H)/T;}}
 static V ml_hop(float t,const float*T,const V*p,int n,float g,float hmax){if(T!=mt||n!=M||M<2||t<mt[0]||t>=fmaxf(tfin,mt[M-1]+.05f))return hop(t,T,p,n,g,hmax);
   ml_saltos(p,1.75f*hmax);int i=ml_busca(t);if(!ml_toca[i])i=ml_ant[i];int s=ml_sig[i],k=ml_ant[i];float d=t-mt[i],dt=(s<M?mt[s]:fmaxf(tfin,mt[M-1]+.05f))-mt[i],Tc=ml_c[i],w=(d-Tc)/(dt-Tc),q=d/dt;

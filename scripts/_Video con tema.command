@@ -2,23 +2,26 @@
 [ -f "$(dirname "$0")/_cerrar.sh" ] && . "$(dirname "$0")/_cerrar.sh"   # cierra esta ventana al terminar
 # 10 dic 2026: la cadena se cortaba porque `ls a b c` devuelve error si UNA carpeta está vacía; ahora se mira si hay ALGÚN archivo.
 # Encadena: al terminar, arranca solo el siguiente tema de logs/temas/. Arranca un video con el PRIMER tema de logs/temas/ (por orden de nombre) y lo saca de la cola; libera el tema cuando el Investigador ya lo eligió.
-cd "$(dirname "$0")/.."; . scripts/_programa.sh
+cd "$(dirname "$0")/.."
+# 27 dic 2026 (el autor): con TV_ADELANTO=1 solo hace el guion y la voz del siguiente tema mientras otro video se dibuja (lo llama _adelanto.sh). No compila, no toca la cola y no arranca ningún video.
+if [ -n "$TV_ADELANTO" ]; then export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.claude/local:$PATH"; TV="${TV_ADELANTO_BIN:-target/release/trendverso}"; else . scripts/_programa.sh; fi
 _SD="$TV_SIN_DESCANSO"; unset TV_SIN_DESCANSO   # la cadena descansa entre videos; si lo pide el autor desde Studio o con doble clic, arranca ya
-[ ! -t 1 ] && [ -z "$_SD" ] && [ -f scripts/_descanso.sh ] && { . scripts/_descanso.sh; descansar; }
+[ -z "$TV_ADELANTO" ] && [ ! -t 1 ] && [ -z "$_SD" ] && [ -f scripts/_descanso.sh ] && { . scripts/_descanso.sh; descansar; }
 # 10 dic 2026: si existe logs/PAUSA la cadena no arranca nada (pausa por tokens). Borrar/mover ese archivo para seguir.
 [ -f logs/PAUSA ] && { echo "Cola en pausa (logs/PAUSA)."; exit 0; }
 # Rehacer primero (9 dic 2026): si hay archivos en logs/rehacer/ (cada uno con la carpeta output/... de un video),
 # se rehace ese video desde el Editor (voz nueva solo de las frases que cambiaron + montaje) antes del siguiente tema.
 # Re-render sin agente (9 dic 2026): si hay logs/rerender/*.txt, se renderiza ese video ANTES del siguiente tema
 # (va en la cadena para no pisar src/libre/Actual.tsx de otro video que se esté haciendo).
-RR=$(ls logs/rerender/*.txt 2>/dev/null | sort | head -1)
+RR=""; R=""
+[ -z "$TV_ADELANTO" ] && RR=$(ls logs/rerender/*.txt 2>/dev/null | sort | head -1)
 if [ -n "$RR" ]; then
   D=$(head -1 "$RR"); mkdir -p logs/rerender/hechos; mv "$RR" logs/rerender/hechos/
   LOG="logs/rerender-$(date +%Y-%m-%d-%H%M).log"
   nohup bash -c "$(command -v caffeinate >/dev/null && echo caffeinate -dimsu) $TV rerender \"$D\" > \"$LOG\" 2>&1; bash \"scripts/_Video con tema.command\"" >/dev/null 2>&1 &
   exit 0
 fi
-R=$(ls logs/rehacer/*.txt 2>/dev/null | sort | head -1)
+[ -z "$TV_ADELANTO" ] && R=$(ls logs/rehacer/*.txt 2>/dev/null | sort | head -1)
 if [ -n "$R" ]; then
   D=$(head -1 "$R"); DE=$(sed -n 2p "$R"); DE=${DE:-editor}; mkdir -p logs/rehacer/hechos; mv "$R" logs/rehacer/hechos/
   PL=$(cat "$D/plataforma.txt" 2>/dev/null); EXTRA=""
@@ -28,16 +31,17 @@ if [ -n "$R" ]; then
   nohup bash -c "env $EXTRA $(command -v caffeinate >/dev/null && echo caffeinate -dimsu) $TV --live --resume \"$D\" --from $DE --until evaluador > \"$LOG\" 2>&1; bash \"scripts/_Video con tema.command\"" >/dev/null 2>&1 &
   exit 0
 fi
-T=$(ls logs/temas/*.txt 2>/dev/null | sort | head -1)
+T=""; [ -z "$TV_ADELANTO" ] && T=$(ls logs/temas/*.txt 2>/dev/null | sort | head -1)
 # Cada video lleva su propio archivo de nicho (TV_NICHO_FILE), así pueden correr dos cadenas a la vez (9 dic 2026).
 NF=""
 if [ -n "$T" ]; then mkdir -p logs/temas/hechos logs/nichos; mv "$T" logs/temas/hechos/ || exit 0; NF="logs/nichos/$(basename "$T")"; cp "logs/temas/hechos/$(basename "$T")" "$NF"; fi
+if [ -n "$TV_ADELANTO" ]; then NF=$("$TV" adelanto siguiente); [ -n "$NF" ] || exit 0; fi
 LOG="logs/corto-$(date +%Y-%m-%d-%H%M%S).log"
 # Un nicho por plataforma (regla del autor, 8 dic 2026): el tema empieza con [FACEBOOK], [INSTAGRAM] o [YOUTUBE]
 # → duración de esa red y la carpeta se marca plataforma.txt para publicarla SOLO ahí.
 EXTRA=""; MARCA=""; PL=""; MOD="--live --until evaluador"
-if [ -n "$T" ]; then
-  L1=$(head -1 "logs/temas/hechos/$(basename "$T")")
+if [ -n "$NF" ]; then
+  L1=$(head -1 "$NF")
   case "$L1" in
     *"[FACEBOOK]"*)  PL=facebook;  EXTRA="TV_PLATAFORMA=facebook TARGET_SECONDS=66 TV_RANGO=60-70" ;;   # 23 dic 2026: guía de finanzas, narración continua
     *"[INSTAGRAM]"*) PL=instagram; EXTRA="TV_PLATAFORMA=instagram TARGET_SECONDS=66 TV_RANGO=60-70" ;;
@@ -63,5 +67,13 @@ if [ -n "$NF" ] && { [ "$PL" = facebook ] || [ "$PL" = instagram ] || [ "$PL" = 
 fi
 # 24 dic 2026 (el autor): «los demás también hagámoslos así»: TODOS los videos de marca van con palitos EN 3D para adultos (trendverso/palitos.py), salvo que el tema diga «ESTILO: 2D».
 [ -n "$NF" ] && [ "$PL" != satisfactorio ] && [ -n "$PL" ] && ! grep -q "ESTILO: 2D" "$NF" && EXTRA="$EXTRA TV_PALITOS=1"
-nohup bash -c "env $EXTRA $(command -v caffeinate >/dev/null && echo caffeinate -dimsu) $TV $MOD > \"$LOG\" 2>&1 $MARCA; if grep -qiE \"hit your .{0,20}limit|usage limit\" \"$LOG\" && ! grep -q \"Resultado en\" \"$LOG\"; then [ -n \"$NF\" ] && cp \"$NF\" logs/temas/; echo \"Límite del plan: tema devuelto a la cola, espero 30 min\" >> \"$LOG\"; sleep 1800; elif grep -qE \"ERROR FATAL|panicked at\" \"$LOG\" && ! grep -q \"Resultado en\" \"$LOG\"; then [ -n \"$NF\" ] && cp \"$NF\" logs/temas/; echo \"Error: tema devuelto a la cola y la cadena se detiene (15 dic: evita gastar la cola en errores)\" >> \"$LOG\"; osascript -e 'display notification \"La cola se detuvo por un error. Mira el último logs/corto-*.log\" with title \"Trendverso\" sound name \"Basso\"' 2>/dev/null; exit 0; fi; { [ -n \"\$(ls logs/temas/*.txt logs/rehacer/*.txt logs/rerender/*.txt 2>/dev/null)\" ] && bash \"scripts/_Video con tema.command\"; }" >/dev/null 2>&1 &
+if [ -n "$TV_ADELANTO" ]; then
+  mkdir -p logs/adelantos; env $EXTRA nice -n 10 "$TV" adelanto > "logs/adelantos/$(date +%Y-%m-%d-%H%M%S).log" 2>&1; exit
+fi
+# Si el guion y la voz de este tema ya se adelantaron, empieza por las escenas. Si algo no cuadra, «usar» no devuelve nada y se hace completo.
+if [ -n "$NF" ] && [ "$PL" != satisfactorio ]; then
+  A=$("$TV" adelanto usar "$NF" 2>>logs/adelantos.txt); [ -n "$A" ] && [ "$MOD" != partes ] && MOD="--live --resume $A --from voz_lista --until evaluador"
+fi
+AD=""; [ -n "$NF" ] && [ "$PL" != satisfactorio ] && AD="bash scripts/_adelanto.sh \"$LOG\" \$\$ &"
+nohup bash -c "$AD env $EXTRA $(command -v caffeinate >/dev/null && echo caffeinate -dimsu) $TV $MOD > \"$LOG\" 2>&1 $MARCA; if grep -qiE \"hit your .{0,20}limit|usage limit\" \"$LOG\" && ! grep -q \"Resultado en\" \"$LOG\"; then [ -n \"$NF\" ] && cp \"$NF\" logs/temas/; echo \"Límite del plan: tema devuelto a la cola, espero 30 min\" >> \"$LOG\"; sleep 1800; elif grep -qE \"ERROR FATAL|panicked at\" \"$LOG\" && ! grep -q \"Resultado en\" \"$LOG\"; then [ -n \"$NF\" ] && cp \"$NF\" logs/temas/; echo \"Error: tema devuelto a la cola y la cadena se detiene (15 dic: evita gastar la cola en errores)\" >> \"$LOG\"; osascript -e 'display notification \"La cola se detuvo por un error. Mira el último logs/corto-*.log\" with title \"Trendverso\" sound name \"Basso\"' 2>/dev/null; exit 0; fi; { [ -n \"\$(ls logs/temas/*.txt logs/rehacer/*.txt logs/rerender/*.txt 2>/dev/null)\" ] && bash \"scripts/_Video con tema.command\"; }" >/dev/null 2>&1 &
 sleep 2

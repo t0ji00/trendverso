@@ -1,4 +1,5 @@
 //! Trendverso: agentes que investigan, escriben, animan y publican videos.
+mod adelanto;
 mod animacion;
 mod arreglos;
 mod blender;
@@ -58,6 +59,7 @@ fn main() {
         Some("retirar") => salida(redes::main_retirar(resto)),
         Some("publicaciones") => salida(redes::main_ver()),
         Some("partes") => partes::main(),
+        Some("adelanto") => salida(adelanto::main(resto)),
         Some("satisfactorio") => sat::main(),
         Some("partitura") => salida(sat::main_partitura(resto)),
         Some("probar-mundo") => salida(sat::main_probar()),

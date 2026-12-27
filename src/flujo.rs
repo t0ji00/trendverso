@@ -98,7 +98,7 @@ pub fn cargar(d: &Path) -> Result<Ctx> {
     Ok(ctx)
 }
 
-fn retomar(s: &mut Settings, d: &Path, desde: &str, hasta: &str) -> Result<Ctx> {
+pub fn retomar(s: &mut Settings, d: &Path, desde: &str, hasta: &str) -> Result<Ctx> {
     let mut desde = desde;
     let hasta = indice(hasta)?;
     let mut ctx = cargar(d)?;
@@ -112,6 +112,11 @@ fn retomar(s: &mut Settings, d: &Path, desde: &str, hasta: &str) -> Result<Ctx> 
         let d = ctx.dir.clone();
         medida::etapa(&d, "montar", || montaje::editar(&mut ctx, s))?;
         desde = "miniatura";
+    }
+    if desde == "voz_lista" {
+        log!("", "Retomando el video adelantado desde 'editor': guion y voz ya están hechos.");
+        set_env("TV_VOZ_LISTA", "1");
+        desde = "editor";
     }
     correr(&mut ctx, s, indice(desde)?, hasta, None)?;
     Ok(ctx)

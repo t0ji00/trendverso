@@ -52,6 +52,10 @@ LAS OTRAS CANICAS (sus filas, piezas, estelas y la cámara que las encuadra ya e
   Úsalo en torres, norias, bucles y subidas verticales, donde la fila del costado choca, y para que el bajo golpee algo grande del lugar (un tambor, una campana, un pistón).
 - La prueba dice CANICAS: APROBADAS o qué corregir (choques, piezas atravesadas, algo que tapa, salida de cuadro).
 
+MOMENTOS (ya hechos, no los repitas): en las notas más altas la dorada da un gran salto con aro, arco de colores o corona de piezas; las piezas hacen olas y volteretas; hay un inicio de 4 s, fuegos artificiales y un vaivén de cámara.
+- Haz que algo grande del lugar responda a esas notas: mo_alta(t) da 1 en la nota y baja a 0; mo_desde(t) da los segundos desde la última nota alta (99 si no hubo). Un volcán que lanza lava, una fuente que sube, una campana que gira.
+- Deja libre el aire encima de la dorada (6 radios) y el cielo del cuadro. Tu cámara gira de forma continua: nunca cambies su ángulo de golpe entre zonas.
+
 QUE SE VEA BIEN: vertical 9:16; la canica principal grande y siempre visible (nada la tapa); la acción ocupa el 60-70% del ancho; cámara suave que acompaña, con algo de horizonte; profundidad (algo cerca, algo lejos); piezas con
 soporte, luces que reaccionan a la nota; objetos del lugar con forma reconocible, hechos de varias cajas. Evita: fondos vacíos, piezas flotando, piezas que se atraviesan, zonas que se ven iguales entre sí.
 Mínimo de movimiento: {puntos} puntos.
