@@ -14,11 +14,22 @@ pub fn archivo() -> PathBuf {
     root("studio/cuentas.json")
 }
 
-pub fn cuentas() -> Map<String, Value> {
+/// Todas las marcas del archivo, también las ocultas. Quien reescribe `cuentas.json` parte de aquí para no borrar ninguna.
+pub fn todas() -> Map<String, Value> {
     match read_json(&archivo()) {
         Some(Value::Object(m)) => m,
         _ => Map::new(),
     }
+}
+
+/// Las marcas en uso. Una con `"oculta": true` no sale en el Studio ni publica, pero sus datos se quedan guardados.
+pub fn cuentas() -> Map<String, Value> {
+    visibles(todas())
+}
+
+fn visibles(mut m: Map<String, Value>) -> Map<String, Value> {
+    m.retain(|_, c| !gb(c, "oculta"));
+    m
 }
 
 /// Valor del .env (siempre el de ahora, aunque el Studio lleve días abierto) o del entorno.
@@ -131,4 +142,29 @@ pub fn conectar_meta_cuentas(token: &str) -> Result<Vec<String>> {
         write_secret(&meta_file(), serde_json::to_string_pretty(&out)?.as_bytes())?;
     }
     Ok(lineas)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn una_marca_oculta_no_se_ve() {
+        let m = json!({"a": {"nombre": "A"}, "b": {"nombre": "B", "oculta": true}});
+        let v = visibles(m.as_object().unwrap().clone());
+        assert_eq!(v.keys().collect::<Vec<_>>(), ["a"]);
+    }
+
+    #[test]
+    fn las_construcciones_salen_con_las_canicas() {
+        let t = tempfile::tempdir().unwrap();
+        std::fs::write(t.path().join("plataforma.txt"), "construcciones\n").unwrap();
+        std::fs::write(t.path().join("marca.txt"), "satisfactorio\n").unwrap();
+        assert_eq!(marca_de_run(t.path()), "satisfactorio");
+        std::fs::remove_file(t.path().join("marca.txt")).unwrap();
+        assert_eq!(marca_de_run(t.path()), "satisfactorio");
+        assert_eq!(crate::redes::redes_de(&crate::redes::origen(t.path())), crate::redes::redes_de("satisfactorio"));
+        std::fs::write(t.path().join("solo_red.txt"), "youtube\n").unwrap();
+        assert!(crate::redes::permitida(t.path(), "youtube") && !crate::redes::permitida(t.path(), "tiktok"));
+    }
 }

@@ -1,0 +1,6 @@
+Este guion no cumple. Corrige SOLO lo que falla, sin cambiar los hechos comprobados, y devuelve el guion completo.
+QUÉ FALLA:
+- ‹1›
+
+GUION:
+‹2›

@@ -370,7 +370,9 @@ pub fn datos_del_video(d: &Path, red: &str, fuente: &str) -> Result<Value> {
     if !mus.is_empty() {
         extra += &format!("\n\nMúsica:\n{mus}");
     }
-    let (video, mini) = (mejor_video(d), mejor_mini(d, red));
+    // YouTube puede llevar su propia versión, más grande
+    let propio = Some(d.join("video_youtube.mp4")).filter(|v| red == "youtube" && v.is_file());
+    let (video, mini) = (propio.or_else(|| mejor_video(d)), mejor_mini(d, red));
     let meme = ["post_meme.jpg", "post_facebook.jpg", "post_tarjeta.jpg"].iter().map(|n| d.join(n)).find(|p| p.is_file());
     let srt = Some(d.join("subtitles.srt")).filter(|p| p.is_file());
     let dur = video.as_ref().map(|v| media::dur(v)).filter(|x| *x > 0.0).map(|x| round(x, 2));
@@ -498,7 +500,37 @@ fn elegir_hueco(desde: Fecha, horas: &[String], tomadas: &HashSet<String>, dias:
     desde + Duration::days(1)
 }
 
-pub fn hueco(red: &str, despues: Option<Fecha>, marca: &str) -> Result<Value> {
+/// Número de un clip corto de canicas: su carpeta termina en `-clip1`, `-clip2`…
+fn n_clip(run: &str) -> Option<usize> {
+    re!(r"-clip(\d+)$").captures(run)?[1].parse().ok()
+}
+
+/// My Marble World en YouTube, canicas y construcciones (el autor, 27 dic 2026): cada día un video completo a las 8:00 y, ese mismo día, sus clips si los tiene (las construcciones ya no llevan).
+fn con_clips(red: &str, marca: &str) -> bool {
+    red == "youtube" && marca == crate::construye::CUENTA
+}
+
+/// Cuándo sale un clip: el día de su video completo, a la hora que le toca. Si esa hora ya pasó, el primer día libre a esa hora.
+fn hora_del_clip(run: &str, n: usize, jobs: &[Value], desde: Fecha) -> Result<Fecha> {
+    let base = |r: &str| re!(r"^\d{8}-\d{6}-|-clip\d+$").replace_all(r, "").into_owned();
+    let mios = |j: &&Value| gs(j, "platform") == "youtube" && !["cancelled", "failed"].contains(&gs(j, "status").as_str());
+    let entero = jobs
+        .iter()
+        .filter(mios)
+        .filter(|j| n_clip(&gs(j, "run_name")).is_none() && base(&gs(j, "run_name")) == base(run))
+        .filter_map(|j| fecha(&gs(j, "scheduled_at")))
+        .max()
+        .context("Su video completo todavía no está agendado: este clip se agenda después.")?;
+    let h = ["10:00", "12:00", "14:00"][n.saturating_sub(1) % 3];
+    let c = fecha(&format!("{}T{h}", entero.date_naive())).context("La fecha no es válida")?;
+    if c >= desde {
+        return Ok(c);
+    }
+    let tomadas = jobs.iter().filter(mios).map(|j| cut(&gs(j, "scheduled_at"), 16)).collect();
+    Ok(elegir_hueco(desde, &sv![h], &tomadas, &HashSet::new(), false))
+}
+
+pub fn hueco(red: &str, despues: Option<Fecha>, marca: &str, run: &str) -> Result<Value> {
     if !es_red(red) {
         bail!("Plataforma inválida: {red}");
     }
@@ -506,8 +538,20 @@ pub fn hueco(red: &str, despues: Option<Fecha>, marca: &str) -> Result<Value> {
     let a = ajustes();
     let mut h = strs(&a["slots"], red);
     h.sort();
-    let (tomadas, dias) = ocupados(red, &marca, &trabajos(), gb(&a, "respect_legacy_calendar"));
-    let c = elegir_hueco(despues.unwrap_or_else(ahora) + Duration::minutes(20), &h, &tomadas, &dias, gb(&a, "one_per_day"));
+    let mut jobs = trabajos();
+    let desde = despues.unwrap_or_else(ahora) + Duration::minutes(20);
+    let clip = n_clip(run).filter(|_| con_clips(red, &marca));
+    if con_clips(red, &marca) {
+        // Un completo atrasado que sale por la tarde no le quita el día al nuevo (28-30 dic 2026)
+        let en_turno = |j: &Value| n_clip(&gs(j, "run_name")).is_none() && h.iter().any(|x| gs(j, "scheduled_at").get(11..16) == Some(x));
+        jobs.retain(|j| cuentas::marca_de(j, "") == marca && (clip.is_some() || en_turno(j)));
+    }
+    let c = if let Some(n) = clip {
+        hora_del_clip(run, n, &jobs, desde)?
+    } else {
+        let (tomadas, dias) = ocupados(red, &marca, &jobs, gb(&a, "respect_legacy_calendar"));
+        elegir_hueco(desde, &h, &tomadas, &dias, gb(&a, "one_per_day"))
+    };
     Ok(json!({
         "platform": red, "scheduled_at": corta(c), "utc_rfc3339": c.with_timezone(&Utc).format("%Y-%m-%dT%H:%M:%SZ").to_string(),
         "unix_ts": c.timestamp(),
@@ -768,7 +812,7 @@ pub fn agendar(d: &Path, p: Pedido) -> Result<Value> {
     let id = format!("{red}-{}-{}", Local::now().format("%Y%m%d%H%M%S"), random::<3>()?.iter().map(|b| format!("{b:02x}")).collect::<String>());
     // Elegir el hueco y apuntarlo va junto: dos videos a la vez no pueden quedarse con el mismo día
     let _h = candado("hueco.lock", true)?;
-    let cuando = if p.fecha.trim().is_empty() { gs(&hueco(red, None, &marca)?, "scheduled_at") } else { p.fecha.trim().to_string() };
+    let cuando = if p.fecha.trim().is_empty() { gs(&hueco(red, None, &marca, &fname(&d))?, "scheduled_at") } else { p.fecha.trim().to_string() };
     let j = json!({
         "id": id, "run_name": fname(&d), "run_dir": ps(&d), "source": p.fuente, "platform": red, "marca": marca, "mode": modo,
         "scheduled_at": cuando, "title": cut(if p.titulo.is_empty() { m["title"].as_str().unwrap_or("") } else { &p.titulo }, 100),
@@ -804,6 +848,8 @@ pub fn agendar_nuevo(d: &Path) -> Result<Vec<Value>> {
         "desactivada en scheduler_config.json"
     } else if d.join("retener.txt").exists() {
         "existe retener.txt"
+    } else if detenida(d, crate::construye::en_revision()) {
+        "las construcciones esperan al autor (logs/construcciones/REVISAR)"
     } else if !d.join("video.mp4").is_file() {
         "falta video.mp4"
     } else if origen(d).is_empty() {
@@ -830,7 +876,7 @@ pub fn agendar_nuevo(d: &Path) -> Result<Vec<Value>> {
         }
         let r = (|| {
             let cuando = match partes::fecha_minima(d, &red, &jobs) {
-                Some(f) => gs(&hueco(&red, Some(f.with_timezone(&zona()).max(ahora())), &marca)?, "scheduled_at"),
+                Some(f) => gs(&hueco(&red, Some(f.with_timezone(&zona()).max(ahora())), &marca, &n)?, "scheduled_at"),
                 None => String::new(),
             };
             agendar(d, Pedido { fuente: "local", red: &red, fecha: cuando, prueba: Some(gb(&a, "global_dry_run")), ..Default::default() })
@@ -854,6 +900,47 @@ pub fn ya_agendado<'a>(jobs: &'a [Value], run: &str, red: &str, marca: &str) -> 
             && cuentas::marca_de(j, "") == marca
             && !["cancelled", "failed"].contains(&gs(j, "status").as_str())
     })
+}
+
+/// Las construcciones guardadas se agendan solas en My Marble World cuando el autor quita su `retener.txt`, de la más vieja a la más nueva.
+/// Lo que ya tuvo un turno en esa red, aunque se cancelara o fallara, no se toca.
+pub fn agendar_guardados() {
+    let marca = crate::construye::CUENTA;
+    if crate::construye::en_revision() || !crate::construye::conectado() {
+        return;
+    }
+    // El Studio y el programador la llaman: uno a la vez
+    let Ok(Some(_c)) = candado("guardados.lock", false) else { return };
+    for d in ls(&root("output")).into_iter().filter(|d| es_guardado(d)) {
+        let (n, jobs) = (fname(&d), trabajos());
+        let falta = redes_de(&origen(&d)).iter().any(|r| permitida(&d, r) && cuentas::conectada(marca, r) && !tuvo_turno(&jobs, &n, r));
+        if falta && !redes_de(&origen(&d)).iter().any(|r| cuentas::conectada(marca, r) && cancelado(&jobs, &n, r)) {
+            if let Err(e) = agendar_nuevo(&d) {
+                log!("social", "No pude agendar {n}: {e}");
+            }
+        }
+    }
+}
+
+/// Se escribe al terminar del todo una construcción: antes puede faltarle la marca de agua o la retención.
+pub const GUARDADO: &str = "guardado.txt";
+
+/// No se agenda sola: el autor la retuvo o es una construcción y todas esperan su visto bueno.
+fn detenida(d: &Path, revision: bool) -> bool {
+    d.join("retener.txt").exists() || (revision && fname(d).contains("-builds-"))
+}
+
+fn es_guardado(d: &Path) -> bool {
+    fname(d).contains("-builds-") && d.join("story.json").is_file() && d.join("video.mp4").is_file() && d.join(GUARDADO).is_file() && !d.join("retener.txt").exists()
+}
+
+fn tuvo_turno(jobs: &[Value], run: &str, red: &str) -> bool {
+    jobs.iter().any(|j| gs(j, "run_name") == run && gs(j, "platform") == red)
+}
+
+/// el autor lo quitó de esa red o falló ahí: agendar el resto lo volvería a poner.
+fn cancelado(jobs: &[Value], run: &str, red: &str) -> bool {
+    jobs.iter().any(|j| gs(j, "run_name") == run && gs(j, "platform") == red && ["cancelled", "failed"].contains(&gs(j, "status").as_str()))
 }
 
 /// Último paso del flujo cuando PUBLISH_DRY_RUN=0: publica ya mismo por la misma vía que la agenda.
@@ -960,6 +1047,8 @@ pub fn conexiones(comprobar: bool) -> Value {
 
 /// `trendverso programador`: lo llama macOS cada 5 minutos.
 pub fn main_programador() -> Result<()> {
+    crate::construye::soltar_espera();
+    agendar_guardados();
     let r = procesar_pendientes()?;
     if r.is_empty() {
         println!("Sin publicaciones locales pendientes por ejecutar ahora.");
@@ -990,7 +1079,7 @@ pub fn main_agendar(a: &[String]) -> Result<()> {
         }
     }
     for d in ls(&root("output")) {
-        if fname(&d).contains("-tiny-") && d.join("story.json").is_file() && !d.join("retener.txt").exists() && en.insert(fname(&d)) {
+        if ["-tiny-", "-builds-"].iter().any(|x| fname(&d).contains(x)) && d.join("story.json").is_file() && !detenida(&d, crate::construye::en_revision()) && en.insert(fname(&d)) {
             filas.push(json!({"carpeta": ps(&d)}));
         }
     }
@@ -1063,7 +1152,10 @@ fn retirar_uno(j: &Value) -> Result<bool> {
             std::thread::sleep(std::time::Duration::from_secs(4));
             let v = ver()?;
             let ok = v.get("published") == Some(&json!(false)) && !gb(&v, "scheduled_publish_time");
-            println!("{red} {id} borrador: {ok}");
+            println!("{red} {id} borrador: {ok} (publicado: {}, fecha: {})", v["published"], v["scheduled_publish_time"]);
+            if !ok {
+                println!("Facebook no deja quitarle la fecha a un reel: hay que borrarlo (--borrar-facebook) o quitarlo en Meta Business Suite.");
+            }
             return Ok(ok);
         }
         _ => {
@@ -1075,10 +1167,17 @@ fn retirar_uno(j: &Value) -> Result<bool> {
 }
 
 /// `trendverso retirar <video>`: quita la fecha en cada red (no borra nada).
-/// `trendverso retirar --borrar-facebook <trabajo>`: borra de Facebook uno programado que aún no salió.
+/// `trendverso retirar --youtube|--facebook <marca> <id>`: lo mismo con un video que ya no está en la agenda.
+/// `trendverso retirar --borrar-facebook <trabajo>` (o `<marca> <id>` si ya no está en la agenda): borra de Facebook uno programado que aún no salió.
 pub fn main_retirar(a: &[String]) -> Result<()> {
     if a.first().is_some_and(|x| x == "--borrar-facebook") {
-        let j = buscar(a.get(1).context("Falta el trabajo")?)?;
+        let uno = a.get(1).context("Falta el trabajo")?;
+        // Con marca e id: una versión anterior que ya no está en la agenda
+        let j = match a.get(2) {
+            Some(id) if trabajos().iter().any(|j| gs(j, "remote_id") == *id) => bail!("Ese video está en la agenda: bórralo por su trabajo."),
+            Some(id) => json!({"id": "", "platform": "facebook", "marca": uno, "remote_id": id}),
+            None => buscar(uno)?,
+        };
         if gs(&j, "platform") != "facebook" {
             bail!("Ese trabajo no es de Facebook.");
         }
@@ -1090,6 +1189,16 @@ pub fn main_retirar(a: &[String]) -> Result<()> {
         if gb(&meta::delete(&id, &tok)?, "success") {
             borrar(&gs(&j, "id"))?;
             println!("OK");
+        }
+        return Ok(());
+    }
+    if let Some(red) = a.first().and_then(|x| x.strip_prefix("--")).filter(|r| ["youtube", "facebook"].contains(r)) {
+        let (Some(marca), Some(id)) = (a.get(1), a.get(2)) else { bail!("Uso: trendverso retirar --{red} <marca> <id del video>") };
+        if trabajos().iter().any(|j| gs(j, "remote_id") == *id && gs(j, "status").starts_with("scheduled")) {
+            bail!("Ese video está en la agenda: retíralo por su carpeta.");
+        }
+        if !retirar_uno(&json!({"platform": red, "marca": marca, "remote_id": id}))? {
+            bail!("No se le pudo quitar la fecha.");
         }
         return Ok(());
     }
@@ -1112,6 +1221,57 @@ pub fn main_retirar(a: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// `trendverso mover <trabajo> <2026-12-29T08:00>`: cambia la fecha de algo que todavía no salió, en la red y en la agenda.
+pub fn main_mover(a: &[String]) -> Result<()> {
+    let (Some(id), Some(cuando)) = (a.first(), a.get(1)) else { bail!("Uso: trendverso mover <trabajo> <2026-12-29T08:00>") };
+    let _c = candado("scheduler.lock", true)?;
+    let mut j = buscar(id)?;
+    let f = fecha(cuando).context("La fecha no es válida")?;
+    let antes = fecha(&gs(&j, "scheduled_at")).context("El trabajo no tiene fecha")?;
+    if (f - ahora()).num_minutes() < 20 || (antes - ahora()).num_minutes() < 20 {
+        bail!("Falta muy poco para que salga, o esa fecha ya pasó.");
+    }
+    match (gs(&j, "status").as_str(), gs(&j, "platform").as_str()) {
+        ("scheduled_local", _) => {}
+        ("scheduled_native", "youtube") => {
+            let utc = f.with_timezone(&Utc).format("%Y-%m-%dT%H:%M:%SZ").to_string();
+            youtube::Yt::de(&cuentas::marca_de(&j, ""))?.mover_fecha(&gs(&j, "remote_id"), &utc)?;
+            j["detail"] = json!(format!("Programado en YouTube para {utc}"));
+        }
+        (e, r) => bail!("No sé mover la fecha de un trabajo de {r} en estado {e}."),
+    }
+    j["scheduled_at"] = json!(corta(f));
+    j["updated_at"] = json!(now_iso());
+    guardar_uno(&j)?;
+    println!("{} → {}", gs(&j, "run_name"), corta(f));
+    Ok(())
+}
+
+/// `trendverso cambiar-programado <trabajo>`: sube el video de la carpeta en lugar del ya programado en YouTube o Facebook, con la misma
+/// fecha y textos. Primero sube el nuevo y después quita la fecha al viejo: si la red no acepta la subida, todo queda como estaba.
+pub fn main_cambiar_programado(a: &[String]) -> Result<()> {
+    let _c = candado("scheduler.lock", true)?;
+    let viejo = buscar(a.first().context("Uso: trendverso cambiar-programado <trabajo>")?)?;
+    let cuando = fecha(&gs(&viejo, "scheduled_at")).context("La fecha no es válida")?;
+    if gs(&viejo, "status") != "scheduled_native" || (cuando - ahora()).num_minutes() < 30 {
+        bail!("Solo se reemplaza lo que está programado en la red y sale en más de 30 minutos.");
+    }
+    let r = publicar(&viejo, false)?;
+    let mut j = viejo.clone();
+    for k in ["status", "remote_id", "remote_url", "detail", "thumb_applied", "captions_applied"] {
+        j[k] = r[k].clone();
+    }
+    j["reemplaza"] = viejo["remote_id"].clone();
+    j["updated_at"] = json!(now_iso());
+    guardar_uno(&j)?;
+    anotar_publicado(&j, &r)?;
+    println!("nuevo: {} {} {}", gs(&j, "remote_url"), gs(&j, "scheduled_at"), gs(&j, "detail"));
+    if !retirar_uno(&viejo)? {
+        bail!("El nuevo quedó programado, pero al anterior ({}) no se le pudo quitar la fecha.", gs(&viejo, "remote_id"));
+    }
+    Ok(())
+}
+
 /// `trendverso publicaciones`: lista corta de la agenda por cuenta.
 pub fn main_ver() -> Result<()> {
     let t = corta(ahora());
@@ -1129,6 +1289,56 @@ pub fn main_ver() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn solo_se_agenda_lo_guardado_y_terminado() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path().join("20261228-010000-builds-castillo");
+        std::fs::create_dir_all(&d).unwrap();
+        for n in ["story.json", "video.mp4"] {
+            std::fs::write(d.join(n), "{}").unwrap();
+        }
+        assert!(!es_guardado(&d));
+        std::fs::write(d.join(GUARDADO), "").unwrap();
+        assert!(es_guardado(&d));
+        std::fs::write(d.join("retener.txt"), "").unwrap();
+        assert!(!es_guardado(&d));
+    }
+
+    #[test]
+    fn la_revision_detiene_construcciones_y_no_canicas() {
+        let t = tempfile::tempdir().unwrap();
+        for (n, espera) in [("20261228-010000-builds-castillo", true), ("20261228-020000-builds-largo", true), ("20261228-030000-tiny-sol", false)] {
+            let d = t.path().join(n);
+            std::fs::create_dir_all(&d).unwrap();
+            assert_eq!(detenida(&d, true), espera);
+            assert!(!detenida(&d, false));
+            std::fs::write(d.join("retener.txt"), "").unwrap();
+            assert!(detenida(&d, false));
+        }
+    }
+
+    #[test]
+    fn lo_quitado_o_fallado_no_vuelve_a_la_agenda() {
+        let j = [json!({"run_name": "a", "platform": "youtube", "status": "cancelled"}), json!({"run_name": "b", "platform": "youtube", "status": "published"})];
+        assert!(tuvo_turno(&j, "a", "youtube") && cancelado(&j, "a", "youtube"));
+        assert!(tuvo_turno(&j, "b", "youtube") && !cancelado(&j, "b", "youtube"));
+        assert!(!tuvo_turno(&j, "a", "tiktok"));
+    }
+
+    #[test]
+    fn clips_el_dia_de_su_video() {
+        let j = |n: &str, f: &str| json!({"platform": "youtube", "run_name": n, "scheduled_at": f, "status": "scheduled_native"});
+        let jobs = [j("20261227-092207-tiny-sol", "2027-01-01T08:00"), j("20261227-092207-tiny-mar", "2026-12-28T08:00"),
+                    j("20261227-092207-tiny-mar-clip1", "2026-12-29T10:00")];
+        let de = |r: &str, n, d: &str| hora_del_clip(r, n, &jobs, fecha(d).unwrap()).map(corta);
+        assert_eq!(n_clip("20261227-092308-tiny-sol-clip2"), Some(2));
+        assert_eq!(n_clip("20261227-092207-tiny-sol"), None);
+        assert_eq!(de("20261227-092308-tiny-sol-clip2", 2, "2026-12-28T09:00").unwrap(), "2027-01-01T12:00");
+        // Su día ya pasó y el siguiente a esa hora está ocupado
+        assert_eq!(de("20261227-092308-tiny-mar-clip1", 1, "2026-12-28T11:00").unwrap(), "2026-12-30T10:00");
+        assert!(de("20261227-092308-tiny-luna-clip1", 1, "2026-12-28T11:00").is_err());
+    }
 
     #[test]
     fn fechas() {

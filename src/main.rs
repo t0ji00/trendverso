@@ -3,8 +3,10 @@ mod adelanto;
 mod animacion;
 mod arreglos;
 mod blender;
+mod compases;
 mod comunidad;
 mod conexiones;
+mod construye;
 mod config;
 mod crew;
 mod cuentas;
@@ -36,6 +38,7 @@ mod publicar;
 mod redes;
 mod sat;
 mod sat_musica;
+mod sinvoz;
 mod sonido;
 mod studio;
 mod tarjetas;
@@ -57,10 +60,18 @@ fn main() {
         Some("programador") => salida(redes::main_programador()),
         Some("agendar") => salida(redes::main_agendar(resto)),
         Some("retirar") => salida(redes::main_retirar(resto)),
+        Some("mover") => salida(redes::main_mover(resto)),
+        Some("cambiar-programado") => salida(redes::main_cambiar_programado(resto)),
         Some("publicaciones") => salida(redes::main_ver()),
         Some("partes") => partes::main(),
         Some("adelanto") => salida(adelanto::main(resto)),
         Some("satisfactorio") => sat::main(),
+        Some("construye") => construye::main(),
+        Some("sinvoz") => sinvoz::main(),
+        Some("ritmo") => salida(sinvoz::main_ritmo(resto)),
+        Some("probar-obra") => salida(construye::main_probar()),
+        Some("marca-builds") => salida(construye::main_marca(resto)),
+        Some("mundo-largo") => salida(construye::main_largo(resto)),
         Some("partitura") => salida(sat::main_partitura(resto)),
         Some("probar-mundo") => salida(sat::main_probar()),
         Some("studio") => salida(studio::main(resto)),

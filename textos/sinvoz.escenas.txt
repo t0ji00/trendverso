@@ -1,0 +1,14 @@
+
+ESTE VIDEO NO LLEVA NARRADOR (el autor, 27 dic 2026). Esto manda sobre lo de arriba:
+- No hay voz ni palabras grabadas: `palabras` está vacío. Los tiempos de `lineas` son FRASES EN PANTALLA que el montaje pone después; no las dibujes tú. Lo que se dibuja tiene que contar cada frase sin leerla.
+- TIEMPOS FIJOS: guion.py lleva exactamente estas tomas, con estos nombres y segundos, sin partirlas ni unirlas:
+‹1›
+- La música va a ‹2› golpes por minuto. Cada acción importante cae en un golpe: un golpe dura ‹3› s y un compás ‹4› s, y todas las tomas empiezan en un compás.
+- LUGAR DE LAS FRASES: de arriba hasta el 27 % del alto (y < 520) hay letras grandes todo el tiempo. Ahí solo va cielo, pared o copas de árboles: ninguna cara, mano ni letrero. La cabeza de la persona queda por debajo del 30 %. Solo si un letrero forma parte de la historia va entre el 30 % y el 60 %.
+- El movimiento se siente en cada toma: la cámara viaja, se acerca o acompaña desde el primer cuadro, sin cámara quieta.
+- montaje.json solo necesita "portada" ({"toma", "cuadro", "texto": "‹5›", "resalta": "‹6›"}), con un cuadro claro y expresivo. No pongas transiciones ni títulos.
+- PERSONAJES (iguales en todo el video):
+‹7›
+- QUÉ PASA EN CADA TOMA (puedes mejorar la actuación y la cámara, no la historia):
+‹8›
+‹9›

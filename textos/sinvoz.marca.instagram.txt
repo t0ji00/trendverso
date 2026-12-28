@@ -1,0 +1,6 @@
+MARCA: COMICS (Marvel, DC, otras editoriales y anime o manga). `tono` es «comics».
+Es un comentario nuestro sobre UN momento de un cómic publicado: qué decisión lo sostiene y qué dice de nosotros. El nombre del héroe sale en la primera o segunda frase; la serie y el número, en una frase corta. El contexto ocupa como mucho cinco frases y el resto lleva a la idea. El remate es UNA enseñanza para la vida diaria. No se copian viñetas ni diálogos, y cada hecho del cómic se comprueba y se anota en `hechos` con su fuente.
+El protagonista del dibujo es una persona común que vive el mismo dilema, con objetos de ese mundo. No aparecen los personajes, ni sus trajes, símbolos, armas o poderes.
+De la música, elige la que va con la emoción del momento, no con su tema.
+GUÍA DE LA MARCA (vale lo que dice de temas, verdad, imágenes y público; lo de voz, número de palabras, guion hablado e invitación a seguir es para los videos narrados y aquí no se aplica):
+‹1›

@@ -67,6 +67,8 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
   // Calendario manual rápido
   const [manualTitle, setManualTitle] = useState("");
   const [manualPlatform, setManualPlatform] = useState("youtube");
+  const [manualMarca, setManualMarca] = useState("");
+  const [marcas, setMarcas] = useState<Array<{ id: string; nombre: string }>>([]);
   const rdToday = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Santo_Domingo",
     year: "numeric",
@@ -102,6 +104,7 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
 
   useEffect(() => {
     loadAll(false);
+    api.cuentas().then((c) => setMarcas(c.marcas)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -247,6 +250,7 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
     await api.addCalendarItem({
       title: manualTitle,
       platform: manualPlatform,
+      ...(manualMarca ? { marca: manualMarca } : {}),
       date: manualDate,
       time: manualTime,
       status: "manual",
@@ -733,6 +737,17 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
                 className="flex-1 min-w-[180px] bg-black/50 border border-white/15 rounded-xl px-3 py-1.5 text-xs"
               />
               <select
+                value={manualMarca}
+                onChange={(e) => setManualMarca(e.target.value)}
+                aria-label="Marca del recordatorio"
+                className="bg-black/50 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs"
+              >
+                <option value="">Marca de siempre</option>
+                {marcas.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nombre.replace("Mi canal - ", "")}</option>
+                ))}
+              </select>
+              <select
                 value={manualPlatform}
                 onChange={(e) => setManualPlatform(e.target.value)}
                 className="bg-black/50 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs"
@@ -764,6 +779,7 @@ export const CalendarView: React.FC<Props> = ({ onNotify, preselectedRun }) => {
                   <div key={idx} className="flex items-center justify-between bg-black/30 rounded-lg px-3 py-2">
                     <span>
                       <b className="uppercase text-violet-300 mr-2">{it.platform}</b>
+                      {it.marca && <span className="text-zinc-400 mr-2">{marcas.find((m) => m.id === it.marca)?.nombre || it.marca}</span>}
                       {it.date} {it.time} — {it.title}
                     </span>
                     <button

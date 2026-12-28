@@ -6,7 +6,7 @@ use crate::ia::{self, Pedido};
 use crate::procesos::{lanzar, yo};
 use crate::textos::{dumps, dumps_in};
 use crate::util::*;
-use crate::{arreglos, comunidad, conexiones, cuentas, dato, ideas, re, redes, sv, tx};
+use crate::{arreglos, comunidad, conexiones, construye, cuentas, dato, ideas, re, redes, sv, tx};
 use anyhow::{Result, anyhow};
 use chrono::Local;
 use serde_json::{Value, json};
@@ -170,8 +170,8 @@ fn cuerpo(rq: &mut Request) -> Result<Value> {
     serde_json::from_str(&t).or_else(|_| falla(400, "JSON inválido"))
 }
 
-fn tema_al_azar(red: &str, menos: &str) -> Value {
-    ideas::al_azar(&red.trim().to_lowercase(), menos)
+fn tema_al_azar(red: &str, menos: &str, sin_voz: bool) -> Value {
+    ideas::al_azar(&red.trim().to_lowercase(), menos, sin_voz)
 }
 
 fn nombre_de(t: &str, n: usize) -> String {
@@ -226,16 +226,16 @@ fn iniciar(p: &Pide) -> Resp {
         if red.is_empty() {
             red = "facebook".into();
         }
-        if !ideas::es_red(&red) {
+        if !ideas::es_nicho(&red) {
             return falla(400, "Plataforma inválida");
         }
         tema = if p.t("topic_title").is_empty() {
-            tema_al_azar(&red, "")
+            tema_al_azar(&red, "", p.t("voz") == "sin")
         } else {
             json!({"platform": red, "title": p.t("topic_title"), "prompt": p.t("topic_prompt"), "cierre": p.t("topic_cierre")})
         };
         let titulo = gs(&tema, "title");
-        let mut l = vec![format!("[{}] TEMA FIJO: {titulo}.", red.to_uppercase())];
+        let mut l = vec![ideas::encabezado(&red, &titulo, p.t("voz") == "sin")];
         l.extend(Some(gs(&tema, "prompt")).filter(|x| !x.is_empty()));
         l.extend(Some(gs(&tema, "cierre")).filter(|x| !x.is_empty()).map(|c| format!("CIERRE: {c}")));
         l.extend(Some(ideas::plantilla(&red)).filter(|x| !x.is_empty()));
@@ -252,6 +252,11 @@ fn iniciar(p: &Pide) -> Resp {
     }
     if red == "satisfactorio" {
         a = sv!["satisfactorio"];
+    } else if red == construye::MARCA {
+        a = sv!["construye"];
+    }
+    if modo == "single" && crate::sinvoz::es(&ideas::encabezado(&red, &gs(&tema, "title"), p.t("voz") == "sin")) {
+        a = sv!["sinvoz"];
     }
     // Lo que ya esté puesto en la configuración manda sobre estos valores
     let mut si_falta = |k: &'static str, v: &str| {
@@ -311,15 +316,21 @@ pub fn encolar(b: &Value) -> Resp {
     let t = |k: &str| gs(b, k).trim().to_string();
     let titulo = t("title");
     let red = gsd(b, "platform", "facebook").trim().to_lowercase();
-    if titulo.is_empty() || !ideas::es_red(&red) {
+    if titulo.is_empty() || !ideas::es_nicho(&red) {
         return falla(400, "Falta el título o la plataforma no es válida");
     }
-    let d = estado::temas();
+    if red == "satisfactorio" && titulo == ideas::SIN_MUSICA {
+        return falla(400, "No quedan canciones sin usar. Agrega música nueva en musica/satisfactorio.");
+    }
+    if red == construye::MARCA && titulo == ideas::SIN_MUSICA {
+        return falla(400, "No queda ninguna isla sin tema, o faltan canciones en musica/construcciones.");
+    }
+    let d = construye::cola_para(&red);
     std::fs::create_dir_all(&d)?;
     let num = |p: &PathBuf| re!(r"^\d+").find(&fname(p)).and_then(|m| m.as_str().parse::<u32>().ok());
     let n = ls(&d).iter().filter(|p| ext(p) == "txt").filter_map(num).max().unwrap_or(0) + 1;
     let f = format!("{n:03}-{red}-{}.txt", nombre_de(&titulo, 36));
-    let mut l = vec![format!("[{}] TEMA FIJO: {titulo}.", red.to_uppercase())];
+    let mut l = vec![ideas::encabezado(&red, &titulo, gs(b, "voz") == "sin")];
     for (k, pre) in [("prompt", ""), ("animation", "ANIMACIÓN: "), ("cierre", "CIERRE: ")] {
         l.extend(Some(t(k)).filter(|x| !x.is_empty()).map(|x| format!("{pre}{x}")));
     }
@@ -337,8 +348,23 @@ fn de_cola(d: &Path, nombre: &str) -> Option<PathBuf> {
     (Path::new(nombre).file_name().is_some_and(|n| n == nombre) && p.is_file()).then_some(p)
 }
 
+/// Cambia un tema que aún espera en la cola entre «con voz» y «sin voz».
+fn voz_en_cola(nombre: &str, sin_voz: bool) -> Resp {
+    let Some(p) = de_cola(&estado::temas(), nombre) else {
+        return falla(404, "Ese tema ya no está en la cola: puede que su video ya haya empezado.");
+    };
+    let Some(n) = ideas::cambiar_voz(&read_lossy(&p).unwrap_or_default(), sin_voz) else {
+        return falla(400, "Ese tema no se puede cambiar.");
+    };
+    // Se escribe sobre el mismo archivo: si el video empieza justo ahora, el tema no vuelve a aparecer en la cola
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new().write(true).truncate(true).open(&p)?;
+    f.write_all(n.as_bytes())?;
+    Ok(json!({"ok": true, "queue": cola()}))
+}
+
 fn quitar_de_cola(nombre: &str, donde: &str) -> Resp {
-    if !["", "temas", "rehacer", "rerender"].contains(&donde) {
+    if !["", "temas", "rehacer", "rerender", "esperando"].contains(&donde) {
         return falla(400, "Carpeta de cola inválida");
     }
     let Some(p) = de_cola(&logs().join(if donde.is_empty() { "temas" } else { donde }), nombre) else {
@@ -521,7 +547,7 @@ fn rehacer_todo(fuente: &str, nombre: &str, p: &Pide) -> Resp {
     let base = base.trim().to_lowercase();
     let base = base.chars().take(1).flat_map(char::to_uppercase).chain(base.chars().skip(1)).collect();
     let titulo = primero(&[gs(&st, "title"), gs(&pick["trend"], "title"), gs(&inv, "title"), base, fname(&d)]);
-    let red = read_lossy(&d.join("plataforma.txt")).map(|t| t.trim().to_lowercase()).filter(|t| ideas::es_red(t)).unwrap_or("facebook".into());
+    let red = read_lossy(&d.join("plataforma.txt")).map(|t| t.trim().to_lowercase()).filter(|t| ideas::es_nicho(t)).unwrap_or("facebook".into());
     let t = estado::temas();
     std::fs::create_dir_all(&t)?;
     let s = nombre_de(&titulo, 32);
@@ -530,7 +556,7 @@ fn rehacer_todo(fuente: &str, nombre: &str, p: &Pide) -> Resp {
         .map(|x| format!("000{x}-{red}-{s}-rehacer.txt"))
         .find(|f| !t.join(f).exists())
         .ok_or_else(|| anyhow!("Ese video ya está en la cola demasiadas veces"))?;
-    let mut l = vec![format!("[{}] TEMA FIJO: {titulo}.", red.to_uppercase())];
+    let mut l = vec![ideas::encabezado(&red, &titulo, d.join("sinvoz.json").exists())];
     let angulo = primero(&[gs(&st, "hook"), gs(&pick, "angle")]);
     if !angulo.is_empty() {
         l.push(format!("Ángulo de referencia del video anterior: {angulo}"));
@@ -626,8 +652,8 @@ fn canales() -> Value {
     let marcas = cuentas::cuentas().into_iter().map(|(m, c)| {
         let v: Vec<Value> = cuentas::REDES
             .iter()
-            .filter(|(_, k)| gb(&c, k))
-            .map(|(red, k)| json!({"red": red, "usuario": c[*k], "conectada": cuentas::conectada(&m, red)}))
+            .filter(|(_, k)| gb(&c, k) || m == construye::MARCA)
+            .map(|(red, k)| json!({"red": red, "usuario": gs(&c, k), "conectada": cuentas::conectada(&m, red)}))
             .collect();
         json!({"id": m, "nombre": c["nombre"], "canales": v})
     });
@@ -676,7 +702,7 @@ fn ruta(m: &Method, p: &[&str], x: &Pide) -> Resp {
         ["health" | "tools"] if get => Ok(estado::salud(puerto())),
         ["status"] if get => Ok(estado::estado()),
         ["telemetry"] if get => Ok(estado::uso(100)),
-        ["topics", "random"] if get => Ok(tema_al_azar(if x.q("platform").is_empty() { "facebook" } else { x.q("platform") }, x.q("exclude"))),
+        ["topics", "random"] if get => Ok(tema_al_azar(if x.q("platform").is_empty() { "facebook" } else { x.q("platform") }, x.q("exclude"), x.q("voz") == "sin")),
         ["topics", "ideas"] if get => {
             let red = if x.q("platform").is_empty() { "facebook".into() } else { x.q("platform").trim().to_lowercase() };
             Ok(json!({"ok": true, "ideas": if ideas::es_red(&red) { ideas::nuevas(&red) } else { vec![] }}))
@@ -711,6 +737,7 @@ fn ruta(m: &Method, p: &[&str], x: &Pide) -> Resp {
         ["queue"] if get => Ok(cola()),
         ["queue", "topics"] if post => encolar(&x.b),
         ["queue", "topics", n] if del => quitar_de_cola(n, x.q("folder")),
+        ["queue", "topics", n, "voz"] if post => voz_en_cola(n, x.b["sin_voz"] == json!(true)),
         ["queue", "reorder"] if post => reordenar(&strs(&x.b, "names")),
         ["queue", d @ ("rehacer" | "rerender")] if post => encolar_video(d, x),
         ["agents"] if get => Ok(agentes()),
@@ -743,7 +770,7 @@ fn ruta(m: &Method, p: &[&str], x: &Pide) -> Resp {
             } else {
                 cuentas::marca_de_run(&carpeta(x.q("source"), x.q("run"))?)
             };
-            malo(redes::hueco(if x.q("platform").is_empty() { "youtube" } else { x.q("platform") }, None, &m))
+            malo(redes::hueco(if x.q("platform").is_empty() { "youtube" } else { x.q("platform") }, None, &m, ""))
         }
         ["social", "preview", f, n] if get => {
             let d = carpeta(f, n)?;
@@ -784,6 +811,7 @@ fn ruta(m: &Method, p: &[&str], x: &Pide) -> Resp {
         ["conexiones", "marca"] if post => {
             claro(conexiones::guardar_marca(&x.b["datos"], &x.s("marca")).map(|m| json!({"ok": true, "marca": m})))
         }
+        ["conexiones", "agregar"] if post => claro(conexiones::agregar(&x.s("marca"), &x.s("red"), &x.s("usuario"))),
         ["conexiones", "reintentar"] if post => ok(conexiones::reintentar()?),
         ["comunidad"] if get => Ok(comunidad::estado()),
         ["comunidad", "leer"] if post => ok(comunidad::en_segundo_plano("leer", vec![])),
@@ -921,6 +949,7 @@ pub fn main(a: &[String]) -> Result<()> {
     // Para probar una copia sin publicar ni leer comentarios
     if !a.iter().any(|x| x == "--sin-tareas") {
         cada(60, || {
+            redes::agendar_guardados();
             let _ = redes::procesar_pendientes();
         });
         cada(300, comunidad::al_dia);
@@ -951,6 +980,15 @@ mod tests {
         assert!(!de_mi_red("otra.red.ts.net:8443", "", c, d, c) && !de_mi_red("localhost:8766", "", c, d, c));
         assert!(!de_mi_red(d, "https://example.com", c, d, c) && !de_mi_red(d, "http://mac.red.ts.net:8443", c, d, c));
         assert!(!de_mi_red("", "", "", "", "") && !de_mi_red(d, "", "", d, ""));
+    }
+
+    #[test]
+    fn la_cola_acepta_lo_que_ofrece_la_pantalla() {
+        let v = include_str!("../studio/web/src/components/QueueView.tsx");
+        let v = v.split_once("Marca / Nicho").unwrap().1.split_once("</select>").unwrap().0;
+        let r: Vec<String> = re!(r#"option value="([a-z]+)""#).captures_iter(v).map(|c| c[1].to_string()).collect();
+        assert!(r.len() >= 5 && r.iter().all(|x| ideas::es_nicho(x)), "{r:?}");
+        assert!(!ideas::es_nicho("otra") && !ideas::es_nicho(""));
     }
 
     #[test]

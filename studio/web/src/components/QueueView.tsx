@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Dices, Lightbulb, Pause, Play, Plus, Sparkles, Trash2, X } from "lucide-react";
-import { api } from "../api";
-import type { Idea, QueueData } from "../types";
+import { ArrowDown, ArrowUp, Dices, Lightbulb, Mic, MicOff, Pause, Play, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { api, type Voz } from "../api";
+import { ELIGE_VOZ, VOCES, VozSelector } from "./VozSelector";
+import type { Idea, QueueData, QueueItem } from "../types";
+
+type Carpeta = "temas" | "rehacer" | "rerender" | "esperando";
+const SIN_VOZ = ["satisfactorio", "construcciones"];
 
 interface Props {
   onNotify: (msg: string) => void;
@@ -9,18 +13,23 @@ interface Props {
 
 export const QueueView: React.FC<Props> = ({ onNotify }) => {
   const [queue, setQueue] = useState<QueueData | null>(null);
-  const [tab, setTab] = useState<"temas" | "rehacer" | "rerender">("temas");
+  const [tab, setTab] = useState<Carpeta>("temas");
   const [platform, setPlatform] = useState("facebook");
   const [title, setTitle] = useState("");
   const [prompt, setPrompt] = useState("");
   const [animation, setAnimation] = useState("");
   const [cierre, setCierre] = useState("");
   const [voiceMode, setVoiceMode] = useState("default");
+  const [voz, setVoz] = useState<Voz>("con");
   const [rolling, setRolling] = useState(false);
   const [nicheHint, setNicheHint] = useState("");
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [inspiracion, setInspiracion] = useState("");
   const [thinking, setThinking] = useState(false);
+  const eligeVoz = ELIGE_VOZ.includes(platform);
+  const vozActual: Voz = eligeVoz ? voz : "con";
+  // Primero las ideas pensadas para lo que está elegido
+  const ideasEnOrden = [...ideas].sort((a, b) => Number(b.sin_voz === (vozActual === "sin")) - Number(a.sin_voz === (vozActual === "sin")));
   const platRef = useRef(platform);
   platRef.current = platform;
 
@@ -71,10 +80,11 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
     setPrompt(i.prompt);
     setCierre(i.cierre);
     setVoiceMode(i.voice_mode || "default");
+    setVoz(i.sin_voz ? "sin" : "con");
     onNotify("Idea cargada en el formulario");
   };
 
-  const enqueueIdea = async (i: Idea) => {
+  const enqueueIdea = async (i: Idea, conVoz: Voz) => {
     try {
       const res = await api.addTopic({
         platform: i.platform,
@@ -83,10 +93,11 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
         animation,
         cierre: i.cierre,
         voice_mode: i.voice_mode || "default",
+        voz: conVoz,
       });
       setQueue(res.queue);
       setIdeas((prev) => prev.filter((x) => x.id !== i.id));
-      onNotify(`Idea encolada: ${i.title}`);
+      onNotify(`Idea encolada ${conVoz} voz: ${i.title}`);
     } catch (err: any) {
       onNotify(`Error: ${err.message}`);
     }
@@ -105,13 +116,13 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
     e.preventDefault();
     if (!title.trim()) return;
     try {
-      const res = await api.addTopic({ platform, title, prompt, animation, cierre, voice_mode: voiceMode });
+      const res = await api.addTopic({ platform, title, prompt, animation, cierre, voice_mode: voiceMode, voz: vozActual });
       setQueue(res.queue);
       setTitle("");
       setPrompt("");
       setCierre("");
       loadIdeas(platform);
-      onNotify(`Tema encolado: ${res.name}`);
+      onNotify(res.queue.esperando.some((x) => x.name === res.name) ? "Tema guardado: entra solo a la cola cuando haya canal conectado y las islas estén aprobadas" : `Tema encolado: ${res.name}`);
     } catch (err: any) {
       onNotify(`Error: ${err.message}`);
     }
@@ -120,7 +131,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
   const handleRollRandom = async () => {
     setRolling(true);
     try {
-      const res = await api.randomTopic(platform, title);
+      const res = await api.randomTopic(platform, title, vozActual);
       setTitle(res.title);
       setPrompt(res.prompt || "");
       setCierre(res.cierre || "");
@@ -137,7 +148,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
   const handleEnqueueRandomDirect = async () => {
     setRolling(true);
     try {
-      const picked = await api.randomTopic(platform, title);
+      const picked = await api.randomTopic(platform, title, vozActual);
       const res = await api.addTopic({
         platform,
         title: picked.title,
@@ -145,6 +156,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
         animation,
         cierre: picked.cierre || "",
         voice_mode: picked.voice_mode || voiceMode,
+        voz: vozActual,
       });
       setQueue(res.queue);
       setNicheHint(`${picked.niche} · ${picked.available_count}/${picked.pool_size} sin usar`);
@@ -167,7 +179,18 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
     setQueue(res.queue);
   };
 
-  const remove = async (name: string, folder: "temas" | "rehacer" | "rerender") => {
+  const cambiarVoz = async (item: QueueItem) => {
+    try {
+      const res = await api.setTopicVoice(item.name, !item.sin_voz);
+      setQueue(res.queue);
+      onNotify(item.sin_voz ? "Este tema ahora va con voz" : "Este tema ahora va sin voz");
+    } catch (err: any) {
+      onNotify(`Error: ${err.message}`);
+      load();
+    }
+  };
+
+  const remove = async (name: string, folder: Carpeta) => {
     const res = await api.deleteTopic(name, folder);
     setQueue(res.queue);
     onNotify(`Eliminado ${name}`);
@@ -212,11 +235,17 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
             className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm"
           >
             <option value="facebook">Finanzas (Pro + Cotidianas · 60-70s)</option>
-            <option value="youtube">Cine con enseñanza (2 partes)</option>
+            <option value="youtube">Cine (con voz: 2 partes)</option>
             <option value="instagram">Comics y anime · análisis con enseñanza (60-70s)</option>
-            <option value="satisfactorio">My Marble World · satisfactorio en inglés, sin voz (70-78s)</option>
+            <option value="satisfactorio">My Marble World · canicas, en inglés, sin voz (70-78s)</option>
+            <option value="construcciones">My Marble World · 10 islas que se construyen solas, en inglés, sin voz (65-80s)</option>
             <option value="tiktok">TikTok (Resumen / Tendencia)</option>
           </select>
+          {eligeVoz && (
+            <div className="mt-3">
+              <VozSelector value={voz} onChange={setVoz} name="voz-cola" />
+            </div>
+          )}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -236,7 +265,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
             </button>
             {nicheHint && <span className="text-[11px] font-mono text-zinc-400">{nicheHint}</span>}
           </div>
-          {platform !== "tiktok" && platform !== "satisfactorio" && (
+          {platform !== "tiktok" && !SIN_VOZ.includes(platform) && (
             <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-500/5 p-3 space-y-2.5">
               <input
                 value={inspiracion}
@@ -262,7 +291,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
               </button>
               {ideas.length > 0 && (
                 <div className="space-y-2 max-h-[28rem] overflow-y-auto pr-1">
-                  {ideas.map((i) => (
+                  {ideasEnOrden.map((i) => (
                     <div key={i.id} className="rounded-lg border border-white/10 bg-black/40 p-2.5 space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm text-zinc-100 leading-snug break-words">{i.title}</p>
@@ -280,18 +309,24 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
                       <p className="text-[11px] text-amber-200/70">
                         {[i.subtema, i.formato].filter(Boolean).join(" · ")}
                       </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => enqueueIdea(i)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold"
-                        >
-                          Encolar
-                        </button>
+                      {i.sin_voz && <p className="text-xs text-violet-200">Pensada para un video sin voz</p>}
+                      <div className="flex flex-wrap gap-2">
+                        {VOCES.map((v) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => enqueueIdea(i, v.id)}
+                            aria-label={`Encolar ${v.nombre.toLowerCase()}: ${i.title}`}
+                            className="min-h-6 [@media(pointer:coarse)]:min-h-11 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold flex items-center gap-1.5"
+                          >
+                            {v.id === "con" ? <Mic className="w-3.5 h-3.5" aria-hidden="true" /> : <MicOff className="w-3.5 h-3.5" aria-hidden="true" />}
+                            Encolar {v.nombre.toLowerCase()}
+                          </button>
+                        ))}
                         <button
                           type="button"
                           onClick={() => editIdea(i)}
-                          className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold"
+                          className="min-h-6 [@media(pointer:coarse)]:min-h-11 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold"
                         >
                           Editar primero
                         </button>
@@ -326,7 +361,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {vozActual === "con" && <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-zinc-400 mb-1">Animación</label>
             <select
@@ -354,7 +389,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
               <option value="normal">Narración continua</option>
             </select>
           </div>
-        </div>
+        </div>}
 
         <div>
           <label className="block text-xs text-zinc-400 mb-1">Pregunta de cierre (opcional)</label>
@@ -377,7 +412,7 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
       <div className="lg:col-span-2 glass-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div className="flex gap-2">
-            {(["temas", "rehacer", "rerender"] as const).map((t) => (
+            {(["temas", "rehacer", "rerender", ...(queue?.esperando.length ? (["esperando"] as const) : [])] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -398,6 +433,9 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
         </div>
 
         <div className="space-y-2.5">
+          {tab === "esperando" && currentList.length > 0 && (
+            <p className="text-sm text-amber-200">Estos temas esperan dos cosas: un canal conectado en Conexiones y tu visto bueno al nivel de las islas. No gastan ni detienen la cola, y entran solos cuando estén las dos.</p>
+          )}
           {currentList.map((item, idx) => (
             <div
               key={item.name}
@@ -411,6 +449,25 @@ export const QueueView: React.FC<Props> = ({ onNotify }) => {
                   <span className="text-xs font-mono text-zinc-400 truncate">{item.name}</span>
                 </div>
                 <p className="text-sm text-zinc-200 break-words">{item.summary}</p>
+                {tab === "temas" && item.elige_voz && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-xs font-semibold flex items-center gap-1 ${
+                        item.sin_voz ? "bg-amber-500/20 text-amber-200" : "bg-violet-500/20 text-violet-200"
+                      }`}
+                    >
+                      {item.sin_voz ? <MicOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Mic className="w-3.5 h-3.5" aria-hidden="true" />}
+                      {item.sin_voz ? "Sin voz" : "Con voz"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => cambiarVoz(item)}
+                      className="min-h-6 [@media(pointer:coarse)]:min-h-11 px-2 py-0.5 rounded-md text-xs text-zinc-300 underline underline-offset-2 hover:text-white"
+                    >
+                      Cambiar a {item.sin_voz ? "con voz" : "sin voz"}
+                    </button>
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {tab === "temas" && (

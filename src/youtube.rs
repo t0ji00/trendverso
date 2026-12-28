@@ -179,6 +179,32 @@ impl Yt {
         check(http::put(&format!("{API}/{que}"), &[("Authorization", &h[0].1), ("Content-Type", "application/json")], body.to_string().as_bytes(), 60)?)
     }
 
+    /// Cambia la fecha (en UTC) de un video que todavía está programado.
+    pub fn mover_fecha(&self, id: &str, utc: &str) -> Result<()> {
+        let ver = || -> Result<Value> {
+            let r = self.get("videos", &[("part", "status"), ("id", id)])?;
+            Ok(arr(&r, "items").first().context("Ese video ya no está en YouTube.")?["status"].clone())
+        };
+        let st = ver()?;
+        if gs(&st, "privacyStatus") != "private" || !gb(&st, "publishAt") {
+            bail!("Ese video ya no está programado en YouTube.");
+        }
+        let nuevo = json!({
+            "privacyStatus": "private", "publishAt": utc, "selfDeclaredMadeForKids": gb(&st, "selfDeclaredMadeForKids"),
+            "license": st["license"], "embeddable": st["embeddable"], "publicStatsViewable": st["publicStatsViewable"],
+            // Lo que no se manda se pierde: la marca de contenido hecho con IA se conserva
+            "containsSyntheticMedia": st["containsSyntheticMedia"].as_bool().unwrap_or(true),
+        });
+        self.put("videos?part=status", &json!({"id": id, "status": nuevo}))?;
+        for _ in 0..6 {
+            if gs(&ver()?, "publishAt") == utc {
+                return Ok(());
+            }
+            std::thread::sleep(std::time::Duration::from_secs(5));
+        }
+        bail!("YouTube no confirmó la fecha nueva.")
+    }
+
     /// Quita la fecha a un video programado y lo deja privado. Falso si ya es público.
     pub fn quitar_fecha(&self, id: &str) -> Result<Option<bool>> {
         let ver = || -> Result<Value> {
@@ -191,7 +217,14 @@ impl Yt {
         }
         let nuevo = json!({"privacyStatus": "private", "selfDeclaredMadeForKids": gb(&st, "selfDeclaredMadeForKids")});
         self.put("videos?part=status", &json!({"id": id, "status": nuevo}))?;
-        Ok(Some(ver()?.get("publishAt").is_none()))
+        // YouTube tarda unos segundos en mostrar el cambio
+        for _ in 0..6 {
+            if ver()?.get("publishAt").is_none() {
+                return Ok(Some(true));
+            }
+            std::thread::sleep(std::time::Duration::from_secs(5));
+        }
+        Ok(Some(false))
     }
 
     pub fn borrar(&self, id: &str) -> Result<()> {
@@ -252,7 +285,7 @@ fn esperar(srv: std::net::TcpListener, state: &str) -> Result<String> {
 
 /// Pide permiso en el navegador y guarda el acceso, solo si el canal es el de esa marca.
 pub fn conectar(marca: &str) -> Result<Value> {
-    let mut todas = cuentas::cuentas();
+    let mut todas = cuentas::todas();
     if !todas.contains_key(marca) {
         bail!("No existe la marca {marca}.");
     }
@@ -306,6 +339,10 @@ pub fn conectar(marca: &str) -> Result<Value> {
         bail!("Esa cuenta de Google no tiene canal de YouTube. No guardé nada.");
     }
     let esperado = gs(&todas[marca], "youtube");
+    // El usuario lo da el propio canal: no hay que escribirlo antes
+    if !gb(&todas[marca], "youtube_usuario") {
+        todas[marca]["youtube_usuario"] = json!(gsd(&ch["snippet"], "customUrl", &nombre).trim_start_matches('@'));
+    }
     if esperado.is_empty() {
         if let Some(c) = todas.values().find(|c| gs(c, "youtube") == canal) {
             bail!("Ese canal ya es de {}. No guardé nada.", gs(c, "nombre"));

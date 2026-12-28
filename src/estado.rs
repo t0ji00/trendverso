@@ -3,7 +3,7 @@ use crate::config::*;
 use crate::ia::*;
 use crate::procesos::*;
 use crate::util::*;
-use crate::{dato, http, re, redes, sv, tx};
+use crate::{construye, dato, http, re, redes, sv, tx};
 use anyhow::Result;
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveDateTime};
 use serde_json::{Map, Value, json};
@@ -98,7 +98,7 @@ fn cwd_de(pid: i64) -> String {
 
 fn es_video(cmd: &str) -> bool {
     !cmd.contains("studio/server.py")
-        && re!(r" -m trendverso|rerender_libre\.py|(^|/| )trendverso (--live|--until|satisfactorio|partes|rerender)( |$)").is_match(cmd)
+        && re!(r" -m trendverso|rerender_libre\.py|(^|/| )trendverso (--live|--until|satisfactorio|construye|partes|sinvoz|rerender)( |$)").is_match(cmd)
 }
 
 /// Procesos de video de esta copia del proyecto.
@@ -452,23 +452,26 @@ pub fn hay_cola() -> bool {
 }
 
 pub fn cola() -> Value {
+    construye::soltar_espera();
     let leer = |d: PathBuf| -> Vec<Value> {
         let mut v = textos_de(&d);
         v.sort();
         v.iter()
             .map(|p| {
                 let t = read_lossy(p).unwrap_or_default().trim().to_string();
-                let m = re!(r"(?is)^\[(YOUTUBE|FACEBOOK|INSTAGRAM|TIKTOK)\]\s*(.*)$").captures(&t);
+                let m = re!(r"(?is)^\[(YOUTUBE|FACEBOOK|INSTAGRAM|TIKTOK|SATISFACTORIO|CONSTRUCCIONES)\]\s*(.*)$").captures(&t);
                 let (pl, c) = m.map_or(("auto".into(), t.clone()), |m| (m[1].to_lowercase(), m[2].trim().to_string()));
-                json!({"name": fname(p), "platform": pl, "content": t, "summary": cut(&c, 160)})
+                let voz = crate::ideas::cambiar_voz(&t, false).is_some();
+                let c = re!(r"(?i)^(?:TEMA FIJO|SIN NARRADOR): *").replace(&c, "").into_owned();
+                json!({"name": fname(p), "platform": pl, "content": t, "summary": cut(&c, 160), "sin_voz": crate::sinvoz::es(&t), "elige_voz": voz})
             })
             .collect()
     };
-    json!({"paused": pausa().exists(), "temas": leer(temas()), "rehacer": leer(logs().join("rehacer")), "rerender": leer(logs().join("rerender"))})
+    json!({"paused": pausa().exists(), "temas": leer(temas()), "rehacer": leer(logs().join("rehacer")), "rerender": leer(logs().join("rerender")), "esperando": leer(construye::esperando())})
 }
 
 fn cuantos(c: &Value) -> Value {
-    json!({"temas": arr(c, "temas").len(), "rehacer": arr(c, "rehacer").len(), "rerender": arr(c, "rerender").len()})
+    json!({"temas": arr(c, "temas").len(), "rehacer": arr(c, "rehacer").len(), "rerender": arr(c, "rerender").len(), "esperando": arr(c, "esperando").len()})
 }
 
 /// Minutos de descanso entre videos, los mismos que usa scripts/_descanso.sh (30 si no se ha elegido).
@@ -497,7 +500,7 @@ fn tema_de(procs: &[Value]) -> String {
         let Some(m) = re!(r"TV_NICHO_FILE=(\S+)").captures(&c) else { continue };
         let f = resolve(&raiz.join(m[1].trim_matches(['"', '\''])));
         let Some(t) = read_lossy(&f).filter(|_| f.starts_with(&raiz)) else { continue };
-        if let Some(m) = re!(r"(?i)TEMA FIJO:\s*(.+)").captures(&t) {
+        if let Some(m) = re!(r"(?i)(?:TEMA FIJO|SIN NARRADOR):\s*(.+)").captures(&t) {
             return m[1].trim().trim_end_matches('.').into();
         }
         let l = t.lines().map(|l| re!(r"(?i)^\[(YOUTUBE|FACEBOOK|INSTAGRAM|TIKTOK)\]\s*").replace(l.trim(), "").into_owned());
@@ -721,8 +724,9 @@ fn del_video() -> Value {
         "progress_pct": pct, "active_worker": trabajando(&procs), "steps": pasos, "eta": eta, "remaining": resta, "info": info,
         "activity": act, "recs": recs, "power": en, "queue_counts": cuantos(&cola), "telemetry": uso(15), "agents_summary": agentes,
     });
-    if ev.iter().take(20).any(|e| e.who.contains("satisfactorio")) {
-        canicas(r, &ev, inicio, now)
+    let es = |q: &str| ev.iter().take(20).any(|e| e.who.contains(q));
+    if es("satisfactorio") || es(construye::MARCA) {
+        canicas(r, &ev, inicio, now, es(construye::MARCA))
     } else if ev.iter().any(|e| e.msg.contains("Video 3D")) || procs.iter().any(|p| gs(p, "cmd").contains("TV_3D_COMPLETO=1")) {
         en_3d(r, &ev, now, corrida.as_deref())
     } else {
@@ -857,15 +861,17 @@ fn en_3d(mut r: Value, ev: &[Evento], now: NaiveDateTime, run: Option<&Path>) ->
     r
 }
 
-/// Los videos de canicas no llevan agentes: sus pasos son otros.
-fn canicas(mut r: Value, ev: &[Evento], inicio: NaiveDateTime, now: NaiveDateTime) -> Value {
+/// Los videos de canicas y de construcciones no llevan guion ni voz: sus pasos son otros.
+fn canicas(mut r: Value, ev: &[Evento], inicio: NaiveDateTime, now: NaiveDateTime, obra: bool) -> Value {
     let ult = |f: &dyn Fn(&str) -> bool| ev.iter().rev().find(|e| f(&e.msg));
     let creando = ult(&|m| re!(r"^Escena nueva \d+").is_match(m));
     let elegida = ult(&|m| m.starts_with("Música: "));
     let lista = ult(&|m| m.starts_with("Música lista"));
     let parte = ult(&|m| re!(r"^Imagen: \d+ de \d+").is_match(m));
     let video = ult(&|m| m.starts_with("Video listo"));
-    let (acabado, error, vive) = (gb(&r, "finished"), gb(&r, "error"), gb(&r, "alive"));
+    // Un tema que queda esperando a su canal no deja ningún video a medias
+    let espera = ult(&|m| m.contains("el tema queda esperando")).is_some();
+    let (acabado, error, vive) = (gb(&r, "finished") || espera, gb(&r, "error"), gb(&r, "alive"));
     let (n, tot) = parte
         .and_then(|e| re!(r"(\d+) de (\d+)").captures(&e.msg))
         .map_or((0.0, 0.0), |m| (m[1].parse::<f64>().unwrap_or(0.0), m[2].parse::<f64>().unwrap_or(0.0)));
@@ -882,7 +888,7 @@ fn canicas(mut r: Value, ev: &[Evento], inicio: NaiveDateTime, now: NaiveDateTim
     } else {
         Some("musica")
     };
-    let def = dato!("progreso_canicas", "PASOS").as_array().unwrap();
+    let def = if obra { dato!("progreso_construcciones", "PASOS") } else { dato!("progreso_canicas", "PASOS") }.as_array().unwrap();
     let cual = actual.and_then(|k| def.iter().position(|p| p[0] == k));
     let (mut pasos, mut resta, mut frac) = (vec![], 0, 0.0);
     for (i, p) in def.iter().enumerate() {
@@ -930,11 +936,11 @@ fn canicas(mut r: Value, ev: &[Evento], inicio: NaiveDateTime, now: NaiveDateTim
     let v: Vec<Value> = arr(&r, "recs").iter().filter(|x| !gs(x, "txt").contains("Investigador")).cloned().collect();
     r["recs"] = json!(v);
     if vive && !acabado && !error {
-        aviso(&mut r, "ok", "Video de canicas: no usa Investigador ni Guionista. Avanza por partes de imagen.".into());
+        aviso(&mut r, "ok", format!("Video de {}: no usa Investigador ni Guionista. Avanza por partes de imagen.", if obra { "construcciones" } else { "canicas" }));
     }
     if !acabado {
         let t = elegida.and_then(|e| re!(r"^Música: (.+?) · ").captures(&e.msg)).map_or("canción nueva".into(), |m| m[1].to_string());
-        r["info"] = json!({"title": format!("My Marble World · {t}"), "platform": "satisfactorio"});
+        r["info"] = json!({"title": format!("{} · {t}", if obra { construye::canal() } else { "My Marble World".into() }), "platform": if obra { construye::MARCA } else { "satisfactorio" }});
     }
     let eta = (actual.is_some() && vive).then(|| isof(now + Duration::seconds(resta)));
     pone(&mut r, json!({"steps": pasos, "current": actual, "overdue_step": null, "progress_pct": pct, "remaining": resta, "eta": eta}));

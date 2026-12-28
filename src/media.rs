@@ -208,16 +208,16 @@ fn recorrido(notas: &[Vec<f64>], cortes: &[usize]) -> Vec<(usize, usize)> {
 pub fn watermark(dir: &Path, video: &Path) {
     let art = read_json(&dir.join("art.json")).unwrap_or_default();
     let op = num(&art["watermark"]["opacity"]).unwrap_or(0.8).clamp(0.7, 0.9);
-    poner_marca("marca_agua.png", video, op, 1.0);
+    poner_marca("marca_agua.png", video, op, 1.0, &sv!["-preset", "veryfast", "-crf", "18"]);
 }
 
 /// Pone la marca de `marca/logos-y-banners`; `hasta` es la parte de la altura donde puede ir (1.0 = toda). Si falta el archivo o algo falla, el video se queda como estaba.
-pub fn poner_marca(logo: &str, video: &Path, op: f64, hasta: f64) {
+pub fn poner_marca(logo: &str, video: &Path, op: f64, hasta: f64, calidad: &[String]) {
     let logo = crate::config::root("marca/logos-y-banners").join(logo);
     if !logo.exists() || !video.exists() {
         return;
     }
-    match marca_movil(&logo, video, op, hasta) {
+    match marca_movil(&logo, video, op, hasta, calidad) {
         Ok(n) => log!("lemo", "Marca de agua aplicada: cambia de sitio {} veces ({:.0}%).", n.saturating_sub(1), op * 100.0),
         Err(e) => {
             log!("lemo", "No pude poner la marca de agua: {e}");
@@ -226,7 +226,7 @@ pub fn poner_marca(logo: &str, video: &Path, op: f64, hasta: f64) {
     }
 }
 
-fn marca_movil(logo: &Path, video: &Path, op: f64, hasta: f64) -> Result<usize> {
+fn marca_movil(logo: &Path, video: &Path, op: f64, hasta: f64, calidad: &[String]) -> Result<usize> {
     let d = duration(video)?;
     let tam = run(
         Command::new(find_bin("ffprobe").unwrap_or("ffprobe".into()))
@@ -236,7 +236,9 @@ fn marca_movil(logo: &Path, video: &Path, op: f64, hasta: f64) -> Result<usize> 
     )?;
     let (w, h) = tam.text().trim().split_once('x').and_then(|(a, b)| Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?))).context("sin tamaño")?;
     let (lw0, lh0) = image::image_dimensions(logo)?;
-    let lw = 300;
+    // Un logo alto (como un castillo) va a la mitad de ancho: ocupa lo mismo que uno alargado
+    let ancho = if lh0 * 2 > lw0 { 152 } else { 300 };
+    let lw = if h > w { w * ancho / 1080 / 4 * 4 } else { ancho };
     let lh = lw * lh0 / lw0;
     let mut sitios = sitios_marca(w, h, lw);
     sitios.retain(|s| s.1 as f64 <= h as f64 * hasta);
@@ -277,14 +279,17 @@ fn marca_movil(logo: &Path, video: &Path, op: f64, hasta: f64) -> Result<usize> 
         })
         .collect();
     let tmp = video.with_file_name("video_wm.mp4");
-    ff(&sv![
+    let mut a = sv![
         "-i", ps(video), "-loop", "1", "-framerate", "30", "-i", ps(logo), "-filter_complex",
         format!(
             "[1:v]scale={lw}:{lh},format=rgba,colorchannelmixer=aa={op:.2}{fundidos}[w];[0:v][w]overlay=x='{}':y='{}':shortest=1",
             coord(|s| s.0), coord(|s| s.1)
         ),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", ps(&tmp),
-    ])?;
+        "-c:v", "libx264"
+    ];
+    a.extend_from_slice(calidad);
+    a.extend(sv!["-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", ps(&tmp)]);
+    ff(&a)?;
     // Si algo recortó el video, se queda el original
     if (duration(&tmp)? - d).abs() > 0.25 {
         bail!("la copia con marca no dura lo mismo");
@@ -315,6 +320,6 @@ mod tests {
     #[ignore]
     fn marca_en_video() {
         let v = PathBuf::from(std::env::var("VIDEO").unwrap());
-        println!("{}", marca_movil(Path::new(&std::env::var("LOGO").unwrap()), &v, 0.8, 0.3).unwrap());
+        println!("{}", marca_movil(Path::new(&std::env::var("LOGO").unwrap()), &v, 0.8, 0.3, &sv!["-crf", "18"]).unwrap());
     }
 }

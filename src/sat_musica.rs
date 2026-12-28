@@ -85,11 +85,11 @@ impl Fft {
     }
 }
 
-const FS: f64 = 22050.0;
-const HOP: usize = 256;
+pub const FS: f64 = 22050.0;
+pub const HOP: usize = 256;
 
 /// Espectro por cuadros: `[cuadro][frecuencia]`. Dos cuadros reales por transformada.
-fn espectro(y: &[f32], n: usize, rellena: usize) -> Vec<Vec<f32>> {
+pub fn espectro(y: &[f32], n: usize, rellena: usize) -> Vec<Vec<f32>> {
     let largo = n * rellena;
     let f = Fft::new(largo);
     let w: Vec<f64> = (0..n).map(|i| 0.5 - 0.5 * (2.0 * PI * i as f64 / (n - 1) as f64).cos()).collect();

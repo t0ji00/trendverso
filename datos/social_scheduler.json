@@ -10,6 +10,7 @@
   "video_suelto",
   "video_v2_pausas",
   "video_antes",
+  "video_youtube",
   "film"
  ],
  "REDES_PERMITIDAS": {
@@ -32,6 +33,11 @@
    "youtube",
    "facebook",
    "tiktok"
+  ],
+  "construcciones": [
+   "youtube",
+   "facebook",
+   "tiktok"
   ]
  },
  "AUTO_AGENDA_POR_ORIGEN": {
@@ -51,6 +57,11 @@
    "youtube"
   ],
   "satisfactorio": [
+   "youtube",
+   "facebook",
+   "tiktok"
+  ],
+  "construcciones": [
    "youtube",
    "facebook",
    "tiktok"

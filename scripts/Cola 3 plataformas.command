@@ -8,5 +8,5 @@ SRC_TPL="marca/plantillas_temas"
 cp "$SRC_TPL/1-youtube.txt"   "logs/temas/${n}-1-youtube.txt"
 cp "$SRC_TPL/2-instagram.txt" "logs/temas/${n}-2-instagram.txt"
 cp "$SRC_TPL/3-facebook.txt"  "logs/temas/${n}-3-facebook.txt"
-if ! pgrep -f "trendverso (--live|satisfactorio|partes)" >/dev/null; then bash "scripts/_Video con tema.command"; fi
+if ! pgrep -f "trendverso (--live|satisfactorio|construye|partes|sinvoz)" >/dev/null; then bash "scripts/_Video con tema.command"; fi
 echo "En cola: YouTube, Instagram y Facebook."

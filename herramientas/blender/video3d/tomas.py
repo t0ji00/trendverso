@@ -7,6 +7,7 @@ blender -b -P tomas.py -- --toma T05 --salida cuadros                           
 import json, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from actuacion import *
+from voz_cam import con_voz
 def salir(c): sys.stdout.flush(); os._exit(c)
 try: from guion import TOMAS
 except Exception: traceback.print_exc(); print("ERROR EN GUION", flush=True); salir(3)
@@ -52,7 +53,7 @@ if "--choques" in A_:
         print("CHOQUES REVISADOS", NOM, flush=True); salir(0)
     except Exception: traceback.print_exc(); print("ERROR EN TOMA", NOM, flush=True); salir(4)
 try:
-    actores, actua, cam, extra = fn(); piso = getattr(fn, "piso", 0.)
+    actores, actua, cam, extra = fn(); piso = getattr(fn, "piso", 0.); cam = con_voz(cam, actores, actua, extra, t0, t1)
     for a in actores.values():
         if a.foto:
             for f in range(F0 - 25, F1 + 3): a.tabla[f] = a.col.paso(huesos(actua(max(seg(f), t0 if f < F0 else 0))[a.nom]), piso)

@@ -110,6 +110,8 @@ try:
     try: import naturaleza; naturaleza.conecta()      # carpetas de video anteriores no lo traen: salen como antes
     except ImportError: pass
     os.makedirs(OUT + "/tex", exist_ok=True); actores, actua, cam, extra = fn(); piso = getattr(fn, "piso", 0.); bpy.context.view_layer.update()
+    try: import voz_cam; cam = voz_cam.con_voz(cam, actores, actua, extra, *TOMAS[NOM][:2])      # carpetas de video anteriores no lo traen
+    except ImportError: pass
     for a in actores.values():
         if a.foto:
             for f in range(F0 - 25, F1 + 3): a.tabla[f] = a.col.paso(huesos(actua(max(seg(f), t0 if f < F0 else 0))[a.nom]), piso)

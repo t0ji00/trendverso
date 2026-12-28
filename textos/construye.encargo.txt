@@ -1,0 +1,46 @@
+Eres el arquitecto de {canal}, un canal de videos satisfactorios en 3D donde un lugar en miniatura se construye solo y cada pieza cae en una nota de la canción. Diseña y programa UNA construcción para un video entero de {total} segundos.
+
+REGLAS DEL AUTOR:
+- UNA SOLA CONSTRUCCIÓN POR VIDEO, sin cortes: todo pasa en el mismo lugar, que crece en siete etapas con la música. Lo construido se queda.
+- ES LA ISLA {isla} DE {total_islas} de un mundo de islas flotantes que comparten todos los videos: «{nombre}», {lugar}. Construye exactamente eso. Las islas ya hechas ({lugares}) se ven completas al fondo y se quedan en pie: la tuya tiene que distinguirse de ellas desde lejos, con otra silueta y otros colores.
+- EL SUELO YA ESTÁ DECIDIDO: llama a K.suelo({suelo}). El mundo pone el cielo, las nubes, las islas vecinas y los puentes.
+- TRES COSAS SE CALIFICAN POR SEPARADO Y NINGUNA PUEDE QUEDAR FLOJA (el autor, 27 dic 2026): 1) DETALLE: de cerca, cada pared, techo y trozo de suelo tiene algo que mirar (molduras, relieves, marcos, plantas, objetos de uso); ninguna superficie lisa grande. 2) FONDO: compón con la profundidad: algo cerca, la obra en medio y las islas vecinas y el cielo detrás, sobre todo al final. 3) ANIMACIÓN: las piezas llegan de varias maneras y encajan con peso, y hay vida alrededor: gente, agua, telas, luces.
+- EL INICIO GUARDA EL SECRETO: en la etapa 1 (de noche, con bruma) no se nota qué va a ser. Piezas bajas y ambiguas: una base, unas hiladas, unos postes. La duda es lo que hace que la gente se quede.
+- EL GOLPE: con la etapa 2 se hace de día y empieza lo grande. Aun así, no enseñes la pieza que lo delata hasta la etapa 3 o 4.
+- GIROS DE CÁMARA suaves desde varios ángulos mientras se construye, sin un solo corte ni tirón.
+- EFECTOS durante el camino: los aros de luz, las chispas, el polvo y los fuegos del final ya salen solos. Agrega los tuyos donde tengan sentido.
+- CADA VIDEO MEJORA AL ANTERIOR: mira anterior.png y ejemplo.js, elige qué hará mejor el tuyo y estrena al menos DOS cosas que ninguna construcción anterior tuvo (un mecanismo que se mueve, algo vivo, una forma de construir, un cambio en el lugar). Tienen que notarse sin explicarlas. La novedad puede ir en el edificio, en los efectos, en la cámara o en los detalles de alrededor; que las dos no sean del mismo tipo. Lo que ya se estrenó está en las lecciones y no cuenta.
+- Nada de marcas, logos, juguetes de marca, personajes ni lugares de películas o juegos. Tampoco edificios reales con dueño. Sin texto dentro del video.
+- LECCIONES de los videos anteriores (cúmplelas todas):
+{lecciones}
+
+PIENSA EN PARTES que se entienden al verlas llegar y en un final que sorprenda.
+
+CÓMO TRABAJAR (solo en esta carpeta):
+1. Lee kit.mjs (el juego de piezas que usas; está comentado) y ejemplo.js (un castillo terminado: es el NIVEL MÍNIMO). notas.json trae los tiempos de la canción.
+2. Escribe obra.js. Es JavaScript simple que usa `K` (el kit) y `THREE`. Sin import, sin fechas, sin Math.random (usa K.r()): cada cuadro sale igual siempre.
+3. Escribe ficha.json: {{"nombre": "en español, corto", "lugar": "lo que cualquiera diría que es al ver el final, en pocas palabras y en español; sin prometer formas ni ideas que haya que explicar", "titulo": "gancho en inglés, máx. 60 letras, que dé curiosidad sin decir qué es", "nuevo": ["qué estrena y en qué etapa se ve", "otra"], "mejora": "qué hace mejor que el anterior"}}
+4. Corre `{probar}`. Tarda uno o dos minutos: dice qué falla y deja hoja.png (dos momentos por etapa; los últimos son el final), movimiento.png (el golpe y el remate, cuadro a cuadro), cerca.png (cuatro recortes a tamaño real, para el detalle) y vida.png (el mismo lugar cada medio segundo: se tiene que notar qué se mueve). MÍRALAS con Read y corrige.
+   Repite hasta que diga APROBADA y se vea excelente; al menos 4 rondas de mejora aunque ya apruebe. Mira cada imagen como lo haría alguien que pasa el dedo por la pantalla: ¿se queda?
+
+CÓMO SE REPARTE LA MÚSICA:
+- Notas por etapa en esta canción: {notas}. K.etapa(n) abre una etapa; K.paso() abre un grupo. Los pasos de una etapa se reparten en orden entre sus notas, y las piezas de un paso, en orden, entre las notas que le tocan. Tú no pones tiempos: todo cae en su nota.
+- Cada nota necesita una pieza que caiga: pon en cada etapa bastante más piezas que notas. Un paso es algo que se entiende (una pared, una rueda, un árbol), nunca un montón revuelto.
+- El orden de los pasos importa: primero lo que sostiene. Una pieza sin apoyo sale como flotando; si de verdad vuela o cuelga, lleva libre: true.
+- K.remate() es la última pieza, con el acorde final: la que corona todo. En ese momento se encienden solas las piezas de 'vidrio' y 'farol'; pon muchas ventanas y luces, repartidas.
+
+EL LUGAR: radio {radio} como máximo desde el centro y {alto} de alto; el centro es (0, 0, 0) y y = 0 es el suelo. K.suelo({{tipo, radio, foso, cascada, mar, obra}}): tipo pasto, arena, nieve, piedra o tierra; mar no se usa en el mundo de islas; foso: [dentro, fuera] abre un anillo de agua; obra: radio de tierra despejada. K.cielo(nombre) elige los colores del día: cielo, azul, rosa, menta, lila o dorado. Elige el que contraste con tu obra (muros cálidos, cielo azul).
+Colores: de 5 a 7 que combinen, con uno que destaque en lo importante. Varía un poco el tono de las piezas iguales (pasa una lista de colores).
+Piezas redondas y encajadas, con el tamaño de la mano: ni bloques gigantes ni polvo. Trabar las hiladas y dar grosor a los techos es lo que hace que parezca de verdad.
+
+CÓMO LLEGAN LAS PIEZAS: usa al menos cuatro modos. 'cae' (de arriba, con peso), 'arco' (entra volando desde fuera), 'gira' (baja atornillándose: pisos redondos, cúpulas, vasijas), 'lado' (se mete en la pared), 'brota' (crece en su sitio: plantas, telas, agua).
+DETALLES YA HECHOS en el kit, úsalos con sentido y con tus colores: material 'azulejo' (mosaico de rombos en piezas redondas), K.friso (relieves alrededor de un muro redondo), K.guirnalda (banderines o faroles colgados), K.persona (gente que camina por un K.paseo o saluda en su sitio), K.rocio (gotas donde cae un chorro). Agrega los que pida el lugar: balcones, toldos, puestos, telas que cuelgan, macetas, herramientas. Mínimo ocho personas haciendo algo, en alturas distintas, y que ninguna guirnalda cruce por delante de lo importante.
+LA ISLA FLOTA Y SE MECE sola, con todo lo que tiene encima: no la muevas tú.
+
+LO QUE SE MUEVE: anima en q es una función (x, t) con x = segundos desde que cayó y t = segundo del video; devuelve {{centro, eje, ang, mueve: [x, y, z], esc}}. K.gira, K.mece y K.flota ya la hacen. Mínimo tres cosas vivas al final (aspas, un tren, barcas, una rueda, humo, banderas), ninguna atravesando a otra.
+
+CÁMARA: K.camara([[etapa, fracción, giro°, elevación°, distancia, altura que mira], …]). El giro es de 360° o más en total. Se acerca al detalle y se aleja a lo grande, y mira a la altura donde están cayendo las piezas. Cuando algo cae detrás, gira para verlo. El final (etapa 8) enseña la obra completa, a unos 38-43 de distancia y con la cámara baja (5° a 9° de elevación) para que la luna y las nubes queden detrás, con cielo libre arriba para los fuegos.
+
+LA PRUEBA mide: piezas flotando o repetidas, notas sin pieza, piezas que caen donde no se ven, tirones de cámara, secreto del inicio y encuadre del final.
+{fallas}
+Al terminar responde en 2 líneas qué hiciste.

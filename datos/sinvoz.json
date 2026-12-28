@@ -1,0 +1,42 @@
+{
+ "MUSICA": [
+  {"clave": "electro", "archivo": "alta/eleven-alta-electro.mp3", "bpm": 128.0, "fase": 0.0, "suena": "electrónica con empuje, para carreras, retos y hazañas", "tonos": ["deporte", "personaje"], "quieto": [[0, 8], [24, 28]], "fuerte": [[8, 24], [28, 44]]},
+  {"clave": "impulso", "archivo": "alta/cine-gem-alta-03.mp3", "bpm": 140.0, "fase": 0.006, "suena": "rápida y tensa, para persecuciones, rivalidades y finales apretados", "tonos": ["deporte", "crimen"], "quieto": [[0, 8], [20, 24]], "fuerte": [[8, 20], [24, 36]]},
+  {"clave": "rock", "archivo": "alta/eleven-alta-rock.mp3", "bpm": 90.0, "fase": 0.0, "suena": "rock con guitarras, para gente terca que no se rinde", "tonos": ["deporte", "personaje"], "quieto": [[0, 4]], "fuerte": [[4, 12], [16, 32]]},
+  {"clave": "epica", "archivo": "epica/cine-gem-epica-01.mp3", "bpm": 105.0, "fase": 0.035, "suena": "orquesta que crece, para personajes que cambiaron algo", "tonos": ["personaje", "deporte"], "quieto": [[0, 8]], "fuerte": [[16, 32], [8, 16]]},
+  {"clave": "oscura", "archivo": "suspenso/cine-trap-piano-oscuro.mp3", "bpm": 140.0, "fase": 0.0, "suena": "piano oscuro con golpes graves, para casos criminales y sus investigadores", "tonos": ["crimen", "terror"], "quieto": [[0, 8]], "fuerte": [[8, 22]]},
+  {"clave": "inquietante", "archivo": "suspenso/cine-gem-suspenso-02.mp3", "bpm": 84.0, "fase": 0.035, "suena": "lenta e inquietante, para misterios y miedo", "tonos": ["terror", "crimen"], "quieto": [[0, 4], [24, 27]], "fuerte": [[4, 24]]}
+ ],
+ "GUION_SCHEMA": {
+  "type": "object", "additionalProperties": false,
+  "required": ["titulo", "tema", "tono", "musica", "aviso", "sinopsis", "caption", "hashtags", "portada", "resalta", "hechos", "personajes", "tomas"],
+  "properties": {
+   "titulo": {"type": "string"}, "tema": {"type": "string"},
+   "tono": {"type": "string", "enum": ["deporte", "personaje", "crimen", "terror", "finanzas", "comics"]},
+   "musica": {"type": "string"},
+   "aviso": {"type": "string"}, "sinopsis": {"type": "string"}, "caption": {"type": "string"}, "hashtags": {"type": "array", "items": {"type": "string"}},
+   "portada": {"type": "string"}, "resalta": {"type": "string"},
+   "hechos": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["dato", "fuente"], "properties": {"dato": {"type": "string"}, "fuente": {"type": "string"}}}},
+   "personajes": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["nombre", "aspecto"], "properties": {"nombre": {"type": "string"}, "aspecto": {"type": "string"}}}},
+   "tomas": {"type": "array", "items": {
+    "type": "object", "additionalProperties": false,
+    "required": ["compases", "musica", "lugar", "accion", "frase", "sonidos"],
+    "properties": {
+     "compases": {"type": "integer"},
+     "musica": {"type": "string", "enum": ["quieto", "fuerte", "silencio"]},
+     "lugar": {"type": "string"}, "accion": {"type": "string"},
+     "frase": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["pulso", "texto", "color"], "properties": {"pulso": {"type": "number"}, "texto": {"type": "string"}, "color": {"type": "string", "enum": ["blanco", "oro", "rojo"]}}}},
+     "sonidos": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["pulso", "nombre", "describe", "segundos"], "properties": {"pulso": {"type": "number"}, "nombre": {"type": "string"}, "describe": {"type": "string"}, "segundos": {"type": "number"}}}}
+    }}}
+  }
+ },
+ "REVISION_SCHEMA": {
+  "type": "object", "additionalProperties": false, "required": ["nota", "sirve", "motivo", "problemas", "checks", "cambios"],
+  "properties": {
+   "nota": {"type": "integer"}, "sirve": {"type": "boolean"}, "motivo": {"type": "string"},
+   "problemas": {"type": "array", "items": {"type": "string"}},
+   "checks": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["claim", "status", "source"], "properties": {"claim": {"type": "string"}, "status": {"type": "string", "enum": ["verificado", "dudoso", "falso"]}, "source": {"type": "string"}}}},
+   "cambios": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["toma", "linea", "texto", "por_que"], "properties": {"toma": {"type": "integer"}, "linea": {"type": "integer"}, "texto": {"type": "string"}, "por_que": {"type": "string"}}}}
+  }
+ }
+}

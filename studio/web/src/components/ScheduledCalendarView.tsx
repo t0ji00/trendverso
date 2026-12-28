@@ -91,6 +91,8 @@ const MARCA_LEGADO: Record<string, string> = { facebook: "finanzas", instagram: 
 
 type Marcas = Awaited<ReturnType<typeof api.cuentas>>["marcas"];
 
+const etiqueta = (m: { id: string; nombre: string }) => MARCA_META[m.id]?.label || m.nombre;
+
 const STATUS_META: Record<string, { label: string; cls: string }> = {
   scheduled_native: { label: "Programado (API)", cls: "bg-violet-500/20 text-violet-200 border-violet-500/40" },
   scheduled_local: { label: "Cola automática", cls: "bg-amber-500/20 text-amber-200 border-amber-500/40" },
@@ -452,7 +454,7 @@ export const ScheduledCalendarView: React.FC<Props> = ({ onNotify }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {[{ id: "all", label: "Todas las marcas" }, ...marcas.map((m) => ({ id: m.id, label: MARCA_META[m.id]?.label || m.nombre }))].map((m) => (
+          {[{ id: "all", label: "Todas las marcas" }, ...marcas.map((m) => ({ id: m.id, label: etiqueta(m) }))].map((m) => (
             <button
               key={m.id}
               onClick={() => setMarcaFilter(m.id)}
@@ -508,7 +510,7 @@ export const ScheduledCalendarView: React.FC<Props> = ({ onNotify }) => {
                 <div className="min-w-[1040px]">
                   <div className="grid grid-cols-[190px_repeat(7,minmax(0,1fr))] border-b border-white/10 bg-white/[0.03]">
                     <div className={`px-3 py-2.5 text-sm font-bold ${MARCA_META[m.id]?.cls || "text-white"}`}>
-                      {MARCA_META[m.id]?.label || m.nombre}
+                      {etiqueta(m)}
                     </div>
                     {diasSemana.map((d) => (
                       <div
@@ -539,8 +541,8 @@ export const ScheduledCalendarView: React.FC<Props> = ({ onNotify }) => {
                               <span className={`w-2 h-2 rounded-full shrink-0 ${st.dot}`} />
                               {st.label}
                             </div>
-                            <div className="text-[11px] text-zinc-400 truncate">@{c.usuario}</div>
-                            {!c.conectada && <div className="text-[11px] text-amber-300">Sin conectar</div>}
+                            {c.usuario && <div className="text-[11px] text-zinc-400 truncate">@{c.usuario}</div>}
+                            {!c.conectada && <div className="text-[11px] text-amber-300">{c.usuario ? "Sin conectar" : "Por agregar en Conexiones"}</div>}
                           </button>
                           {diasSemana.map((d) => {
                             const items = (byDate[d.dateKey] || []).filter((e) => e.marca === m.id && e.platform === c.red);

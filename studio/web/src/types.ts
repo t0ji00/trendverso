@@ -67,7 +67,7 @@ export interface StudioStatus {
   activity: Array<{ t: string; who: string; msg: string }>;
   recs: Array<{ lvl: string; txt: string }>;
   power: string;
-  queue_counts: { temas: number; rehacer: number; rerender: number };
+  queue_counts: { temas: number; rehacer: number; rerender: number; esperando: number };
   telemetry: TelemetrySummary;
   agents_summary: Record<string, { provider: string; model: string }>;
 }
@@ -77,6 +77,10 @@ export interface QueueItem {
   platform: string;
   content: string;
   summary: string;
+  /** Frases en pantalla y música, sin narrador. */
+  sin_voz: boolean;
+  /** Si se puede cambiar entre con voz y sin voz. */
+  elige_voz: boolean;
 }
 
 export interface QueueData {
@@ -84,6 +88,8 @@ export interface QueueData {
   temas: QueueItem[];
   rehacer: QueueItem[];
   rerender: QueueItem[];
+  /** Temas de un canal que todavía no está conectado. */
+  esperando: QueueItem[];
 }
 
 export interface RandomTopic {
@@ -109,6 +115,7 @@ export interface Idea {
   subtema: string;
   formato: string;
   voice_mode: string;
+  sin_voz: boolean;
 }
 
 export interface ModelOption {
@@ -210,7 +217,7 @@ export interface CuentaConectada {
   red: string;
   usuario: string;
   enlace: string;
-  estado: "conectada" | "sin_revisar" | "error" | "sin_conectar";
+  estado: "conectada" | "sin_revisar" | "error" | "sin_conectar" | "falta";
   detalle: string;
   revisada: string;
   vence: string;

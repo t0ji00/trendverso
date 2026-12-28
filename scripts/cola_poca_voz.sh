@@ -2,7 +2,7 @@
 # 13 dic 2026 (el autor): cola de videos de prueba con POCA VOZ (logs/temas_poca_voz/). Espera a que termine el video en curso,
 # hace uno a la vez y sigue solo. Para pararla: crear logs/PAUSA_POCA_VOZ. No mira logs/PAUSA (esa es la cola normal).
 cd "$(dirname "$0")/.."; . scripts/_programa.sh
-while pgrep -f "trendverso (--live|satisfactorio|partes)" >/dev/null; do sleep 60; done
+while pgrep -f "trendverso (--live|satisfactorio|construye|partes|sinvoz)" >/dev/null; do sleep 60; done
 while true; do
   [ -f logs/PAUSA_POCA_VOZ ] && { echo "Cola poca voz en pausa"; exit 0; }
   T=$(ls logs/temas_poca_voz/*.txt 2>/dev/null | sort | head -1)

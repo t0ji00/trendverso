@@ -15,7 +15,8 @@ import {
   Terminal,
   Zap,
 } from "lucide-react";
-import { api } from "../api";
+import { api, type Voz } from "../api";
+import { ELIGE_VOZ, VozSelector } from "./VozSelector";
 import type { HealthData, RandomTopic, StudioStatus } from "../types";
 
 interface Props {
@@ -54,6 +55,9 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
   const [liveLines, setLiveLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [quickPlatform, setQuickPlatform] = useState("facebook");
+  const [voz, setVoz] = useState<Voz>("con");
+  const eligeVoz = ELIGE_VOZ.includes(quickPlatform);
+  const vozActual: Voz = eligeVoz ? voz : "con";
   const [randomTopic, setRandomTopic] = useState<RandomTopic | null>(null);
   const [rolling, setRolling] = useState(false);
   const [elapsedOffset, setElapsedOffset] = useState(0);
@@ -118,7 +122,7 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
   const handleRollTopic = async () => {
     setRolling(true);
     try {
-      const picked = await api.randomTopic(quickPlatform, randomTopic?.title || "");
+      const picked = await api.randomTopic(quickPlatform, randomTopic?.title || "", vozActual);
       setRandomTopic(picked);
       onNotify(`Tema random listo (${picked.niche})`);
     } catch (e: any) {
@@ -136,8 +140,9 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
             topic_title: randomTopic.title,
             topic_prompt: randomTopic.prompt,
             topic_cierre: randomTopic.cierre,
+            voz: vozActual,
           }
-        : { random_topic: true };
+        : { random_topic: true, voz: vozActual };
       const res = await api.startPipeline("single", quickPlatform, "evaluador", opts);
       if (!randomTopic && res.topic?.title) {
         setRandomTopic({
@@ -164,7 +169,7 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
   const handleSendRandomToQueue = async () => {
     setBusy(true);
     try {
-      const picked = randomTopic || (await api.randomTopic(quickPlatform, ""));
+      const picked = randomTopic || (await api.randomTopic(quickPlatform, "", vozActual));
       if (!randomTopic) setRandomTopic(picked);
       await api.addTopic({
         platform: quickPlatform,
@@ -173,6 +178,7 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
         animation: "",
         cierre: picked.cierre || "",
         voice_mode: picked.voice_mode || "default",
+        voz: vozActual,
       });
       onNotify(`Tema random enviado a la cola: ${picked.title}`);
       onRefresh();
@@ -375,12 +381,13 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
                 setQuickPlatform(e.target.value);
                 setRandomTopic(null);
               }}
-              className="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs font-medium text-white"
+              className="bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs font-medium text-white max-w-full"
             >
               <option value="facebook">Facebook (Finanzas · Pro + Cotidianas · 60-70s)</option>
-              <option value="youtube">Cine con enseñanza (2 partes)</option>
+              <option value="youtube">Cine (con voz: 2 partes)</option>
               <option value="instagram">Comics y anime · análisis con enseñanza (60-70s)</option>
-              <option value="satisfactorio">My Marble World (satisfactorio en inglés, sin voz)</option>
+              <option value="satisfactorio">My Marble World · canicas (en inglés, sin voz)</option>
+              <option value="construcciones">My Marble World · construcciones (en inglés, sin voz)</option>
               <option value="tiktok">TikTok (Tendencia / Resumen)</option>
             </select>
 
@@ -412,6 +419,12 @@ export const LiveStudio: React.FC<Props> = ({ status, health, onRefresh, onNotif
             </button>
           </div>
         </div>
+
+        {eligeVoz && (
+          <div className="max-w-md">
+            <VozSelector value={voz} onChange={setVoz} name="voz-rapido" />
+          </div>
+        )}
 
         {randomTopic && (
           <div className="bg-black/40 border border-white/10 rounded-xl p-4 space-y-2.5">

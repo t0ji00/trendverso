@@ -107,7 +107,8 @@ pub fn plan_video(ctx: &Ctx, k: &Kit) -> Result<Value> {
     let son = ctx.json("audio/sound_report.json").map(|s| s["eventos"].clone()).filter(Value::is_array).unwrap_or(json!([]));
     let plan = json!({
         "duracion": dur, "audio": format!("runs/{}/mix.mp3", k.slug), "titulo": st.title, "gancho": st.hook,
-        "pausa": video3d::buscar_pausa(&lin, &pal, dur), "lineas": lin, "escenas": esc, "palabras": pal, "sonido": son,
+        "pausa": video3d::buscar_pausa(&lin, &pal, dur), "lineas": lin, "escenas": esc, "sonido": son,
+        "voz": video3d::tramos_de_voz(st, arr(&t, "lines"), &pal), "palabras": pal,
     });
     std::fs::write(k.public.join("plan.json"), dumps_in(&plan, 1))?;
     Ok(plan)

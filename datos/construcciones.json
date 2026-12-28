@@ -1,0 +1,33 @@
+{
+ "REVISION": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "nota",
+   "detalle",
+   "fondo",
+   "animacion",
+   "problemas"
+  ],
+  "properties": {
+   "nota": {
+    "type": "number"
+   },
+   "detalle": {
+    "type": "number"
+   },
+   "fondo": {
+    "type": "number"
+   },
+   "animacion": {
+    "type": "number"
+   },
+   "problemas": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

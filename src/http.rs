@@ -68,6 +68,14 @@ pub fn post(url: &str, headers: &[(&str, &str)], body: &[u8], secs: u64) -> Resu
     finish(rq.send(body))
 }
 
+pub fn patch(url: &str, headers: &[(&str, &str)], body: &[u8], secs: u64) -> Result<Resp> {
+    let mut rq = agent(secs).patch(url);
+    for (k, v) in headers {
+        rq = rq.header(*k, *v);
+    }
+    finish(rq.send(body))
+}
+
 pub fn put(url: &str, headers: &[(&str, &str)], body: &[u8], secs: u64) -> Result<Resp> {
     let mut rq = agent(secs).put(url);
     for (k, v) in headers {

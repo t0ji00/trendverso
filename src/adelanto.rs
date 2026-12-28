@@ -28,10 +28,10 @@ fn de_tema(base: &Path, tema: &str) -> Option<(PathBuf, Value)> {
 
 fn es_voz(tema: &str) -> bool {
     let l = tema.lines().next().unwrap_or_default();
-    ["[FACEBOOK]", "[INSTAGRAM]", "[YOUTUBE]"].iter().any(|r| l.contains(r))
+    ["[FACEBOOK]", "[INSTAGRAM]", "[YOUTUBE]"].iter().any(|r| l.contains(r)) && !crate::sinvoz::es(tema)
 }
 
-/// El primer tema con voz de la cola, si todavía no se adelantó (las canicas no llevan guion ni voz).
+/// El primer tema con voz de la cola, si todavía no se adelantó (las canicas y las construcciones no llevan guion ni voz).
 fn elegir(temas: &[(String, String)], base: &Path) -> Option<(String, String)> {
     temas.iter().find(|t| es_voz(&t.1)).filter(|t| de_tema(base, &t.1).is_none()).cloned()
 }
@@ -188,7 +188,7 @@ mod tests {
     fn elige_el_primero_con_voz() {
         let d = carpeta("elige");
         let t = |n: &str, x: &str| (n.to_string(), x.to_string());
-        let v = [t("1.txt", "[SATISFACTORIO] a"), t("2.txt", "[YOUTUBE] b"), t("3.txt", "[FACEBOOK] c")];
+        let v = [t("1.txt", "[SATISFACTORIO] a"), t("15.txt", "[YOUTUBE] SIN NARRADOR: z"), t("2.txt", "[YOUTUBE] b"), t("3.txt", "[FACEBOOK] c")];
         assert_eq!(elegir(&v, &d.join("b")).unwrap().0, "2.txt");
         // Ya adelantado, aunque le cambien el nombre: no se repite ni se salta al siguiente
         write_json(&d.join("b/viejo.json"), &json!({"tema": "[YOUTUBE] b\n", "estado": "fallo"})).unwrap();

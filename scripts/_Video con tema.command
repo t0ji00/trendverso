@@ -49,7 +49,9 @@ if [ -n "$NF" ]; then
       grep -q "VIDEO ÚNICO" "$NF" && EXTRA="TV_PLATAFORMA=youtube TARGET_SECONDS=66 TV_RANGO=60-70"
       grep -q "PARTE 2 DE:" "$NF" && MOD="partes" ;;
     *"[SATISFACTORIO]"*) PL=satisfactorio; MOD="satisfactorio" ;;   # 23 dic 2026: My Marble World, en inglés y sin voz; sin agentes
+    *"[CONSTRUCCIONES]"*) PL=construcciones; MOD="construye" ;;   # 27 dic 2026: construcciones de My Marble World, sin voz
   esac
+  case "$PL-$L1" in facebook-*"SIN NARRADOR:"*|instagram-*"SIN NARRADOR:"*|youtube-*"SIN NARRADOR:"*) MOD="sinvoz" ;; esac   # 27 dic 2026 (el autor): «tanto con voces como sin voces», en todas las marcas con narrador
 fi
 [ -n "$NF" ] && EXTRA="$EXTRA TV_NICHO_FILE=$NF"
 # 26 dic 2026 (el autor): al hablar, seguido. Ya no hay estilo «poca voz» por defecto ni huecos de 3 s entre escenas (era del 13 dic); queda solo en «_Video poca voz.command».
@@ -66,14 +68,15 @@ if [ -n "$NF" ] && { [ "$PL" = facebook ] || [ "$PL" = instagram ] || [ "$PL" = 
   if [ $D3 = 1 ]; then echo 0 > logs/cuenta_3d; EXTRA="$(echo "$EXTRA" | sed 's/TV_PAUSA_GANCHO=[0-9.]*//; s/TV_INTRO_TRAILER=1//') TV_3D_COMPLETO=1"; elif [ $D3 = 2 ]; then EXTRA="$(echo "$EXTRA" | sed 's/TV_PAUSA_GANCHO=[0-9.]*//; s/TV_INTRO_TRAILER=1//')"; else echo $((C3 + 1)) > logs/cuenta_3d; fi   # la parte 2 copia el estilo de la 1 y no cuenta
 fi
 # 24 dic 2026 (el autor): «los demás también hagámoslos así»: TODOS los videos de marca van con palitos EN 3D para adultos (trendverso/palitos.py), salvo que el tema diga «ESTILO: 2D».
-[ -n "$NF" ] && [ "$PL" != satisfactorio ] && [ -n "$PL" ] && ! grep -q "ESTILO: 2D" "$NF" && EXTRA="$EXTRA TV_PALITOS=1"
+SV=""; case "$PL" in satisfactorio|construcciones) SV=1 ;; esac; [ "$MOD" = sinvoz ] && SV=1   # sin guion ni voz
+[ -n "$NF" ] && [ -z "$SV" ] && [ -n "$PL" ] && ! grep -q "ESTILO: 2D" "$NF" && EXTRA="$EXTRA TV_PALITOS=1"
 if [ -n "$TV_ADELANTO" ]; then
   mkdir -p logs/adelantos; env $EXTRA nice -n 10 "$TV" adelanto > "logs/adelantos/$(date +%Y-%m-%d-%H%M%S).log" 2>&1; exit
 fi
 # Si el guion y la voz de este tema ya se adelantaron, empieza por las escenas. Si algo no cuadra, «usar» no devuelve nada y se hace completo.
-if [ -n "$NF" ] && [ "$PL" != satisfactorio ]; then
+if [ -n "$NF" ] && [ -z "$SV" ]; then
   A=$("$TV" adelanto usar "$NF" 2>>logs/adelantos.txt); [ -n "$A" ] && [ "$MOD" != partes ] && MOD="--live --resume $A --from voz_lista --until evaluador"
 fi
-AD=""; [ -n "$NF" ] && [ "$PL" != satisfactorio ] && AD="bash scripts/_adelanto.sh \"$LOG\" \$\$ &"
+AD=""; [ -n "$NF" ] && { [ -z "$SV" ] || [ "$MOD" = sinvoz ]; } && AD="bash scripts/_adelanto.sh \"$LOG\" \$\$ &"
 nohup bash -c "$AD env $EXTRA $(command -v caffeinate >/dev/null && echo caffeinate -dimsu) $TV $MOD > \"$LOG\" 2>&1 $MARCA; if grep -qiE \"hit your .{0,20}limit|usage limit\" \"$LOG\" && ! grep -q \"Resultado en\" \"$LOG\"; then [ -n \"$NF\" ] && cp \"$NF\" logs/temas/; echo \"Límite del plan: tema devuelto a la cola, espero 30 min\" >> \"$LOG\"; sleep 1800; elif grep -qE \"ERROR FATAL|panicked at\" \"$LOG\" && ! grep -q \"Resultado en\" \"$LOG\"; then [ -n \"$NF\" ] && cp \"$NF\" logs/temas/; echo \"Error: tema devuelto a la cola y la cadena se detiene (15 dic: evita gastar la cola en errores)\" >> \"$LOG\"; osascript -e 'display notification \"La cola se detuvo por un error. Mira el último logs/corto-*.log\" with title \"Trendverso\" sound name \"Basso\"' 2>/dev/null; exit 0; fi; { [ -n \"\$(ls logs/temas/*.txt logs/rehacer/*.txt logs/rerender/*.txt 2>/dev/null)\" ] && bash \"scripts/_Video con tema.command\"; }" >/dev/null 2>&1 &
 sleep 2

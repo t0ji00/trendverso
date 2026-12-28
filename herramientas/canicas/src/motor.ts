@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js';
 import {BASE} from './base';
 
-const W = 1080, H = 1920, MAXP = 5200, MAXB = 64, ESF = 512;
+let W = 1080, H = 1920; const MAXP = 5200, MAXB = 64, ESF = 512;
 const halton = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const G3 = THREE.GLSL3;
 const U: Record<string, THREE.IUniform> = {
   c: {value: new Float32Array(112)}, uSem: {value: 0}, uOjo: {value: new THREE.Vector3()}, uL: {value: new THREE.Vector3()}, uVP: {value: new THREE.Matrix4()}, uMS: {value: new THREE.Matrix4()}, tS: {value: null}, tE: {value: null}, tG: {value: null}, tR: {value: null},
   uGmin: {value: new THREE.Vector3()}, uGtam: {value: new THREE.Vector3()}, uEsp: {value: 0}, uPase: {value: 0}, uGiro: {value: 0}, uTex: {value: new THREE.Vector2(W, H)}, uSub: {value: 0}, uCorte: {value: 0}, uMR: {value: new THREE.Matrix4()},
 };
+/** Tamaño del dibujo; hay que llamarla antes de crear el Motor. */
+export const tamano = (w: number, h: number) => { W = w; H = h; U.uTex.value.set(w, h); };
 const RUI = `
 float tvh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float tvn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(tvh(i), tvh(i + vec3(1,0,0)), f.x), mix(tvh(i + vec3(0,1,0)), tvh(i + vec3(1,1,0)), f.x), f.y), mix(mix(tvh(i + vec3(0,0,1)), tvh(i + vec3(1,0,1)), f.x), mix(tvh(i + vec3(0,1,1)), tvh(i + vec3(1,1,1)), f.x), f.y), f.z); }`;

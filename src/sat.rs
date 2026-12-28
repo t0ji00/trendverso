@@ -50,7 +50,7 @@ fn anotar(mut d: Value) -> Result<()> {
     write_atomic(&historial_file(), (dumps_in(&json!(h), 1) + "\n").as_bytes())
 }
 
-fn clave(n: &str) -> String {
+pub fn clave(n: &str) -> String {
     re!(r"[^a-z0-9]+").replace_all(&n.to_lowercase().replace('ü', "u"), "-").trim_matches('-').into()
 }
 
@@ -63,7 +63,8 @@ pub struct Musica {
 
 /// Canciones propias (las más antiguas primero) y después las clásicas; ninguna se repite.
 pub fn musica_libre() -> Vec<Musica> {
-    let usadas: Vec<String> = historial().iter().map(|x| gs(x, "musica")).collect();
+    // Las construcciones salen en este mismo canal: sus canciones tampoco se repiten
+    let usadas: Vec<String> = historial().iter().chain(&crate::construye::historial()).map(|x| gs(x, "musica")).collect();
     let mut f: Vec<PathBuf> =
         ls(&root("musica/satisfactorio")).into_iter().filter(|p| ["wav", "mp3", "m4a"].contains(&ext(p).as_str())).collect();
     f.sort_by(|a, b| mtime(a).total_cmp(&mtime(b)));
@@ -153,47 +154,49 @@ fn exportador(nuevas: &Path, salida: &Path) -> Result<()> {
     Ok(())
 }
 
-fn remotion(a: &[String], secs: u64) -> Result<Out> {
+/// Corre Remotion en uno de los talleres de dibujo (`herramientas/canicas`, `herramientas/construye`).
+fn remotion(taller: &Path, a: &[String], secs: u64) -> Result<Out> {
     let mut v = sv!["remotion"];
     v.extend_from_slice(a);
     let npx = find_bin("npx").unwrap_or("/opt/homebrew/bin/npx".into());
-    run(args(&npx, &v).current_dir(taller()), None, secs)
+    run(args(&npx, &v).current_dir(taller), None, secs)
 }
 
 /// El programa de dibujo empaquetado; se rehace solo si cambió su código.
-fn paquete() -> Result<PathBuf> {
-    let (d, listo) = (taller().join("salidas/bundle"), taller().join("salidas/bundle/index.html"));
-    let nuevo = ls(&taller().join("src")).iter().map(|f| mtime(f)).fold(0.0, f64::max);
+fn paquete(taller: &Path) -> Result<PathBuf> {
+    let (d, listo) = (taller.join("salidas/bundle"), taller.join("salidas/bundle/index.html"));
+    let nuevo = ls(&taller.join("src")).iter().map(|f| mtime(f)).fold(0.0, f64::max);
     if !listo.is_file() || mtime(&listo) < nuevo {
-        if !taller().join("node_modules/remotion").exists() {
-            bail!("Falta instalar el dibujo de canicas: npm ci en herramientas/canicas.");
+        if !taller.join("node_modules/remotion").exists() {
+            bail!("Falta instalar el dibujo: npm ci en herramientas/{}.", fname(taller));
         }
-        let vacio = taller().join("salidas/vacio");
+        let vacio = taller.join("salidas/vacio");
         std::fs::create_dir_all(&vacio)?;
         let o = remotion(
+            taller,
             &sv!["bundle", "src/index.tsx", format!("--public-dir={}", ps(&vacio)), format!("--out-dir={}", ps(&d)), "--log=error"],
             600,
         )?;
         if !o.ok || !listo.is_file() {
-            bail!("No se pudo preparar el dibujo de canicas: {}", tail(&o.fallo(), 400));
+            bail!("No se pudo preparar el dibujo de {}: {}", fname(taller), tail(&o.fallo(), 400));
         }
         std::fs::create_dir_all(d.join("public"))?;
     }
     Ok(d)
 }
 
-/// Dibuja con Three.js los cuadros exportados en `cuadros` (con su `mundo.glsl`).
-fn dibujar(cuadros: &Path, salida: &Path, mut props: Value, op: &[String]) -> Result<Out> {
-    let b = paquete()?;
+/// Dibuja con Three.js lo que hay en `cuadros`; la composición lleva el nombre del taller con mayúscula.
+pub fn dibujar(taller: &Path, cuadros: &Path, salida: &Path, mut props: Value, op: &[String]) -> Result<Out> {
+    let b = paquete(taller)?;
     let nombre = format!("v{}", std::process::id());
     let enlace = b.join("public").join(&nombre);
     let _ = std::fs::remove_file(&enlace);
     std::os::unix::fs::symlink(resolve(cuadros), &enlace)?;
     props["carpeta"] = json!(nombre);
     props["detalle"] = json!(1);
-    let mut a = sv!["render", ps(&b), "Canicas", ps(salida), "--gl=angle", "--timeout=240000", "--log=error", format!("--props={}", dumps(&props))];
+    let mut a = sv!["render", ps(&b), redes::titular(&fname(taller)), ps(salida), "--gl=angle", "--timeout=240000", "--log=error", format!("--props={}", dumps(&props))];
     a.extend_from_slice(op);
-    let r = remotion(&a, 7200);
+    let r = remotion(taller, &a, 7200);
     let _ = std::fs::remove_file(&enlace);
     r
 }
@@ -295,6 +298,9 @@ fn revisar_ficha(d: &Path) -> std::result::Result<Value, String> {
     let l = gs(&m, "lugar");
     if lugares().iter().any(|x| clave(x) == clave(&l)) {
         return Err(format!("El lugar «{l}» ya se usó: inventa otro."));
+    }
+    if strs(&m, "nuevo").iter().filter(|x| !x.trim().is_empty()).count() < 2 {
+        return Err("escena.json: faltan en \"nuevo\" las dos cosas que ningún mundo anterior tuvo y en qué etapa se ven.".into());
     }
     Ok(m)
 }
@@ -421,6 +427,7 @@ fn probar(d: &Path) -> Result<(Vec<String>, Value)> {
         }
     }
     let o = dibujar(
+        &taller(),
         &bin,
         &fotos,
         json!({"muestras": 4, "desde": 0, "cuadros": cuadros.len(), "lista": cuadros}),
@@ -464,12 +471,13 @@ pub fn main_probar() -> Result<()> {
 const PIEZAS_MUNDO: [&str; 5] = ["escena_nueva.h", "escena_nueva.glsl", "escena.json", "hoja.png", "movimiento.png"];
 
 /// Lo aprendido: las reglas fijas de los videos anteriores y lo que le faltó al último.
-fn lecciones(ultimo: Option<&Value>) -> String {
+fn lecciones(fichas: &[Value]) -> String {
     let mut t = read_lossy(&root("marca/satisfactorio_lecciones.md")).unwrap_or_default().trim().to_string();
-    if let Some(f) = ultimo {
-        if gb(f, "mejora") {
-            t += &format!("\n- El último video estrenó: {}. La tuya tiene que ser otra.", gs(f, "mejora"));
-        }
+    let ya: Vec<String> = fichas.iter().flat_map(|f| [gs(f, "mejora")].into_iter().chain(strs(f, "nuevo"))).filter(|x| !x.is_empty()).collect();
+    if !ya.is_empty() {
+        t += &format!("\n- Ya se estrenó, y no cuenta como nuevo:\n  · {}", tail(&ya.join("\n  · "), 6000));
+    }
+    if let Some(f) = fichas.last() {
         strs(f, "por_mejorar").iter().for_each(|q| t += &format!("\n- Al último le faltó: {q}"));
     }
     if t.is_empty() { "(todavía no hay)".into() } else { t }
@@ -499,7 +507,7 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
     let prueba = format!("{} probar-mundo", ps(&yo()));
     let permitido = format!("Read,Write,Edit,Glob,Grep,Bash({prueba}),Bash(ls:*)");
     let lug = lugares().join(", ");
-    let lec = lecciones(ant.as_ref().map(|a| &a.ficha));
+    let lec = lecciones(&mundos().into_iter().map(|e| e.ficha).collect::<Vec<_>>());
     let revisar = || probar(&d).or_else(|e| {
         log!("satisfactorio", "La comprobación se cortó ({}); la repito una vez.", cut(&e.to_string(), 120));
         probar(&d)
@@ -548,7 +556,8 @@ fn crear(s: &Settings, notas: &str, total: f64, semilla: i64) -> Result<i64> {
             log!("satisfactorio", "Escena nueva {k}: {}", cut(&fallas[0], 200));
             continue;
         }
-        let p = formato(tx!("creador.revision"), &[("lugares", &lug), ("carpeta", &ps(&resolve(&d)))]);
+        let nuevo = strs(&read_json(&d.join("escena.json")).unwrap_or_default(), "nuevo").join("; ");
+        let p = formato(tx!("creador.revision"), &[("lugares", &lug), ("carpeta", &ps(&resolve(&d))), ("nuevo", if nuevo.is_empty() { "nada" } else { &nuevo })]);
         let v = crate::ia::Pedido::new("revisor_visual", "Eres el revisor de My Marble World. Abre todas las imágenes con Read.", &p, dato!("sat", "REVISION"))
             .model("haiku")
             .effort("medium")
@@ -584,7 +593,8 @@ fn guardar(d: &Path, k: i64, m: &Value, quejas: &[String]) -> Result<()> {
     let ficha = json!({
         "mundo": true, "nombre": f["nombre"], "lugar": cut(&gs(&f, "lugar"), 80), "paleta": gi(&f, "paleta"),
         "titulo": cut(&gs(&f, "titulo"), 80), "clips": clips, "puntos": m["puntos"],
-        "mejora": cut(&gs(&f, "mejora"), 300), "por_mejorar": quejas.iter().take(5).map(|x| cut(x, 200)).collect::<Vec<_>>(),
+        "mejora": cut(&gs(&f, "mejora"), 300),
+        "nuevo": strs(&f, "nuevo").iter().take(5).map(|x| cut(x, 250)).collect::<Vec<_>>(), "por_mejorar": quejas.iter().take(5).map(|x| cut(x, 200)).collect::<Vec<_>>(),
     });
     std::fs::copy(d.join("escena_nueva.glsl"), base.with_extension("glsl"))?;
     std::fs::copy(d.join("hoja.png"), base.with_extension("png"))?;
@@ -595,7 +605,7 @@ fn guardar(d: &Path, k: i64, m: &Value, quejas: &[String]) -> Result<()> {
 
 // --- El video -----------------------------------------------------------------------
 
-fn tema_file() -> Option<PathBuf> {
+pub fn tema_file() -> Option<PathBuf> {
     Some(ROOT.join(env("TV_NICHO_FILE"))).filter(|p| p.is_file())
 }
 
@@ -634,13 +644,25 @@ fn carpeta(nombre: &str, titulo: &str, texto: &str, redes: Value, extra: &[(&str
 }
 
 /// Tamaño del dibujo: 1080x1920 a 60 cuadros por segundo; la prueba va a un tercio y con menos muestras.
+/// Con el archivo `GRANDE` en `logs/satisfactorio`, el siguiente video se dibuja en 1440x2560 (YouTube) y de ahí sale el de 1080.
 struct Tam {
     escala: f64,
     muestras: u32,
+    ancho: u32,
+}
+
+fn grande() -> PathBuf {
+    estado_dir().join("GRANDE")
+}
+
+/// Compresión del archivo que se sube: la mejor sin pasar de lo que aceptan las redes.
+pub fn fina(ancho: u32) -> Vec<String> {
+    let (t, b) = if ancho > 1080 { ("45M", "67M") } else { ("22M", "33M") };
+    sv!["-preset", "medium", "-crf", "14", "-maxrate", t, "-bufsize", b]
 }
 
 fn tamano(prueba: bool) -> Tam {
-    if prueba { Tam { escala: 1.0 / 3.0, muestras: 4 } } else { Tam { escala: 1.0, muestras: env_num("TV_SAT_MUESTRAS", 16) as u32 } }
+    if prueba { Tam { escala: 1.0 / 3.0, muestras: 4, ancho: 1080 } } else { Tam { escala: 1.0, muestras: env_num("TV_SAT_MUESTRAS", 16) as u32, ancho: if grande().is_file() { 1440 } else { 1080 } } }
 }
 
 /// Dibuja el video por trozos de 600 cuadros; los ya hechos se conservan si se corta.
@@ -661,10 +683,11 @@ fn imagen(trab: &Path, t: &Tam, total: f64, semilla: i64) -> Result<Vec<PathBuf>
             }
             let tmp = trab.join("trozo.tmp.mp4");
             let o = dibujar(
+                &taller(),
                 &cuadros,
                 &tmp,
-                json!({"muestras": t.muestras, "desde": a, "cuadros": b - a}),
-                &sv!["--concurrency=2", "--crf=17", "--color-space=bt709", format!("--scale={}", t.escala)],
+                json!({"muestras": t.muestras, "desde": a, "cuadros": b - a, "ancho": t.ancho}),
+                &sv!["--concurrency=2", "--crf=10", "--jpeg-quality=100", "--color-space=bt709", format!("--scale={}", t.escala)],
             )?;
             if !o.ok || !tmp.is_file() {
                 bail!("Falló el trozo {a}: {}", tail(&format!("{}\n{}", o.stderr, o.text()), 500));
@@ -749,7 +772,7 @@ fn hacer() -> Result<()> {
     };
     let Escena { archivo, ficha: mundo, .. } = mundos().into_iter().find(|m| m.k == k).ok_or_else(|| anyhow!("No encuentro el mundo {k}"))?;
     let (lugar, paleta) = (gs(&mundo, "lugar"), gi(&mundo, "paleta"));
-    let trab = estado_dir().join(format!("{}-{semilla}-{}-m{k}", mus.clave, if prueba { "prueba" } else { "three" }));
+    let trab = estado_dir().join(format!("{}-{semilla}-{}-m{k}", mus.clave, if prueba { "prueba" } else if t.ancho > 1080 { "grande" } else { "fino" }));
     std::fs::create_dir_all(&trab)?;
     write_atomic(&trab.join("partitura.txt"), format!("E {k} 0 {total:.4} {paleta}\n{notas}").as_bytes())?;
     log!("satisfactorio", "Música: {} · {total:.1} s · un solo escenario: {lugar}", mus.titulo);
@@ -809,10 +832,23 @@ fn hacer() -> Result<()> {
     // La marca va en la copia que se publica y de ahí salen los clips; la miniatura ya se tomó del video limpio
     let video = {
         let copia = out.join("video.mp4");
-        std::fs::copy(&video, &copia)?;
         // Solo en el cielo: más abajo roza las canicas
-        poner_marca("marca_canicas.png", &copia, 0.8, 0.3);
-        copia
+        let marcar = |v: &Path, ancho| poner_marca("marca_canicas.png", v, 0.8, 0.3, &fina(ancho));
+        if t.ancho > 1080 {
+            let yt = out.join("video_youtube.mp4");
+            std::fs::copy(&video, &yt)?;
+            marcar(&yt, t.ancho);
+            ff(&sv![
+                "-i", ps(&video), "-vf", "scale=1080:1920:flags=lanczos", "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", "-pix_fmt",
+                "yuv420p", "-c:a", "copy", ps(&copia)
+            ])?;
+            marcar(&copia, 1080);
+            yt
+        } else {
+            std::fs::copy(&video, &copia)?;
+            marcar(&copia, 1080);
+            copia
+        }
     };
     let mut salidas = vec![out.clone()];
     let clips = &arr(&mundo, "clips")[..arr(&mundo, "clips").len().min(3)];
@@ -837,18 +873,26 @@ fn hacer() -> Result<()> {
         if retener {
             write_atomic(&cl.join("retener.txt"), "Espera al video completo.\n".as_bytes())?;
         }
-        ff(&sv![
+        let mut c = sv![
             "-ss", format!("{a:.3}"), "-i", ps(&video), "-t", format!("{largo:.3}"), "-af",
-            format!("afade=t=in:d=0.02,afade=t=out:st={:.3}:d=0.30", largo - 0.30), "-c:v", "libx264", "-preset", "medium", "-crf", "16",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", ps(&cl.join("video.mp4")),
-        ])?;
+            format!("afade=t=in:d=0.02,afade=t=out:st={:.3}:d=0.30", largo - 0.30), "-c:v", "libx264"
+        ];
+        c.extend(fina(t.ancho));
+        c.extend(sv!["-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", ps(&cl.join("video.mp4"))]);
+        ff(&c)?;
         salidas.push(cl);
     }
     anotar(json!({
         "musica": mus.clave, "titulo": titulo, "escenas": [k], "lugar": lugar, "nueva": k,
         "clips": clips.iter().map(|c| c["etapa"].clone()).collect::<Vec<_>>(), "carpeta": fname(&out),
     }))?;
+    // Con el mundo se guardan sus notas y tiempos, para poder volver a dibujarlo en otro formato (video de 10 mundos, 27 dic 2026)
+    std::fs::copy(trab.join("partitura.txt"), archivo.with_extension("partitura.txt"))?;
+    write_json(&archivo.with_extension("plan.json"), &json!({"musica": mus.clave, "semilla": semilla, "mundo": k}))?;
     partes.iter().for_each(|p| rm(p));
+    if t.ancho > 1080 {
+        rm(&grande());
+    }
     log!("satisfactorio", "Video listo: {d:.1} s");
     for o in &salidas {
         for j in redes::agendar_nuevo(o)? {

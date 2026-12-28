@@ -3,7 +3,7 @@ use crate::config::*;
 use crate::cuentas::{self, REDES};
 use crate::procesos::{lanzar, yo};
 use crate::util::*;
-use crate::{dato, http, ideas, meta, re, redes, sv, tiktok, tx, youtube};
+use crate::{construye, dato, http, ideas, meta, re, redes, sv, tiktok, tx, youtube};
 use anyhow::{Result, anyhow, bail};
 use chrono::Local;
 use serde_json::{Value, json};
@@ -61,7 +61,15 @@ pub fn estado() -> Value {
     let mut marcas = vec![];
     for (m, c) in cuentas::cuentas() {
         let mut filas = vec![];
-        for (red, k) in REDES.iter().filter(|(_, k)| gb(&c, k)) {
+        for (red, k) in REDES.iter().filter(|(_, k)| gb(&c, k) || m == construye::MARCA) {
+            // Un canal nuevo enseña todas las redes, listas para agregar
+            if !gb(&c, k) {
+                filas.push(json!({
+                    "red": red, "usuario": "", "enlace": "", "estado": "falta", "detalle": "", "revisada": "", "vence": "", "ultimo": null,
+                    "proximo": null, "programados": 0, "fallidos": 0, "error": "",
+                }));
+                continue;
+            }
             let mios: Vec<&Value> = jobs.iter().filter(|j| gs(j, "platform") == *red && cuentas::marca_de(j, "") == m).collect();
             let por = |clave: &str, f: &dyn Fn(&str, &str) -> bool| {
                 let mut v: Vec<&Value> = mios.iter().filter(|j| f(&gs(j, "status"), &gs(j, "scheduled_at"))).copied().collect();
@@ -193,7 +201,11 @@ fn limpia(v: &str) -> Result<String> {
 pub fn conectar_tiktok(clave: &str) -> Result<Value> {
     let clave = limpia(clave)?;
     let con: Vec<String> = cuentas::cuentas().values().map(|c| gs(c, "tiktok")).filter(|t| !t.is_empty()).collect();
-    let n = tiktok::canal(&clave, if con.len() == 1 { &con[0] } else { "" })?.2;
+    // Sirve si la clave ve al menos una de las cuentas
+    let n = match con.iter().find_map(|u| tiktok::canal(&clave, u).ok()) {
+        Some(x) => x.2,
+        None => tiktok::canal(&clave, con.first().map_or("", |u| u))?.2,
+    };
     guardar_env("BUFFER_API_KEY", &clave)?;
     revisar_todas("", "tiktok");
     Ok(json!({"ok": true, "detalle": format!("Buffer conectado: {n}")}))
@@ -241,7 +253,7 @@ fn registro(m: &str) -> PathBuf {
 }
 
 fn tiene_canal(m: &str) -> bool {
-    cuentas::cuentas().get(m).is_some_and(|c| gb(c, "youtube_usuario"))
+    cuentas::cuentas().get(m).is_some_and(|c| gb(c, "youtube_usuario") || m == construye::MARCA)
 }
 
 /// Abre el permiso de Google en otro proceso y devuelve la dirección para autorizar.
@@ -305,7 +317,7 @@ pub fn guardar_marca(datos: &Value, m: &str) -> Result<String> {
         bail!("Pon al menos una red social.");
     }
     let _l = IO.lock().unwrap_or_else(|e| e.into_inner());
-    let mut todas = cuentas::cuentas();
+    let mut todas = cuentas::todas();
     let id = if m.is_empty() {
         let id = cut(&ideas::normal(&nombre).replace(' ', ""), 24);
         let mismo = |c: &Value| gs(c, "nombre").to_lowercase() == nombre.to_lowercase();
@@ -336,6 +348,36 @@ pub fn guardar_marca(datos: &Value, m: &str) -> Result<String> {
     todas.insert(id.clone(), n);
     write_json(&cuentas::archivo(), &Value::Object(todas))?;
     Ok(id)
+}
+
+/// Agrega a una marca su cuenta de Facebook, Instagram o TikTok y la conecta con la clave que ya está guardada.
+/// `falta` dice qué clave hay que renovar o pegar para terminar.
+pub fn agregar(m: &str, red: &str, usuario: &str) -> Result<Value> {
+    let c = cuentas::cuentas().get(m).cloned().ok_or_else(|| anyhow!("Esa marca no existe."))?;
+    let usuario = usuario.trim().trim_start_matches('@');
+    if !["facebook", "instagram", "tiktok"].contains(&red) || usuario.is_empty() {
+        bail!("Escribe el usuario de la cuenta.");
+    }
+    let clave = cuentas::valor(if red == "tiktok" { "BUFFER_API_KEY" } else { "META_USER_TOKEN" });
+    if red == "tiktok" && !clave.is_empty() {
+        let n = tiktok::canal(&clave, usuario)?.2;
+        if n.trim_start_matches('@').to_lowercase() != usuario.to_lowercase() {
+            bail!("En Buffer todavía no está @{usuario}. Conéctala ahí y vuelve a intentar.");
+        }
+    }
+    let mut d = c;
+    d[red] = json!(usuario);
+    guardar_marca(&d, m)?;
+    if red != "tiktok" && !clave.is_empty() {
+        // Si la clave ya no sirve o no ve la página, la cuenta queda guardada y se pide la clave
+        let _ = cuentas::conectar_meta_cuentas(&clave);
+    }
+    let lista = cuentas::conectada(m, red);
+    if lista {
+        revisar(m, red);
+        construye::soltar_espera();
+    }
+    Ok(json!({"ok": lista, "falta": if lista { "" } else if red == "tiktok" { "tiktok" } else { "meta" }}))
 }
 
 fn reintentando() -> bool {

@@ -1,0 +1,7 @@
+MARCA: FINANZAS PERSONALES. `tono` es «finanzas».
+Cuenta una sola situación con un personaje común con nombre, como si le pasara mañana a cualquiera. La primera frase ya trae el problema o la cifra. Hacia la mitad sale la cuenta que nadie hace, y el remate es UNA enseñanza que se pueda aplicar hoy, dicha en concreto y sin sermón.
+Las cuentas se calculan paso a paso y se anotan en `hechos` con su operación («cálculo: …» como fuente); los datos de fuera, máximo dos, llevan enlace. Una cifra importante va sola en su línea, en color, y se ve también en un objeto del dibujo. Nunca se promete una ganancia ni se recomienda comprar un activo concreto. En una estafa se enseña a reconocerla y a protegerse, no cómo hacerla.
+`aviso` es obligatorio: «Escena ficticia» y, si hay tasas o montos, «Escena ficticia · cifras de ejemplo».
+De la música, elige la que va con la tensión de la situación, no con su tema.
+GUÍA DE LA MARCA (vale lo que dice de temas, tono, verdad y público; lo de voz, número de palabras, guion hablado e invitación a seguir es para los videos narrados y aquí no se aplica):
+‹1›

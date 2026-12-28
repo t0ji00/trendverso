@@ -475,7 +475,7 @@ pub fn al_guionista(k: &str, texto: &str) -> Result<Value> {
     let c = uno(k, |_| Ok(()))?;
     let sec = gs(dato!("comunidad", "GUION"), &gs(&c, "marca"));
     if sec.is_empty() {
-        bail!("My Marble World no lleva guion.");
+        bail!("Ese canal no lleva guion.");
     }
     let t = if texto.is_empty() { gsd(&c, "idea", &gs(&c, "texto")) } else { texto.into() };
     let t = re!(r"https?://\S+|\S+@\S+|@[\w.\-]+|\+?\d[\d\s().-]{7,}\d").replace_all(&t, "");

@@ -7,7 +7,9 @@ use chrono::{DateTime, Duration, FixedOffset, Utc};
 use serde_json::{Value, json};
 use std::path::Path;
 
-const TOPE: u64 = 95_000_000;
+/// Buffer acepta hasta 1 GB por archivo (27 dic 2026), en trozos de menos de 100 MB.
+const TOPE: u64 = 1_000_000_000;
+const TROZO: usize = 50_000_000;
 
 fn leer(r: http::Resp) -> Result<Value> {
     if !r.ok() {
@@ -47,6 +49,14 @@ pub fn canal(clave: &str, usuario: &str) -> Result<(String, String, String)> {
     if let Some(h) = hay.iter().find(|h| !u.is_empty() && h.2.to_lowercase().trim_start_matches('@') == u) {
         return Ok(h.clone());
     }
+    // Con varios canales, la única cuenta que haya en Buffer puede ser la de otra marca: nunca se publica ahí
+    let ajena = |n: &str| {
+        let n = n.to_lowercase();
+        !u.is_empty() && cuentas::cuentas().values().any(|c| gs(c, "tiktok").to_lowercase() == n.trim_start_matches('@'))
+    };
+    if hay.len() == 1 && ajena(&hay[0].2) {
+        bail!("En Buffer todavía no está la cuenta «{usuario}»: solo está «{}», que es de otra marca.", hay[0].2);
+    }
     match hay.len() {
         1 => Ok(hay.remove(0)),
         0 => bail!("En Buffer no hay ninguna cuenta de TikTok conectada."),
@@ -59,19 +69,34 @@ fn subir(clave: &str, org: &str, video: &Path) -> Result<String> {
     let datos = std::fs::read(video)?;
     let (auth, largo) = (format!("Bearer {clave}"), datos.len().to_string());
     let info = format!("filename {},organizationId {}", b("video.mp4"), b(org));
-    let h = [
-        ("Authorization", auth.as_str()),
-        ("Tus-Resumable", "1.0.0"),
-        ("Content-Type", "application/offset+octet-stream"),
-        ("User-Agent", "Trendverso/1.0"),
-        ("Upload-Length", &largo),
-        ("Upload-Metadata", &info),
-    ];
-    let r = leer(http::post("https://uploads.buffer.com/uploads", &h, &datos, 900)?)?;
-    if !gb(&r, "id") || gs(&r, "status") == "failed" {
+    let fijas = [("Authorization", auth.as_str()), ("Tus-Resumable", "1.0.0"), ("User-Agent", "Trendverso/1.0")];
+    let mut h = fijas.to_vec();
+    h.extend([("Upload-Length", largo.as_str()), ("Upload-Metadata", info.as_str())]);
+    let r = http::post("https://uploads.buffer.com/uploads", &h, &[], 60)?;
+    if !r.ok() || r.location.is_empty() {
+        bail!("Buffer no abrió la subida ({}): {}", r.code, cut(&r.text(), 250));
+    }
+    let url = if r.location.starts_with('/') { format!("https://uploads.buffer.com{}", r.location) } else { r.location };
+    if !url.starts_with("https://uploads.buffer.com/") {
+        bail!("Buffer dio una dirección de subida desconocida.");
+    }
+    let mut fin = Value::Null;
+    for (i, t) in datos.chunks(TROZO).enumerate() {
+        let desde = (i * TROZO).to_string();
+        let mut h = fijas.to_vec();
+        h.extend([("Upload-Offset", desde.as_str()), ("Content-Type", "application/offset+octet-stream")]);
+        let r = http::patch(&url, &h, t, 900)?;
+        if !r.ok() {
+            bail!("Buffer respondió {} al subir el video: {}", r.code, cut(&r.text(), 250));
+        }
+        if (i + 1) * TROZO >= datos.len() {
+            fin = r.json()?;
+        }
+    }
+    if !gb(&fin, "id") || gs(&fin, "status") == "failed" {
         bail!("Buffer no aceptó el video.");
     }
-    Ok(gs(&r, "id"))
+    Ok(gs(&fin, "id"))
 }
 
 pub fn publicar(job: &Value, cuando: DateTime<FixedOffset>) -> Result<Value> {
@@ -109,4 +134,20 @@ pub fn publicar(job: &Value, cuando: DateTime<FixedOffset>) -> Result<Value> {
         "status": if futuro { "scheduled_native" } else { "published" }, "remote_id": id, "remote_url": "https://publish.buffer.com/",
         "detail": if futuro { "Programado en TikTok por Buffer" } else { "Publicado en TikTok por Buffer" },
     }))
+}
+
+/// Sube un video a Buffer sin programar ni publicar nada, para probar el envío.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "sube un archivo de verdad a Buffer"]
+    fn archivo_grande() {
+        let clave = cuentas::valor("BUFFER_API_KEY");
+        let (org, _, _) = canal(&clave, &gs(&cuentas::cuentas()["satisfactorio"], "tiktok")).unwrap();
+        let id = subir(&clave, &org, Path::new(&std::env::var("TV_PRUEBA_VIDEO").unwrap())).unwrap();
+        println!("{id}");
+        assert!(!id.is_empty());
+    }
 }

@@ -4,6 +4,7 @@ REGLAS DEL AUTOR:
 - UN SOLO ESCENARIO POR VIDEO. Todo pasa en el mismo lugar, sin un solo corte. El lugar SE VA EXTENDIENDO: empieza pequeño y crece con la música en siete etapas.
 - NUNCA se repite un escenario. Ya se usaron: {lugares}. Inventa otro lugar, claramente distinto (no el mismo con otros colores).
 - CADA VIDEO MEJORA AL ANTERIOR. Antes de diseñar, mira anterior.png y ejemplo_ultimo.h si están, y las lecciones que te den; elige una mejora concreta que aquel no tenía (un mecanismo, una luz, un recorrido, un momento) y estrénala. Ponla en escena.json: "mejora". Los fondos y detalles tienen sentido en ese lugar.
+- COSAS NUEVAS EN CADA VIDEO (el autor, 27 dic 2026): además de esa mejora, estrena al menos DOS cosas que ningún mundo anterior tuvo, de tipos distintos (un mecanismo que mueve la canica, algo vivo del lugar que reacciona a la música, una forma de recorrido, un clima o cambio de luz a la vista) y que se noten sin explicarlas. Ponlas en escena.json: "nuevo". Lo ya estrenado está en las lecciones.
 - LECCIONES de los videos anteriores (cúmplelas todas):
 {lecciones}
 - UNA CANICA POR MELODÍA, hasta tres: dorada la melodía principal, turquesa chica el acompañamiento, morada grande el bajo. Tú diseñas la dorada; las otras dos salen solas de la partitura.
@@ -25,7 +26,7 @@ CÓMO SE EXTIENDE (lo más importante):
 CÓMO TRABAJAR (solo en esta carpeta):
 1. Lee motor.c (calcula piezas y cámara; dibuja Three.js), mundo_ejemplo.h y mundo_ejemplo.glsl (un puerto en espiral que funciona; es el NIVEL MÍNIMO: el tuyo, mucho mejor y distinto en lugar y recorrido){ultimo}.
 2. Escribe `escena_nueva.glsl` (piso y cielo) y `escena_nueva.h` con la función `static void esc_nueva(Esc e,float t,int s,int todo,float u)` y las ayudas `static` que necesites (nombres que empiecen por en_).
-3. Escribe `escena.json`: {{"nombre": "en español", "mejora": "qué estrena este mundo, en una frase", "lugar": "el lugar en pocas palabras, en español", "paleta": 0-6, "titulo": "gancho en inglés, máx. 60 letras, que hable de este mundo", "clips": [{{"etapa": 1-7, "titulo": "gancho en inglés para el clip corto de esa etapa"}}, … 3 etapas distintas, las más vistosas]}}.
+3. Escribe `escena.json`: {{"nombre": "en español", "mejora": "qué hace mejor que el anterior, en una frase", "nuevo": ["qué es y en qué etapa se ve", "otra cosa nueva"], "lugar": "el lugar en pocas palabras, en español", "paleta": 0-6, "titulo": "gancho en inglés, máx. 60 letras, que hable de este mundo", "clips": [{{"etapa": 1-7, "titulo": "gancho en inglés para el clip corto de esa etapa"}}, … 3 etapas distintas, las más vistosas]}}.
    Paletas: 0 durazno · 1 menta · 2 lila · 3 azul cielo · 4 dorada · 5 noche con neón · 6 rosa.{paleta}
 4. Corre `{probar}`. Dice qué falla y deja hoja.png (dos momentos por etapa; el último es el final) y movimiento.png (arriba: el paso de una etapa a otra; abajo: el final). MÍRALAS con Read y corrige.
    Orden: recorrido y cámara, zonas, decorado. Repite hasta que diga APROBADA y se vea excelente; mínimo 5 rondas de mejora aunque ya apruebe.

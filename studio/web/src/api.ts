@@ -10,6 +10,9 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 const enviar = <T,>(url: string, datos: unknown = {}) =>
   req<T>(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
 
+/** Con narrador, o solo frases en pantalla y música. */
+export type Voz = "con" | "sin";
+
 export const api = {
   conexiones: () => req<import("./types").Conexiones>("/api/conexiones"),
   revisarConexiones: (marca = "", red = "") => enviar<{ ok: boolean }>("/api/conexiones/revisar", { marca, red }),
@@ -18,6 +21,7 @@ export const api = {
   conectarMeta: (clave: string, secreto: string) => enviar<{ ok: boolean; lineas: string[]; sin_comentarios?: string[] }>("/api/conexiones/meta", { clave, secreto }),
   conectarTiktok: (clave: string) => enviar<{ ok: boolean; detalle: string }>("/api/conexiones/tiktok", { clave }),
   guardarMarca: (datos: Record<string, string>, marca: string) => enviar<{ ok: boolean; marca: string }>("/api/conexiones/marca", { datos, marca }),
+  agregarCuenta: (marca: string, red: string, usuario: string) => enviar<{ ok: boolean; falta: "" | "meta" | "tiktok" }>("/api/conexiones/agregar", { marca, red, usuario }),
   reintentarSubidas: () => enviar<{ ok: boolean }>("/api/conexiones/reintentar"),
   comunidad: () => req<import("./types").Comunidad>("/api/comunidad"),
   leerComunidad: () => enviar<{ ok: boolean }>("/api/comunidad/leer"),
@@ -33,7 +37,7 @@ export const api = {
     mode: "mock" | "single" | "queue",
     platform = "",
     until = "evaluador",
-    options?: { topic_title?: string; topic_prompt?: string; topic_cierre?: string; random_topic?: boolean }
+    options?: { topic_title?: string; topic_prompt?: string; topic_cierre?: string; random_topic?: boolean; voz?: Voz }
   ) =>
     req<{
       ok: boolean;
@@ -68,9 +72,9 @@ export const api = {
       body: JSON.stringify({ run, start, until }),
     }),
   queue: () => req<import("./types").QueueData>("/api/queue"),
-  randomTopic: (platform: string, exclude = "") =>
+  randomTopic: (platform: string, exclude = "", voz: Voz = "con") =>
     req<import("./types").RandomTopic>(
-      `/api/topics/random?platform=${encodeURIComponent(platform)}&exclude=${encodeURIComponent(exclude)}`
+      `/api/topics/random?platform=${encodeURIComponent(platform)}&exclude=${encodeURIComponent(exclude)}&voz=${voz}`
     ),
   ideas: (platform: string) =>
     req<{ ok: boolean; ideas: import("./types").Idea[] }>(`/api/topics/ideas?platform=${encodeURIComponent(platform)}`),
@@ -82,11 +86,17 @@ export const api = {
     }),
   discardIdea: (platform: string, id: string) =>
     req<{ ok: boolean; ideas: import("./types").Idea[] }>(`/api/topics/ideas/${platform}/${id}`, { method: "DELETE" }),
-  addTopic: (payload: { platform: string; title: string; prompt: string; animation: string; cierre: string; voice_mode: string }) =>
+  addTopic: (payload: { platform: string; title: string; prompt: string; animation: string; cierre: string; voice_mode: string; voz: Voz }) =>
     req<{ ok: boolean; name: string; queue: import("./types").QueueData }>("/api/queue/topics", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+    }),
+  setTopicVoice: (name: string, sinVoz: boolean) =>
+    req<{ ok: boolean; queue: import("./types").QueueData }>(`/api/queue/topics/${encodeURIComponent(name)}/voz`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sin_voz: sinVoz }),
     }),
   deleteTopic: (name: string, folder = "temas") =>
     req<{ ok: boolean; queue: import("./types").QueueData }>(`/api/queue/topics/${encodeURIComponent(name)}?folder=${folder}`, {

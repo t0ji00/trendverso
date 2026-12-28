@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 /// Un video en producción, con este programa o con el anterior en Python.
-pub const EN_PRODUCCION: &str = r"python.* -m trendverso|trendverso (--live|satisfactorio|partes)";
+pub const EN_PRODUCCION: &str = r"python.* -m trendverso|trendverso (--live|satisfactorio|construye|partes|sinvoz)";
 
 pub fn yo() -> PathBuf {
     std::env::current_exe().unwrap_or("trendverso".into())

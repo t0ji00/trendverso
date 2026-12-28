@@ -67,7 +67,8 @@ def revisa_camara(cam, t0, t1, r=.20, sin=()):
     return [f"la cámara choca con {n} a los {s} s en {q}" for n, (s, q) in mal.items()]
 def revisa_toma(fn, t0, t1, paso=.1):
     """arma la toma, la recorre y devuelve los choques: algo que se mueve contra algo fijo, contra otra cosa que se mueve o contra un actor. No dibuja"""
-    actores, actua, cam, extra = fn(); T = list(np.arange(t0, t1 + 1e-6, paso)); piso = getattr(fn, "piso", 0.); R_ = [o for o in _M.COL.objects if o.parent is None and o.type in ("MESH", "EMPTY")]; H = {}
+    from voz_cam import con_voz
+    actores, actua, cam, extra = fn(); cam = con_voz(cam, actores, actua, extra, t0, t1); T = list(np.arange(t0, t1 + 1e-6, paso)); piso = getattr(fn, "piso", 0.); R_ = [o for o in _M.COL.objects if o.parent is None and o.type in ("MESH", "EMPTY")]; H = {}
     for s in T:
         if extra: extra(s, 1, False)
         bpy.context.view_layer.update()

@@ -13,6 +13,7 @@ const ESTADO = {
   conectada: { label: "Conectada", cls: "text-emerald-300", Icon: CheckCircle2 },
   sin_revisar: { label: "Por revisar", cls: "text-zinc-300", Icon: RefreshCw },
   error: { label: "Con error", cls: "text-rose-300", Icon: XCircle },
+  falta: { label: "Por agregar", cls: "text-zinc-400", Icon: Plus },
   sin_conectar: { label: "Sin conectar", cls: "text-amber-300", Icon: AlertTriangle },
 };
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -29,7 +30,14 @@ const campo = "w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 te
 const boton = "px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50";
 const principal = "px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50";
 
-type Panel = null | { tipo: "tiktok" } | { tipo: "meta" } | { tipo: "marca"; marca?: MarcaConectada };
+const CUENTA: Record<string, { pide: string; ejemplo: string; ayuda: string }> = {
+  youtube: { pide: "", ejemplo: "", ayuda: "Eliges el canal en la ventana de Google; no hay que escribir nada." },
+  facebook: { pide: "Nombre o usuario de la página", ejemplo: "como sale en Facebook", ayuda: "Crea la página con tu misma cuenta de Facebook y escribe aquí su nombre." },
+  instagram: { pide: "Usuario de Instagram", ejemplo: "sin @", ayuda: "La cuenta debe ser profesional y estar vinculada a la página de Facebook." },
+  tiktok: { pide: "Usuario de TikTok", ejemplo: "sin @", ayuda: "Primero conecta la cuenta de TikTok en Buffer; después escribe aquí su usuario." },
+};
+
+type Panel = null | { tipo: "cuenta"; marca: MarcaConectada; red: string } | { tipo: "tiktok" } | { tipo: "meta" } | { tipo: "marca"; marca?: MarcaConectada };
 const VACIA = { nombre: "", youtube_usuario: "", youtube: "", facebook: "", instagram: "", tiktok: "" };
 
 export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visible: boolean }> = ({ onNotify, visible }) => {
@@ -49,7 +57,7 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
       const d = await api.conexiones();
       setData(d);
       setError("");
-      const fechas = d.marcas.flatMap((m) => m.cuentas).filter((c) => c.estado !== "sin_conectar").map((c) => c.revisada);
+      const fechas = d.marcas.flatMap((m) => m.cuentas).filter((c) => c.estado !== "sin_conectar" && c.estado !== "falta").map((c) => c.revisada);
       const vieja = fechas.some((f) => !f || Date.now() - new Date(f).getTime() > 6 * 36e5);
       if (vieja && !d.revisando && !pedida.current) {
         pedida.current = true;
@@ -103,6 +111,7 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
   }, [panel]);
 
   const conectar = async (m: MarcaConectada, c: CuentaConectada) => {
+    if (c.estado === "falta" && c.red !== "youtube") return abrir({ tipo: "cuenta", marca: m, red: c.red });
     if (c.red === "tiktok") return abrir({ tipo: "tiktok" });
     if (c.red !== "youtube") return abrir({ tipo: "meta" });
     const w = window.open("", "_blank"); // se abre con el clic para que el navegador no la bloquee
@@ -132,6 +141,15 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
         const { lineas, sin_comentarios } = await api.conectarMeta(clave, secreto);
         const faltan = lineas.filter((l) => l.includes("FALTA")).length;
         onNotify(faltan ? `Meta conectado. Faltan ${faltan} cuentas por autorizar.` : sin_comentarios?.length ? "Meta conectado para publicar. Todavía faltan los permisos de comentarios." : "Meta conectado: Facebook e Instagram al día.");
+      } else if (panel.tipo === "cuenta") {
+        const r = await api.agregarCuenta(panel.marca.id, panel.red, clave);
+        cargar();
+        if (!r.ok) {
+          abrir({ tipo: r.falta === "tiktok" ? "tiktok" : "meta" });
+          setFalla(r.falta === "tiktok" ? "La cuenta quedó guardada. Falta la clave de Buffer." : "La cuenta quedó guardada, pero la clave de Meta todavía no la ve. Genera otra clave marcando también esta página.");
+          return;
+        }
+        onNotify(`${RED[panel.red].label} de ${panel.marca.nombre} conectado.`);
       } else {
         await api.guardarMarca(datos, panel.marca?.id || "");
         onNotify("Marca guardada.");
@@ -155,7 +173,7 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
     }
   };
 
-  const todas = data?.marcas.flatMap((m) => m.cuentas) || [];
+  const todas = data?.marcas.flatMap((m) => m.cuentas).filter((c) => c.estado !== "falta") || [];
   const fallidos = todas.reduce((n, c) => n + c.fallidos, 0);
   const bien = todas.filter((c) => c.estado === "conectada").length;
 
@@ -198,6 +216,9 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
               <Pencil className="w-4 h-4" />
             </button>
           </div>
+          {m.cuentas.length > 0 && m.cuentas.every((c) => c.estado === "falta") && (
+            <p className="px-4 py-3 text-sm text-zinc-400 border-b border-white/[0.06]">Cuando crees el canal, agrega aquí sus cuentas. Con la primera conectada, sus temas entran solos a la cola.</p>
+          )}
           {m.cuentas.map((c) => {
             const st = ESTADO[c.estado];
             const espera = m.id in esperando && c.red === "youtube";
@@ -225,7 +246,7 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
                 <div className="min-w-0 text-xs space-y-1">
                   {c.ultimo && <div className="truncate text-zinc-300" title={c.ultimo.titulo}><span className="text-zinc-500">Último, {fecha(c.ultimo.fecha)}:</span> {c.ultimo.titulo}</div>}
                   {c.proximo && <div className="truncate text-zinc-300" title={c.proximo.titulo}><span className="text-zinc-500">Próximo, {fecha(c.proximo.fecha)}:</span> {c.proximo.titulo}{c.programados > 1 ? ` (y ${c.programados - 1} más)` : ""}</div>}
-                  {!c.ultimo && !c.proximo && <div className="text-zinc-500">Todavía no hay videos en esta cuenta.</div>}
+                  {!c.ultimo && !c.proximo && <div className="text-zinc-500">{c.estado === "falta" ? CUENTA[c.red].ayuda : "Todavía no hay videos en esta cuenta."}</div>}
                   {aviso && <div className="text-rose-300">{c.fallidos > 0 && c.estado !== "error" ? `${c.fallidos} sin subir. ` : ""}{aviso}</div>}
                   {espera && (
                     <div className="text-amber-200">
@@ -236,7 +257,7 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
                 </div>
                 <button className={boton} onClick={() => conectar(m, c)}>
                   {espera && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {c.estado === "sin_conectar" ? "Conectar" : "Reconectar"}
+                  {c.estado === "falta" ? (c.red === "youtube" ? "Conectar" : "Agregar") : c.estado === "sin_conectar" ? "Conectar" : "Reconectar"}
                 </button>
               </div>
             );
@@ -249,12 +270,25 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
           <form onSubmit={guardar} role="dialog" aria-modal="true" className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#101018] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">
-                {panel.tipo === "tiktok" ? "Clave de Buffer (TikTok)" : panel.tipo === "meta" ? "Clave de Meta (Facebook e Instagram)" : panel.marca ? `Editar ${panel.marca.nombre}` : "Nueva marca"}
+                {panel.tipo === "cuenta" ? `${RED[panel.red].label} de ${panel.marca.nombre}` : panel.tipo === "tiktok" ? "Clave de Buffer (TikTok)" : panel.tipo === "meta" ? "Clave de Meta (Facebook e Instagram)" : panel.marca ? `Editar ${panel.marca.nombre}` : "Nueva marca"}
               </h2>
               <button type="button" aria-label="Cerrar" className="p-2 rounded-lg hover:bg-white/10" onClick={() => abrir(null)}>
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {panel.tipo === "cuenta" && (
+              <>
+                <p className="text-sm text-zinc-300">
+                  {CUENTA[panel.red].ayuda}{" "}
+                  {panel.red === "tiktok" && <a className="underline" href="https://publish.buffer.com/channels" target="_blank" rel="noreferrer">Abrir Buffer</a>}
+                </p>
+                <label className="block text-xs text-zinc-400 space-y-1">
+                  <span>{CUENTA[panel.red].pide}</span>
+                  <input autoFocus required placeholder={CUENTA[panel.red].ejemplo} value={clave} onChange={(e) => setClave(e.target.value)} className={`${campo} text-white`} />
+                </label>
+              </>
+            )}
 
             {panel.tipo === "tiktok" && (
               <>
@@ -313,7 +347,7 @@ export const ConnectionsView: React.FC<{ onNotify: (msg: string) => void; visibl
               <button type="button" className={boton} onClick={() => abrir(null)}>Cancelar</button>
               <button type="submit" disabled={ocupado} className={principal}>
                 {ocupado && <Loader2 className="w-4 h-4 animate-spin" />}
-                {panel.tipo === "marca" ? "Guardar" : panel.tipo === "meta" && !clave ? "Volver a leer mis páginas" : "Probar y guardar"}
+                {panel.tipo === "cuenta" ? "Agregar y conectar" : panel.tipo === "marca" ? "Guardar" : panel.tipo === "meta" && !clave ? "Volver a leer mis páginas" : "Probar y guardar"}
               </button>
             </div>
           </form>

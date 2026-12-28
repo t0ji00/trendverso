@@ -1,0 +1,3 @@
+Watch it build itself, piece by piece, and every piece lands on a note. ‹1› Follow ‹2› for more little worlds that build themselves.
+
+‹3› Animation made with code.

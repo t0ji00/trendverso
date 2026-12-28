@@ -50,7 +50,10 @@ Studio solo escucha en esta Mac. Para abrirlo desde tu teléfono se usa [Tailsca
 - **Marca de agua** que cambia sola de sitio en los cortes de escena, cada 5 a 10 segundos, fuera de los subtítulos y de los botones de TikTok, Reels y Shorts. Los videos de canicas y sus clips llevan la suya.
 - **Adelanto**: mientras un video se dibuja, el siguiente tema con voz avanza investigación, guion, pronunciación y voz en `logs/adelantos/` (`trendverso adelanto`). Si falla, ese video se hace completo en su turno. Se apaga creando `logs/SIN_ADELANTO`.
 - **Voz con matices**: antes de grabar, un paso marca susurros, énfasis y cambios de tono, y Eleven v4 los actúa. Las marcas nunca llegan a los subtítulos. Se apaga con `ELEVENLABS_MODEL=eleven_multilingual_v2`.
+- La cámara de los videos narrados sigue la voz: se acerca cuando el narrador susurra y se aleja con una sacudida leve cuando grita. Se apaga con `VIDEO3D_CAMARA_VOZ=0`.
+- **Videos sin narrador** (`src/sinvoz.rs`): la historia se cuenta en un minuto con frases en pantalla, música y efectos al compás. En el Studio se elige «Con voz» o «Sin voz» al agregar un tema de Cine, Finanzas o Comics, y se puede cambiar mientras espere en la cola; en el archivo del tema es `[YOUTUBE] SIN NARRADOR: …`. La música se lee de `musica/sin-narrador/` con su ficha `pistas.json` (`archivo`, `tono`, `bpm`, `suena`, `voz` y `letra`), y `trendverso ritmo CANCIÓN` muestra dónde caen los compases.
 - **Videos satisfactorios de canicas** en 3D: `trendverso/satisfactorio/` calcula el recorrido, con una canica por melodía, y `herramientas/canicas/` lo dibuja con Three.js.
+- **Construcciones**, lugares en miniatura que se construyen solos (`src/construye.rs`): cada pieza cae en una nota. Las obras se guardan en `trendverso/construcciones/obras/` y `herramientas/construye/` las comprueba y las dibuja con Three.js. Las islas de un mismo mundo se escriben en `marca/construcciones_mundo.json` (viene una de ejemplo), una por video. Con `logs/construcciones/REVISAR`, cada video queda guardado con `retener.txt` y ninguno se agenda hasta quitar los dos.
 
 ## Cómo está organizado
 
@@ -60,6 +63,7 @@ Studio solo escucha en esta Mac. Para abrirlo desde tu teléfono se usa [Tailsca
 | `textos/` y `datos/` | Instrucciones de los agentes y tablas; se incluyen al compilar |
 | `trendverso/satisfactorio/` | Motor en C de los videos de canicas |
 | `herramientas/canicas/` | Dibujo de las canicas con Three.js |
+| `herramientas/construye/` | Dibujo de las construcciones con Three.js |
 | `studio/` | Página del Studio (React), que se abre en `http://127.0.0.1:8766`, y su configuración |
 | `animador-remotion/` | Animación en React/Remotion |
 | `herramientas/` | Motor de video 3D (Blender y Three.js), mundos, personajes y manos |
@@ -89,6 +93,8 @@ Las skills de Remotion no se incluyen: instálalas desde su proyecto oficial. Lo
 | `trendverso conectar youtube MARCA` · `meta` · `tiktok` | Conecta cuentas |
 | `trendverso rerender` · `mezclar` · `cambiar` · `parche` | Arregla un video ya hecho sin empezar de cero |
 | `trendverso satisfactorio` | Hace el siguiente video de canicas |
+| `trendverso sinvoz` | Hace un video sin narrador con el tema de `TV_NICHO_FILE` |
+| `trendverso construye` | Hace el siguiente video de construcciones (`TV_CONSTRUYE_PRUEBA=1`: versión chica y rápida, sin guardar ni publicar) |
 | `trendverso eleven` · `openverse` · `flow` | Consigue música y efectos |
 
 ## Por qué queda algo de Python

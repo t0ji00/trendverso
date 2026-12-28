@@ -3,7 +3,7 @@ use crate::config::*;
 use crate::estado::{archivo_viejo, falla, temas};
 use crate::ia::Pedido;
 use crate::util::*;
-use crate::{dato, re, sat, tx};
+use crate::{construye, dato, re, sat, tx};
 use anyhow::Result;
 use chrono::Local;
 use serde_json::{Value, json};
@@ -17,6 +17,11 @@ static GENERANDO: Mutex<Vec<String>> = Mutex::new(vec![]);
 
 pub fn es_red(r: &str) -> bool {
     ["facebook", "youtube", "instagram"].contains(&r)
+}
+
+/// Todo lo que se puede producir: las tres redes con ideas propias, más las canicas, las construcciones y TikTok.
+pub fn es_nicho(r: &str) -> bool {
+    es_red(r) || ["satisfactorio", construye::MARCA, "tiktok"].contains(&r)
 }
 
 /// Minúsculas, sin tildes ni signos.
@@ -54,6 +59,11 @@ fn caso_real(t: &str) -> bool {
 pub fn nuevas(red: &str) -> Vec<Value> {
     let mut v: Vec<Value> = leer(red).into_iter().rev().filter(|i| gs(i, "estado") == "nueva").collect();
     v.sort_by_key(|i| !caso_real(&gs(i, "formato")));
+    for i in &mut v {
+        let (t, p) = sin_prefijo(&gs(i, "title"));
+        i["sin_voz"] = json!(p || gb(i, "sin_voz"));
+        i["title"] = json!(t);
+    }
     v
 }
 
@@ -85,10 +95,34 @@ pub fn descartar(red: &str, id: &str) -> Result<bool> {
 
 pub fn marcar_usada(red: &str, titulo: &str) -> Result<()> {
     if es_red(red) {
-        let t = normal(titulo);
-        cambiar(red, "usada", |i| gs(i, "estado") == "nueva" && normal(&gs(i, "title")) == t)?;
+        let t = normal(&sin_prefijo(titulo).0);
+        cambiar(red, "usada", |i| gs(i, "estado") == "nueva" && normal(&sin_prefijo(&gs(i, "title")).0) == t)?;
     }
     Ok(())
+}
+
+/// Quita «Sin narrador:» del título y dice si lo llevaba.
+fn sin_prefijo(titulo: &str) -> (String, bool) {
+    match re!(r"(?i)^sin (?:narrador|voz):\s*(.+)").captures(titulo.trim()) {
+        Some(m) => (m[1].to_string(), true),
+        None => (titulo.trim().to_string(), false),
+    }
+}
+
+/// Primera línea de un tema de la cola. `sin_voz` pide el video de frases en pantalla; vale en las marcas con narrador.
+pub fn encabezado(red: &str, titulo: &str, sin_voz: bool) -> String {
+    let (t, p) = sin_prefijo(titulo);
+    let que = if (sin_voz || p) && es_red(red) { "SIN NARRADOR" } else { "TEMA FIJO" };
+    format!("[{}] {que}: {}.", red.to_uppercase(), t.trim_end_matches('.'))
+}
+
+/// El mismo tema con voz o sin voz. None si ese tema no se puede cambiar (los Tiny, o la segunda parte de un video).
+pub fn cambiar_voz(tema: &str, sin_voz: bool) -> Option<String> {
+    let c = re!(r"(?i)^\s*\[(FACEBOOK|INSTAGRAM|YOUTUBE)\] *(?:TEMA FIJO|SIN NARRADOR): *").captures(tema)?;
+    if tema.contains("PARTE 2 DE:") {
+        return None;
+    }
+    Some(format!("[{}] {}: {}", c[1].to_uppercase(), if sin_voz { "SIN NARRADOR" } else { "TEMA FIJO" }, &tema[c[0].len()..]))
 }
 
 /// Títulos de los temas en cola y ya hechos: (fecha, título, red en mayúsculas).
@@ -99,7 +133,7 @@ fn de_la_cola() -> Vec<(f64, String, String)> {
         .filter(|f| ext(f) == "txt")
         .filter_map(|f| {
             let t = read_lossy(&f)?;
-            let m = re!(r"(?i)TEMA FIJO:\s*(.+)").captures(&t)?[1].trim().trim_end_matches('.').to_string();
+            let m = re!(r"(?i)(?:TEMA FIJO|SIN NARRADOR):\s*(.+)").captures(&t)?[1].trim().trim_end_matches('.').to_string();
             Some((mtime(&f), m, t.to_uppercase()))
         })
         .collect()
@@ -179,9 +213,12 @@ fn combinaciones(red: &str, n: usize) -> Vec<Value> {
             let k = van.entry(g.clone()).or_default();
             // En finanzas, el formato tiene que ser del mismo tipo que el subtema
             let f: Vec<&String> = formas.iter().filter(|f| red != "facebook" || tipo(f) == g).collect();
-            // En cine, la mitad de cada tanda son casos reales
+            // En cine, una de cada tres es una historia real sin narrador; de las películas, la mitad son casos reales
+            let (mudas, f): (Vec<&String>, Vec<&String>) = f.into_iter().partition(|f| f.starts_with("sin narrador"));
             let (reales, otras): (Vec<&String>, Vec<&String>) = f.into_iter().partition(|f| red == "youtube" && caso_real(f));
-            let forma = if reales.is_empty() {
+            let forma = if !mudas.is_empty() && i % 3 == 2 {
+                mudas[i / 3 % mudas.len()]
+            } else if reales.is_empty() {
                 otras[if red == "facebook" { *k } else { i } % otras.len()]
             } else {
                 let de = if i % 2 == 0 { &reales } else { &otras };
@@ -254,11 +291,12 @@ fn pedir(red: &str, n: usize, inspiracion: &str) -> Result<Value> {
             continue;
         }
         let c = combos.get((gi(it, "combo") - 1).max(-1) as usize).cloned().unwrap_or(json!({"style": "", "subtema": "", "formato": ""}));
+        let (t, sin_voz) = sin_prefijo(&t);
         let id: String = random::<5>()?.iter().map(|b| format!("{b:02x}")).collect();
         let s = |k: &str| gs(it, k).trim().to_string();
         ok.push(json!({
             "id": id, "platform": red, "title": t, "prompt": s("prompt"), "cierre": s("cierre"), "por_que": s("por_que"), "obra": obra,
-            "style": c["style"], "subtema": c["subtema"], "formato": c["formato"], "estado": "nueva",
+            "style": c["style"], "subtema": c["subtema"], "formato": c["formato"], "estado": "nueva", "sin_voz": sin_voz,
             "creada": Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(), "voice_mode": if red == "youtube" { "normal" } else { "default" },
         }));
     }
@@ -275,17 +313,24 @@ fn etiqueta(red: &str) -> String {
 }
 
 /// Un tema al azar: primero las ideas guardadas, después el banco fijo.
-pub fn al_azar(red: &str, menos: &str) -> Value {
+pub fn al_azar(red: &str, menos: &str, sin_voz: bool) -> Value {
     let banco = dato!("random_topics", "TOPIC_BANK");
     let red = red.trim().to_lowercase();
     if red == "satisfactorio" {
         return cancion(menos);
     }
+    if red == construye::MARCA {
+        return obra();
+    }
     let red = if banco[&red].is_array() { red } else { "facebook".into() };
     let ex = normal(menos);
     if es_red(&red) {
         let v = nuevas(&red);
-        let libres: Vec<&Value> = v.iter().filter(|i| normal(&gs(i, "title")) != ex).collect();
+        let mut libres: Vec<&Value> = v.iter().filter(|i| normal(&gs(i, "title")) != ex && (sin_voz || !gb(i, "sin_voz"))).collect();
+        // Para un video sin voz, primero las ideas pensadas así
+        if sin_voz && libres.iter().any(|i| gb(i, "sin_voz")) {
+            libres.retain(|i| gb(i, "sin_voz"));
+        }
         if !libres.is_empty() {
             let i = preferida(&libres, "formato");
             return json!({
@@ -324,6 +369,9 @@ pub fn al_azar(red: &str, menos: &str) -> Value {
     })
 }
 
+/// Título que se muestra cuando no queda ninguna canción libre.
+pub const SIN_MUSICA: &str = "Falta música nueva";
+
 fn cancion(menos: &str) -> Value {
     let cola: String = ls(&temas()).iter().filter(|p| ext(p) == "txt").filter_map(|p| read_lossy(p)).collect::<String>().to_lowercase();
     let libres: Vec<String> = sat::musica_libre().into_iter().map(|m| m.titulo).filter(|t| !cola.contains(&t.to_lowercase())).collect();
@@ -334,7 +382,31 @@ fn cancion(menos: &str) -> Value {
         "Agrega canciones de Flow Music en musica/satisfactorio: ninguna melodía se repite."
     };
     json!({
-        "ok": true, "platform": "satisfactorio", "niche": etiqueta("satisfactorio"), "style": "", "title": t.map_or("Falta música nueva", |t| t),
+        "ok": true, "platform": "satisfactorio", "niche": etiqueta("satisfactorio"), "style": "", "title": t.map_or(SIN_MUSICA, |t| t),
+        "cierre": "", "voice_mode": "default", "pool_size": libres.len(), "available_count": libres.len(), "prompt": p,
+    })
+}
+
+/// Tema de una construcción: la isla que toca, en el orden del mundo. La canción se elige sola entre las libres.
+fn obra() -> Value {
+    let cola: String = [temas(), construye::esperando()]
+        .iter()
+        .flat_map(|d| ls(d))
+        .filter(|p| ext(p) == "txt")
+        .filter_map(|p| read_lossy(&p))
+        .collect::<String>()
+        .to_lowercase();
+    let libres: Vec<String> = construye::pendientes().into_iter().filter(|t| !cola.contains(&t.to_lowercase())).collect();
+    let t = libres.first().filter(|_| !construye::musica_libre().is_empty());
+    let p = if t.is_some() {
+        "Una isla nueva del mismo mundo que se construye sola: el inicio no revela qué es, cada pieza cae en una nota y las islas ya hechas se ven alrededor."
+    } else if libres.is_empty() {
+        "Las 10 islas ya tienen su video o su tema en la cola."
+    } else {
+        "Agrega canciones en musica/construcciones: ninguna melodía se repite."
+    };
+    json!({
+        "ok": true, "platform": construye::MARCA, "niche": etiqueta(construye::MARCA), "style": "", "title": t.map_or(SIN_MUSICA, |t| t),
         "cierre": "", "voice_mode": "default", "pool_size": libres.len(), "available_count": libres.len(), "prompt": p,
     })
 }
@@ -364,10 +436,24 @@ mod tests {
     }
 
     #[test]
+    fn encabezado_sin_narrador() {
+        assert_eq!(encabezado("youtube", "Sin narrador: La nadadora.", false), "[YOUTUBE] SIN NARRADOR: La nadadora.");
+        assert_eq!(encabezado("facebook", "x", true), "[FACEBOOK] SIN NARRADOR: x.");
+        assert_eq!(encabezado("instagram", "x", false), "[INSTAGRAM] TEMA FIJO: x.");
+        assert_eq!(encabezado("satisfactorio", "x", true), "[SATISFACTORIO] TEMA FIJO: x.");
+        let t = "[FACEBOOK] TEMA FIJO: Ahorrar.\nVOZ: normal\n";
+        let s = cambiar_voz(t, true).unwrap();
+        assert_eq!(s, "[FACEBOOK] SIN NARRADOR: Ahorrar.\nVOZ: normal\n");
+        assert_eq!(cambiar_voz(&s, false).unwrap(), t, "ida y vuelta queda igual");
+        assert!(cambiar_voz("[YOUTUBE] TEMA FIJO: x (Parte 2).\nPARTE 2 DE: y", true).is_none() && cambiar_voz("[SATISFACTORIO] TEMA FIJO: x.", true).is_none());
+    }
+
+    #[test]
     fn combinaciones_completas() {
         for r in ["facebook", "youtube", "instagram"] {
             let c = combinaciones(r, 12);
-            assert!(r != "youtube" || c.iter().filter(|x| caso_real(&gs(x, "formato"))).count() == 6);
+            let con = |t: &str| c.iter().filter(|x| gs(x, "formato").to_lowercase().contains(t)).count();
+            assert!(r != "youtube" || (con("hechos reales") == 4 && con("sin narrador") == 4));
             assert!(r != "facebook" || c.iter().filter(|x| gs(x, "style") == "decision" && gs(x, "formato").starts_with("decisión grande")).count() == 4);
             assert!(c.len() == 12 && c.iter().all(|x| !gs(x, "subtema").is_empty() && !gs(x, "formato").is_empty()), "{r}");
         }

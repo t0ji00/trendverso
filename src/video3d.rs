@@ -5,7 +5,7 @@ use crate::config::*;
 use crate::ia::Agente;
 use crate::media::{ff, watermark};
 use crate::medida::etapa;
-use crate::modelos::Ctx;
+use crate::modelos::{Ctx, Story};
 use crate::textos::{dumps, dumps_in};
 use crate::util::*;
 use crate::{dato, log, re, sv, tx};
@@ -16,7 +16,7 @@ use std::process::Command;
 use std::sync::Mutex;
 
 const FPS: f64 = 30.0;
-type Tomas = Vec<(String, f64, f64)>;
+pub type Tomas = Vec<(String, f64, f64)>;
 
 fn motor() -> PathBuf {
     root("herramientas/blender/video3d")
@@ -60,13 +60,54 @@ fn dibujar_three(d: &Path, extra: &[String]) -> Result<()> {
 }
 
 /// Remotion se congela sin avisar si macOS no deja abrir alguna carpeta de arriba (pasó el 26 dic 2026).
-fn carpetas_responden(d: &Path) -> Result<()> {
+pub fn carpetas_responden(d: &Path) -> Result<()> {
     for a in d.ancestors() {
         if !(1..=10).any(|_| run(Command::new("/bin/ls").arg(a), None, 30).is_ok()) {
             bail!("macOS no deja abrir {}: el montaje se quedaría congelado", a.display());
         }
     }
     Ok(())
+}
+
+/// Dónde el narrador susurra o sube la voz, para que la cámara lo siga (`voz_cam.py`). Se apaga con VIDEO3D_CAMARA_VOZ=0.
+/// Las marcas vienen del guion y los segundos, de la voz grabada; `golpes` son las palabras gritadas.
+pub fn tramos_de_voz(st: &Story, lineas: &[Value], palabras: &[Value]) -> Vec<Value> {
+    if env("VIDEO3D_CAMARA_VOZ") == "0" {
+        return vec![];
+    }
+    let mut o = vec![];
+    for l in lineas {
+        let (a, b) = (gf(l, "start"), gf(l, "end"));
+        let linea = st.scenes.iter().find(|e| e.index == gi(l, "scene")).and_then(|e| e.lines.get(gi(l, "line") as usize));
+        let pal: Vec<&Value> = palabras.iter().filter(|p| gf(p, "t0") >= a - 0.05 && gf(p, "t0") < b).collect();
+        let Some(x) = linea.filter(|_| !pal.is_empty()) else { continue };
+        // Las palabras del guion y las que se oyeron pueden no ser las mismas: se reparten por orden
+        let tono = x.actuada();
+        let cuenta = |t: &str| crate::pronuncia::sin_marcas(&crate::pronuncia::sin_tonos(t)).split_whitespace().count();
+        let total = cuenta(tono).max(1);
+        let cual = |pos: usize| pal[(cuenta(&tono[..pos]) * pal.len() / total).min(pal.len() - 1)];
+        let marcas: Vec<(usize, String)> = re!(r"\{([^{}]*)\}").captures_iter(tono).map(|m| (m.get(0).unwrap().start(), m[1].trim().to_lowercase())).collect();
+        for (i, (pos, m)) in marcas.iter().enumerate() {
+            let (tipo, fuerza) = match m.as_str() {
+                "susurro" => ("susurro", 1.0),
+                "alarma" => ("grito", 1.0),
+                "fuerte" => ("grito", 0.8),
+                _ => continue,
+            };
+            let hasta = marcas.get(i + 1).map(|x| x.0);
+            let t0 = if cuenta(&tono[..*pos]) == 0 { a } else { gf(cual(*pos), "t0") };
+            let t1 = hasta.map_or(b, |h| gf(cual(h), "t0"));
+            let golpes: Vec<f64> = re!(r"\*[^*]+\*")
+                .find_iter(tono)
+                .filter(|g| tipo == "grito" && g.start() > *pos && hasta.is_none_or(|h| g.start() < h))
+                .map(|g| round(gf(cual(g.start()), "t0"), 3))
+                .collect();
+            if t1 - t0 > 0.3 {
+                o.push(json!({"tipo": tipo, "fuerza": fuerza, "t0": round(t0, 3), "t1": round(t1, 3), "golpes": golpes}));
+            }
+        }
+    }
+    o
 }
 
 /// Momento a mitad del video donde se pide el like, para poner la pausa animada.
@@ -252,7 +293,7 @@ fn dibujar(d: &Path, t: &Tomas) -> Result<()> {
 }
 
 /// Une los cuadros; donde falta alguno repite el anterior.
-fn base(d: &Path, dur: f64, dst: &Path) -> Result<()> {
+pub fn base(d: &Path, dur: f64, dst: &Path) -> Result<()> {
     let seq = d.join("seq");
     let _ = std::fs::remove_dir_all(&seq);
     std::fs::create_dir_all(&seq)?;
@@ -540,7 +581,7 @@ fn transiciones(m: &Value, t: &Tomas, pausa: Option<&Value>) -> Vec<Value> {
     o
 }
 
-fn portada(ctx: &Ctx, m: &Value, slug: &str) -> Result<()> {
+pub fn portada(ctx: &Ctx, m: &Value, slug: &str) -> Result<()> {
     let p = &m["portada"];
     let png = KIT.join("out").join(format!("portada_{slug}.png"));
     rm(&png);
@@ -580,11 +621,9 @@ fn acumular(ctx: &Ctx, archivo: &str, titulo: &str, nuevas: &[String], tope: usi
     let _ = write_atomic(&f, format!("# {titulo}\n{}\n", l.join("\n")).as_bytes());
 }
 
-pub fn render(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
-    let k = Kit::new(ctx)?;
-    let three = con_three(&ctx.dir);
-    let mut plan = plan_video(ctx, &k)?;
-    let dur = gf(&plan, "duracion");
+/// Deja listo el taller de las tomas: el motor, los ejemplos y los tiempos.
+fn preparar(ctx: &Ctx, plan: &Value) -> Result<PathBuf> {
+    let dur = gf(plan, "duracion");
     let d = ctx.dir.join("video3d");
     std::fs::create_dir_all(&d)?;
     let d = resolve(&d);
@@ -592,20 +631,17 @@ pub fn render(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
         std::fs::copy(f, d.join(fname(f)))?;
     }
     copiar_carpeta(&motor().join("ejemplos"), &d.join("ejemplos"))?;
-    let tiempos = json!({"dur": dur, "pausa": plan["pausa"], "lineas": plan["lineas"], "palabras": plan["palabras"], "sonido": plan["sonido"]});
+    let tiempos = json!({"dur": dur, "pausa": plan["pausa"], "lineas": plan["lineas"], "palabras": plan["palabras"], "sonido": plan["sonido"], "voz": plan["voz"]});
     std::fs::write(d.join("tiempos.json"), dumps_in(&tiempos, 1))?;
-    let red = ctx.red();
+    Ok(d)
+}
+
+/// Escribe, prueba, revisa y dibuja las tomas. Devuelve la carpeta, las tomas y lo que salió flojo.
+pub fn escenas(ctx: &Ctx, s: &Settings, plan: &Value, extra: &str) -> Result<(PathBuf, Tomas, Vec<String>)> {
+    let three = con_three(&ctx.dir);
+    let (d, dur, red) = (preparar(ctx, plan)?, gf(plan, "duracion"), ctx.red());
     let pausa = Some(plan["pausa"].clone()).filter(Value::is_object);
-    let st = ctx.story()?;
-    let ideas: Vec<String> =
-        st.scenes.iter().map(|e| format!("  {}. {} — {}", e.index, e.on_screen_text, cut(&e.visual_prompt, 260))).collect();
-    let mut extra = format!("{}\nIDEAS DEL GUIONISTA (puedes mejorarlas):\n{}\n", crate::crew::ordenes(&["Animador"]), ideas.join("\n"));
-    extra += match red.as_str() {
-        "instagram" => tx!("video3d.render.t"),
-        "youtube" => tx!("video3d.render.t2"),
-        "facebook" => tx!("video3d.render.t3"),
-        _ => "",
-    };
+    let mut extra = extra.to_string();
     if three {
         extra += &std::fs::read_to_string(root("herramientas/three/encargo.txt")).unwrap_or_default();
     }
@@ -613,7 +649,7 @@ pub fn render(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
     let mut t = tomas(&d);
     if t.as_ref().map_or(true, Vec::is_empty) {
         log!("video3d", "Video 3D completo: {dur:.1} s. El agente escribe y prueba las tomas (1-3 h)…");
-        log!("video3d", "Video 3D (agente): {}", cut(&etapa(&ctx.dir, "escribir escenas", || agente(s, &encargo(&plan, &extra), &d))?.replace('\n', " "), 400));
+        log!("video3d", "Video 3D (agente): {}", cut(&etapa(&ctx.dir, "escribir escenas", || agente(s, &encargo(plan, &extra), &d))?.replace('\n', " "), 400));
         t = tomas(&d);
     }
     for ronda in 0..3 {
@@ -643,6 +679,26 @@ pub fn render(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
         comprobar_dibujo(&d, &t, three)
     })?;
     let _ = std::fs::remove_dir_all(d.join("sacadas"));
+    Ok((d, t, quedan.into_iter().chain(vistos).collect()))
+}
+
+pub fn render(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
+    let k = Kit::new(ctx)?;
+    let mut plan = plan_video(ctx, &k)?;
+    let dur = gf(&plan, "duracion");
+    let red = ctx.red();
+    let pausa = Some(plan["pausa"].clone()).filter(Value::is_object);
+    let st = ctx.story()?;
+    let ideas: Vec<String> =
+        st.scenes.iter().map(|e| format!("  {}. {} — {}", e.index, e.on_screen_text, cut(&e.visual_prompt, 260))).collect();
+    let mut extra = format!("{}\nIDEAS DEL GUIONISTA (puedes mejorarlas):\n{}\n", crate::crew::ordenes(&["Animador"]), ideas.join("\n"));
+    extra += match red.as_str() {
+        "instagram" => tx!("video3d.render.t"),
+        "youtube" => tx!("video3d.render.t2"),
+        "facebook" => tx!("video3d.render.t3"),
+        _ => "",
+    };
+    let (d, t, flojo) = escenas(ctx, s, &plan, &extra)?;
     base(&d, dur, &k.public.join("base3d.mp4"))?;
     let m = read_json(&d.join("montaje.json")).unwrap_or(json!({}));
     let lista = |k: &str| if m[k].is_array() { m[k].clone() } else { json!([]) };
@@ -674,7 +730,7 @@ pub fn render(ctx: &Ctx, s: &Settings) -> Result<PathBuf> {
     let nueva = cut(&nueva.split_whitespace().collect::<Vec<_>>().join(" "), 400);
     let nuevas: Vec<String> = Some(nueva).filter(|n| !n.is_empty()).into_iter().collect();
     acumular(ctx, "mejoras_logradas.md", "Lo que cada video hizo mejor que el anterior (se mantiene en los siguientes)", &nuevas, 40);
-    let prob: Vec<String> = quedan.into_iter().chain(vistos).map(|x| cut(&x, 350)).collect();
+    let prob: Vec<String> = flojo.into_iter().map(|x| cut(&x, 350)).collect();
     acumular(ctx, "mejoras.md", "Lo que hay que mejorar respecto a los videos 3D anteriores", &prob, 40);
     portada(ctx, &m, &k.slug)?;
     if !ctx.dir.join("miniatura_palitos.png").exists() {
@@ -709,6 +765,20 @@ mod tests {
             assert_eq!(m.len(), MOMENTOS);
             assert!(m.iter().all(|f| *f >= a && f + p <= b), "{a}-{b}: {m:?} +{p}");
         }
+    }
+
+    #[test]
+    fn la_camara_sigue_la_voz() {
+        let pal: Vec<Value> = "Son cinco años ¿Aceptas o te vas ya?".split(' ').enumerate().map(|(i, w)| json!({"w": w, "t0": i as f64, "t1": i as f64 + 0.8})).collect();
+        let lin = [json!({"scene": 1, "line": 0, "start": 0.0, "end": 8.0, "text": ""})];
+        let con = |tono: &str| {
+            let st: Story = serde_json::from_value(json!({"title": "", "hook": "", "synopsis": "", "art_style": "", "characters": [], "caption": "", "hashtags": [], "scenes": [{"index": 1, "visual_prompt": "", "lines": [{"speaker": "N", "text": "Son cinco años. ¿Aceptas o te vas ya?", "tono": tono}]}]})).unwrap();
+            tramos_de_voz(&st, &lin, &pal)
+        };
+        let v = con("{alarma} Son *cinco* años. {susurro} ¿Aceptas o te vas ya?");
+        assert_eq!((gs(&v[0], "tipo"), gf(&v[0], "t0"), gf(&v[0], "t1"), v[0]["golpes"].clone()), ("grito".into(), 0.0, 3.0, json!([1.0])));
+        assert_eq!((gs(&v[1], "tipo"), gf(&v[1], "t0"), gf(&v[1], "t1")), ("susurro".into(), 3.0, 8.0));
+        assert!(con("{serio} Son cinco años. ¿Aceptas o te vas ya?").is_empty());
     }
 
     #[test]

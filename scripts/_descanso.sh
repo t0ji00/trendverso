@@ -2,7 +2,7 @@
 # 26 dic 2026 (el autor): sin descanso; logs/descanso_min quedó en 0.
 # Lo carga «_Video con tema.command» solo cuando la cadena sigue sola. Minutos en logs/descanso_min, que también se cambian en Studio (0 = sin descanso).
 # Si se borra logs/DESCANSO (botón «Iniciar Cola»), el siguiente video arranca enseguida.
-_haciendo_video() { ps -Ao pid=,command= | grep -qE '^ *[0-9]+ ([^ ]*/)?trendverso (--live|satisfactorio|partes|rerender)'; }
+_haciendo_video() { ps -Ao pid=,command= | grep -qE '^ *[0-9]+ ([^ ]*/)?trendverso (--live|satisfactorio|construye|partes|sinvoz|rerender)'; }
 _ultimo_log() { local f; f=$(ls -t logs/corto-*.log logs/rehacer-*.log logs/rerender-*.log 2>/dev/null | head -1); [ -n "$f" ] && { stat -c %Y "$f" 2>/dev/null || stat -f %m "$f"; } || echo 0; }
 descansar() {
   local min fin visto=0

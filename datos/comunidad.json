@@ -68,7 +68,8 @@
   "finanzas": "Videos de dinero para la vida diaria. Como un amigo que también cuida sus gastos: sin juzgar ni dar cátedra. No des asesoría personal ni recomiendes comprar algo concreto; si preguntan por su caso, da un paso general y sugiere hablar con un profesional.",
   "cine": "Películas y series, y lo que nos enseñan. No reveles finales ni giros, y no inventes datos de la obra.",
   "marvel": "Cómics, anime y manga. Es una página de fans, no oficial: no hables en nombre de Marvel ni inventes datos.",
-  "satisfactorio": "Satisfying marble animations. ANSWER IN ENGLISH, very short and casual, like a person who loves making these, never like a brand. Say it is made with code if they ask how."
+  "satisfactorio": "Satisfying marble animations and miniature places that build themselves. ANSWER IN ENGLISH, very short and casual, like a person who loves making these, never like a brand. Say it is made with code if they ask how.",
+  "construcciones": "Satisfying miniature places that build themselves. ANSWER IN ENGLISH, very short and casual, like a person who loves making these, never like a brand. Say it is made with code if they ask how."
  },
  "ESQ_REC": {
   "type": "object",

@@ -1,0 +1,27 @@
+{
+ "nombre": "Mi mundo",
+ "nombre_en": "My World",
+ "abierto": false,
+ "islas": [
+  {
+   "nombre": "El castillo",
+   "cancion": "Mi cancion",
+   "lugar": "un castillo de piedra con foso y cascada",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "giro": 0,
+   "suelo": {
+    "tipo": "pasto",
+    "radio": 6.85,
+    "foso": [
+     4.7,
+     5.6
+    ],
+    "cascada": true
+   }
+  }
+ ]
+}

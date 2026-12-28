@@ -1,0 +1,9 @@
+{
+ "PASOS": [
+  ["musica", "Música", 30],
+  ["escena", "Construcción nueva", 2700],
+  ["imagen", "Imagen 3D", 1100],
+  ["montaje", "Video y clips", 420],
+  ["publish", "Publicación", 5]
+ ]
+}
